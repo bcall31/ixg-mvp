@@ -1,0 +1,346 @@
+Design Doc 1 — White-Label Progressive Web App
+Project name: iXG Companion PWA (White-Label) 
+Primary constraint: fastest path to production + partner deployments with minimal engineering overhead.
+1) Purpose
+Deliver a partner-branded web app that turns iXG panel results into clear, compliant, educational insights plus longitudinal tracking. This is the “sticky utility” layer that makes B2B partners look great and drives retesting.
+2) Goals
+	•	Ship fast: MVP in weeks, not months. 
+	•	White-label per partner (logo/colors/domain, configurable modules). 
+	•	Results ingest (PDF upload + optional API), trend dashboards, “lifestyle domains” guidance. 
+	•	Partner conversion: in-app CTAs to schedule consult / coaching / follow-up test. 
+	•	Compliance-safe by design (no diagnosis/prescribing; guardrails everywhere). 
+3) Non-Goals (MVP)
+	•	Mobile native apps. 
+	•	Deep agent autonomy (that’s the agentic app doc). 
+	•	Medication/supplement dosing guidance. 
+	•	Complex EMR integrations (phase 2+). 
+4) Users and Stakeholders
+	•	End user: consumer receiving results through a B2B partner program. 
+	•	Partner staff: coaches, clinic staff, care coordinators. 
+	•	iXG ops: support, fulfillment, analytics. 
+	•	Compliance/legal: reviews copy, intervention library, prompts. 
+5) MVP User Flows
+	•	Partner-branded login → accept disclaimers/consent 
+	•	Upload PDF (or results auto-posted) 
+	•	Results dashboard: summary + key module scores + “what this means” 
+	•	Deep dives: pathway/module explainer + “Lifestyle Domains Commonly Studied” 
+	•	Plan builder (lightweight): user selects 1–2 domains to focus on; sets reminders (non-medical) 
+	•	Trends: compare previous panels, show change over time 
+	•	Partner CTA: “Book a review” / “Message your coach” / “Order next test” 
+6) Product Modules (MVP)
+	•	Results Viewer 
+	•	Scores, markers, reference context, plain-language translation 
+	•	Education Cards 
+	•	“Associated research themes” (no disease claims) 
+	•	Lifestyle Domains Library 
+	•	Sleep / training / nutrition patterns / stress / recovery (phrased as educational) 
+	•	Progress Tracking 
+	•	Self-report check-ins (optional) 
+	•	Retest Scheduler Nudges 
+	•	“Consider retesting in 8–12 weeks” (configurable) 
+7) Architecture (Speed-First)
+Principle: pick boring, managed, widely-used components.
+Frontend
+	•	PWA: Next.js (or Remix) + Tailwind UI 
+	•	Authentication: Auth0 / Clerk / Firebase Auth (fastest integration wins) 
+	•	Hosting: Vercel / Netlify 
+Backend
+	•	API: lightweight Node/TypeScript (serverless functions) 
+	•	Data: Postgres (Supabase / Neon) for speed + managed backups 
+	•	File storage: S3-compatible (AWS S3 / Cloudflare R2) 
+	•	Queue/Jobs: managed (Cloudflare Queues / AWS SQS) for PDF parse tasks 
+	•	Observability: Sentry + basic dashboards 
+Results ingestion
+	•	Start simple: 
+	•	Prefer structured data feed from lab/LIMS if available 
+	•	If not, PDF parsing service (deterministic extraction rules + human QA fallback) 
+	•	Store “canonical normalized result JSON” per test. 
+8) White-Label Strategy (MVP)
+	•	Tenant model: multi-tenant with partner_id on all entities. 
+	•	Branding: theme tokens stored per partner (logo url, colors, typography, app name). 
+	•	Domains: support custom subdomain (partner.ixg.app) first; custom domains phase 2. 
+	•	Content configuration: partner can enable/disable modules and rename module labels (without changing meaning). 
+9) Compliance & Safety Controls
+	•	Global disclaimers + “educational only” notices at entry points and in every deep dive. 
+	•	Prohibited content: 
+	•	No disease diagnosis, no medication advice, no dosing. 
+	•	Content library is versioned and reviewed. 
+	•	All copy in “intervention guidance” is templated (no freehand personalization yet). 
+	•	Escalation language: “Discuss with your licensed provider/coach.” 
+10) Analytics (B2B value + product telemetry)
+	•	End user: activation, module views, completion of check-ins, CTA clicks 
+	•	Partner: retest rate, engagement by cohort, retention signals 
+	•	iXG: upload failure rates, parse accuracy, support tickets per partner 
+11) Rollout Plan (Fast)
+	•	Phase 0 (2–4 weeks): 1 partner pilot, co-branded, limited modules 
+	•	Phase 1 (4–8 weeks): multi-tenant + white-label theme + onboarding 
+	•	Phase 2: partner admin dashboard + improved data ingestion (API > PDF) 
+12) Key Risks & Mitigations
+	•	PDF parsing variability → mitigate with canonical JSON spec + QA fallback 
+	•	Scope creep → strict MVP: results + education + domains + trends + CTA 
+	•	Compliance drift → locked templates + review workflow + feature flags 
+
+
+Below are high-impact additions that were not emphasized enough in the original docs but will materially improve adoption for both the PWA and the agent.
+
+I. Adoption Improvements for the PWA
+The current design is functionally sound — but adoption hinges on 5 additional layers.
+
+1. “First 5 Minutes” Experience (Critical)
+Most health apps fail because the first experience is passive and confusing.
+Add:
+🔹 Guided Onboarding Flow
+Instead of dumping users into dashboards:
+	•	3-screen guided explanation 
+	•	“Here’s what this test measures” 
+	•	“Here’s what’s different from standard labs” 
+	•	“Here’s how to use this dashboard” 
+Then:
+Ask one commitment question:  “Which of these areas would you most like to improve?”
+	•	Energy 
+	•	Weight 
+	•	Recovery 
+	•	Longevity 
+	•	Stress resilience 
+This creates psychological ownership immediately.
+
+2. Immediate Personalization (Even if Light)
+Even in the non-agent PWA, allow:
+	•	“Focus Mode” toggle (user chooses 1–2 domains) 
+	•	Dashboard subtly reorders modules 
+	•	Language becomes slightly tailored 
+This makes it feel alive without adding complexity.
+
+3. Built-In Social Proof (Partner-Controlled)
+For B2B sales and user motivation:
+Add anonymized cohort stats inside the app:
+“74% of participants in your program improved at least one metabolic marker after 12 weeks.”
+This:
+	•	Reinforces partner credibility 
+	•	Improves perceived efficacy 
+	•	Drives retesting 
+Must be observational, not medical claims.
+
+4. Behavioral Momentum Layer (Lightweight Gamification)
+Not cheesy badges.
+But:
+	•	Progress streak indicators (check-ins completed) 
+	•	“Trend improving” indicators 
+	•	Small milestone celebrations 
+	•	Visual delta improvements 
+Humans respond to visible improvement signals.
+
+5. Seamless Retest Checkout
+Do not rely on “talk to your coach.”
+Add:
+	•	Embedded retest purchase flow 
+	•	Partner-specific pricing 
+	•	“You’re due” nudges tied to timeline + plateau detection 
+This turns the PWA into a revenue engine.
+
+Ideal v1 cutoff list
+North Star for v1
+Ship a white-label PWA that:
+	•	gets users to their results in <2 minutes, 
+	•	makes the results understandable + “what changed,” 
+	•	drives a partner consult CTA and/or retest CTA, 
+	•	stays inside compliance boundaries by default. 
+
+Must-have (v1.0 launch scope)
+These are the non-negotiables to get adoption + revenue signals fast.
+A. White-label essentials
+	•	Multi-tenant (partner_id everywhere) 
+	•	Per-partner branding: logo, primary color, app name, favicon 
+	•	Partner-specific links/CTAs (book consult, program page, reorder test) 
+	•	Basic module label overrides (rename “Metabolic Flexibility” → “Performance Readiness”) 
+B. Identity + consent
+	•	Email/password or magic link auth 
+	•	Required disclaimers + consent gate before viewing results 
+	•	Terms/privacy links + audit timestamp per user 
+C. Results ingestion
+	•	Ingest canonical results JSON (preferred) 
+	•	PDF upload fallback with human QA escape hatch (don’t block launch on perfect parsing) 
+	•	“Results ready” status + notifications email 
+D. Core end-user experience
+	•	Dashboard with: 
+	•	“What changed since last test?” (delta summary) 
+	•	3–6 top modules (WLR/APX/TAI summaries) 
+	•	Simple trend view (last 2–3 tests) 
+	•	Deep dive page per module: 
+	•	Observed pattern (non-diagnostic) 
+	•	Education / literature framing 
+	•	“Lifestyle domains commonly explored” (templated library) 
+	•	Focus Mode: 
+	•	user picks 1–2 domains to emphasize (reorders UI + content) 
+E. Conversion + retention hooks
+	•	Partner consult CTA surfaced on: 
+	•	dashboard, deep dives, and “plateau/no-change” scenarios 
+	•	Retest timing nudge: 
+	•	“Typically recheck in 8–12 weeks” (partner-configurable) 
+	•	Basic reorder flow: 
+	•	at minimum: link-out to partner checkout 
+	•	ideally: embedded checkout if you already have payments 
+F. Partner admin (minimum viable)
+	•	Partner setup screen: branding + CTA links + module enable/disable 
+	•	User list + “results received” + engagement basic stats (views, CTA clicks) 
+	•	Ability to resend invite / reset user 
+G. Compliance hard-rails
+	•	Locked content templates for “guidance” 
+	•	Prohibited outputs enforcement (even without AI): no disease claims, no dosing, no medication guidance 
+	•	If you include an LLM at v1: 
+	•	constrained to rewriting/clarifying approved content, not generating new interventions 
+
+Should-have (only if it doesn’t slow launch)
+Good leverage, but cut if it threatens timeline.
+	•	Push notifications (email-only is fine for v1) 
+	•	In-app check-ins (weekly self-report) without automation 
+	•	Cohort insights (anonymized “program stats”) after you have enough data 
+	•	Custom domains per partner (start with subdomains) 
+	•	Lightweight “share summary PDF” for provider/coach 
+
+Not in v1 (explicitly cut)
+These tend to balloon scope or increase regulatory risk.
+	•	Open-ended chatbot Q&A (high risk, low control) 
+	•	Wearables integrations (Apple Health / Google Fit) 
+	•	EMR integrations 
+	•	Real-time messaging between user and coach inside the app 
+	•	Complex role-based permissions beyond “partner admin” vs “user” 
+	•	Fancy personalization or “plans” that resemble treatment plans 
+	•	A/B testing platform, feature experimentation framework (do later) 
+
+“Never” (or only with heavy review / later phases)
+	•	Medication recommendations, supplement dosing, titration language 
+	•	Disease risk prediction 
+	•	“Treatment optimization” 
+	•	Anything that looks like clinical decision-making without provider oversight 
+
+v1 success criteria (simple, measurable)
+	•	≥70% of invited users activate and view results 
+	•	≥40% click at least one deep dive 
+	•	≥15–25% click partner CTA within 14 days 
+	•	≥25–40% reorder/retest within partner’s window (program-dependent) 
+	•	Support load stays manageable (PDF ingestion + explanations) 
+
+Best technical architecture for the web app (speed-to-market)
+Architecture principles
+	•	Boring, managed services over bespoke infrastructure 
+	•	Multi-tenant from day 1 (don’t retrofit) 
+	•	Canonical results JSON as the system of record 
+	•	Feature flags to ship partially complete components safely 
+	•	“PDF parsing is a fallback,” not the core dependency 
+
+Recommended stack (fast + scalable)
+Frontend
+	•	Next.js (App Router) + TypeScript 
+	•	UI: Tailwind + a component kit (shadcn/ui or similar) 
+	•	Charts: lightweight (Recharts) for trends 
+	•	Hosting: Vercel (fast CI/CD, previews, edge) 
+Why: fastest iteration loop, easy auth integration, easy multi-tenant routing.
+
+Auth + tenant routing
+	•	Auth: Clerk or Auth0 (Clerk is typically fastest to implement) 
+	•	Tenant resolution: 
+	•	partner_slug in URL (/p/{partner_slug}/...) and/or subdomain (partner.ixg.app) 
+	•	On request: resolve partner → load theme + config 
+Store:
+	•	user.partner_id (hard-bound) 
+	•	partner_slug, theme, cta_links, enabled_modules 
+
+Backend/API
+	•	API: Next.js route handlers or a thin Node service 
+	•	Keep it simple: monolith + serverless first (don’t split microservices) 
+	•	Background jobs: queue + worker 
+	•	AWS SQS + Lambda worker OR Cloudflare Queues + Worker 
+	•	Triggered on PDF upload / results ingestion 
+
+Data layer
+	•	DB: Postgres (Supabase or Neon) 
+	•	ORM: Prisma (fast dev) or Drizzle (lean) 
+	•	Row-level access: 
+	•	Always filter by partner_id 
+	•	Consider Postgres RLS later; start with strict app-layer enforcement + tests 
+Core tables (minimum):
+	•	partners (branding/config) 
+	•	users (partner_id, auth_id, profile) 
+	•	tests (user_id, partner_id, panel_type, collected_at, status) 
+	•	results (test_id, canonical_json, computed_scores_json) 
+	•	events (analytics + audits) 
+	•	consents (user_id, accepted_at, version) 
+
+Results ingestion strategy (fast + robust)
+System of record: canonical_results.json
+Path A (preferred): Lab/LIMS → JSON
+	•	Build a stable schema for WLR/APX/TAI outputs 
+	•	Ingest via secure webhook/API upload 
+	•	This is the long-term scalable route 
+Path B (fallback): PDF upload
+	•	Store PDF in object storage 
+	•	Run parser job: 
+	•	deterministic extraction first (template-based) 
+	•	if confidence < threshold → mark “needs review” for ops QA 
+	•	After QA or successful parse: 
+	•	generate canonical JSON 
+	•	compute scores (if not already) 
+	•	publish “results ready” event 
+This avoids “PDF parsing must be perfect” blocking launch.
+
+AI usage in v1 (optional, controlled)
+If you include GPT in v1, use it like this:
+	•	Input: canonical JSON + approved content snippets 
+	•	Output: rephrased explanations at a chosen reading level 
+	•	No free-form interventions 
+	•	Hard refusal patterns + banned terms list 
+In many cases, you can skip LLM entirely for v1 and still win adoption with great UX + templated content.
+
+White-label theming
+	•	Store theme tokens in partners.theme_json 
+	•	Use CSS variables generated at runtime: 
+	•	--brand-primary, --brand-accent, etc. 
+	•	Logo + favicon per partner 
+	•	Optional: partner-specific copy blocks in a CMS-like table (partner_content_blocks) 
+
+Partner admin dashboard
+	•	Separate route: /admin 
+	•	Role: partner_admin 
+	•	Views: 
+	•	Users + activation status 
+	•	Tests + statuses 
+	•	Engagement stats (basic) 
+	•	Branding + CTA config 
+Keep it minimal; don’t build a full CRM.
+
+Observability + operations
+	•	Logging: structured logs (request_id, partner_id, user_id) 
+	•	Error tracking: Sentry 
+	•	Analytics: PostHog or Segment (start minimal: page views + CTA clicks + activation funnel) 
+	•	Ops tooling: 
+	•	A simple internal “parse review” page if you use PDF fallback 
+
+Security & compliance basics
+	•	TLS everywhere 
+	•	Encrypt object storage at rest 
+	•	Signed URLs for PDFs 
+	•	Principle of least privilege (separate keys for ingestion vs app) 
+	•	Audit log events for: 
+	•	consent acceptance 
+	•	results viewed 
+	•	downloads/shares 
+
+Deployment topology (simple)
+	•	Vercel: Next.js app (web + API) 
+	•	Postgres: Supabase/Neon 
+	•	Storage: S3/R2 
+	•	Queue: SQS/Cloudflare Queues 
+	•	Worker: Lambda/Cloudflare Worker 
+	•	Email: SendGrid/Postmark 
+This is a clean, fast-to-ship topology that can scale to many partners.
+
+The one architectural decision that matters most
+Make canonical JSON the contract between:
+	•	lab ingestion 
+	•	scoring 
+	•	UI rendering 
+	•	future agent layer 
+If you do that, the agentic app becomes an add-on that consumes the same contract (and you won’t rewrite everything later).
+
+

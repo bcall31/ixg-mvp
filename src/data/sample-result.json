@@ -1,0 +1,133 @@
+{
+  "result_id": "res_001",
+  "created_at_utc": "2026-02-15T12:00:00Z",
+  "partner": {
+    "partner_id": "partner_demo_01",
+    "partner_slug": "demo",
+    "app_name": "iXG Companion"
+  },
+  "user": {
+    "user_id": "user_demo_01",
+    "locale": "en"
+  },
+  "test": {
+    "test_id": "test_001",
+    "panel_type": "WLR",
+    "collection_date": "2026-02-10",
+    "report_date": "2026-02-14",
+    "source": "lims"
+  },
+  "compliance": {
+    "intended_use_md": "For informational and educational purposes only. Not intended to diagnose, treat, cure, or prevent any disease.",
+    "disclaimer_md": "These results are not a diagnosis. Discuss with your licensed healthcare provider or coach before making health decisions.",
+    "interpretation_tier": "education_only",
+    "blocked_topics": ["diagnosis", "medication", "supplement_dosing", "treatment_plans"]
+  },
+  "delta_summary": {
+    "prior_test_id": "test_000",
+    "prior_collection_date": "2025-11-01",
+    "score_deltas": [
+      { "score_id": "wlr_metabolic_flexibility", "delta": -8, "direction": "improved" },
+      { "score_id": "wlr_systemic_inflammation", "delta": 5, "direction": "worsened" },
+      { "score_id": "wlr_adipose_inflammation", "delta": -12, "direction": "improved" },
+      { "score_id": "wlr_oxidative_metabolic_stress", "delta": 0, "direction": "stable" }
+    ],
+    "summary_md": "Since your last test, Metabolic Flexibility and Adipose-Associated Inflammation have improved. Systemic Inflammation shows a modest increase; consider focusing on sleep and nutrition patterns. Single results can vary; trends over time are more informative."
+  },
+  "scores": [
+    {
+      "id": "wlr_metabolic_flexibility",
+      "label": "Metabolic Flexibility",
+      "value": 28,
+      "unit_type": "score_0_100",
+      "status": "ok",
+      "directionality": "higher_worse",
+      "delta_vs_prior": -8,
+      "reference": "Reference range used in report",
+      "display": { "badge": "Mild", "severity": "mild" }
+    },
+    {
+      "id": "wlr_systemic_inflammation",
+      "label": "Systemic Inflammation",
+      "value": 62,
+      "unit_type": "score_0_100",
+      "status": "flag_high",
+      "directionality": "higher_worse",
+      "delta_vs_prior": 5,
+      "reference": "Reference range used in report",
+      "display": { "badge": "Elevated", "severity": "elevated" }
+    },
+    {
+      "id": "wlr_adipose_inflammation",
+      "label": "Adipose-Associated Inflammation",
+      "value": 45,
+      "unit_type": "score_0_100",
+      "status": "flag_high",
+      "directionality": "higher_worse",
+      "delta_vs_prior": -12,
+      "reference": "Reference range used in report",
+      "display": { "badge": "Mild", "severity": "mild" }
+    },
+    {
+      "id": "wlr_oxidative_metabolic_stress",
+      "label": "Oxidative / Metabolic Stress",
+      "value": 18,
+      "unit_type": "score_0_100",
+      "status": "ok",
+      "directionality": "higher_worse",
+      "delta_vs_prior": 0,
+      "reference": "Reference range used in report",
+      "display": { "badge": "In Range", "severity": "in_range" }
+    }
+  ],
+  "markers": [],
+  "modules": [
+    {
+      "module_id": "wlr_metabolic_flexibility",
+      "score_id": "wlr_metabolic_flexibility",
+      "marker_ids": ["LDHA_LDHB_RATIO"],
+      "content": {
+        "title": "Metabolic Flexibility",
+        "summary": "Near range; focus on training and recovery.",
+        "body_md": "This module reflects the LDHA:LDHB ratio from your panel, a marker commonly studied in relation to energy metabolism and training adaptation. It is not a diagnosis. Many individuals focus on training consistency, nutrition patterns, sleep, and recovery when tracking this indicator over time.",
+        "lifestyle_domains": ["Training Load & Movement", "Nutrition Patterns", "Sleep & Circadian", "Recovery & Tissue Support"]
+      }
+    },
+    {
+      "module_id": "wlr_systemic_inflammation",
+      "score_id": "wlr_systemic_inflammation",
+      "marker_ids": ["CRP", "IL1RA"],
+      "content": {
+        "title": "Systemic Inflammation",
+        "body_md": "This module summarizes systemic inflammatory signaling from your panel compared to the report reference range. Research commonly studies these markers in relation to recovery, sleep, nutrition, and stress. Consider discussing trends with your coach or provider.",
+        "lifestyle_domains": ["Sleep & Circadian", "Nutrition Patterns", "Stress Regulation", "Hydration & Electrolytes"]
+      }
+    },
+    {
+      "module_id": "wlr_adipose_inflammation",
+      "score_id": "wlr_adipose_inflammation",
+      "marker_ids": ["IL6", "TNFA", "NLRP3"],
+      "content": {
+        "title": "Adipose-Associated Inflammation",
+        "summary": "Mild elevation; nutrition and training patterns commonly studied.",
+        "body_md": "This module reflects markers often studied in relation to adipose tissue and metabolic health. It is educational only. Lifestyle domains commonly explored include nutrition patterns, training load, sleep, and stress regulation.",
+        "lifestyle_domains": ["Nutrition Patterns", "Training Load & Movement", "Sleep & Circadian", "Stress Regulation"]
+      }
+    },
+    {
+      "module_id": "wlr_oxidative_metabolic_stress",
+      "score_id": "wlr_oxidative_metabolic_stress",
+      "marker_ids": ["HMOX1"],
+      "content": {
+        "title": "Oxidative / Metabolic Stress",
+        "summary": "Within reference range.",
+        "body_md": "This module summarizes oxidative and metabolic stress indicators from your panel. Within reference range in this report format. Maintaining foundational habits is often recommended.",
+        "lifestyle_domains": ["Sleep & Circadian", "Recovery & Tissue Support", "Nutrition Patterns"]
+      }
+    }
+  ],
+  "ctas": [
+    { "id": "consult", "label": "Book a results review", "url": "#book-consult", "type": "primary", "tracking_tag": "cta_consult" },
+    { "id": "retest", "label": "Order next test", "url": "#order-retest", "type": "secondary", "tracking_tag": "cta_retest" }
+  ]
+}
