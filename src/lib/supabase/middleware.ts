@@ -41,19 +41,20 @@ export async function updateSession(request: NextRequest) {
     return response;
   }
 
-  // App routes require auth
-  if (pathname.startsWith("/app")) {
-    if (!user) {
-      const redirect = request.nextUrl.clone();
-      redirect.pathname = "/sign-in";
-      redirect.searchParams.set("next", pathname);
-      return NextResponse.redirect(redirect);
-    }
+  // Secret portals: no redirect to /app when logged in; layout does role check
+  if (pathname.startsWith("/provider-portal") || pathname.startsWith("/admin-portal")) {
     return response;
   }
 
-  // Legacy /p/[partnerSlug] routes: require auth for dashboard, consent, module
-  if (pathname.match(/^\/p\/[^/]+\/(dashboard|consent|module)/)) {
+  // Redirect any /p/* (legacy partner routes) to /app
+  if (pathname.startsWith("/p/")) {
+    const redirect = request.nextUrl.clone();
+    redirect.pathname = "/app";
+    return NextResponse.redirect(redirect);
+  }
+
+  // App routes require auth
+  if (pathname.startsWith("/app")) {
     if (!user) {
       const redirect = request.nextUrl.clone();
       redirect.pathname = "/sign-in";

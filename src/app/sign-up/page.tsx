@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { Spinner } from "@/components/Spinner";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -12,17 +13,20 @@ export default function SignUpPage() {
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setEmailSent(false);
     const supabase = createClient();
-    const { error: err } = await supabase.auth.signUp({
+    const { data, error: err } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: { full_name: fullName || undefined, role: "patient" },
+        emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined,
       },
     });
     setLoading(false);
@@ -30,8 +34,35 @@ export default function SignUpPage() {
       setError(err.message);
       return;
     }
-    router.push("/app");
-    router.refresh();
+    if (data.session) {
+      router.push("/app");
+      router.refresh();
+      return;
+    }
+    setEmailSent(true);
+  }
+
+  if (emailSent) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm text-center">
+          <h1 className="text-xl font-bold text-slate-900">Check your email</h1>
+          <p className="mt-3 text-sm text-slate-600">
+            We sent a confirmation link to <strong>{email}</strong>. Click the link to activate your account, then sign in.
+          </p>
+          <p className="mt-4 text-xs text-slate-500">
+            Didn’t get it? Check spam or{" "}
+            <button type="button" onClick={() => setEmailSent(false)} className="font-medium text-brand hover:underline">
+              try again
+            </button>
+            .
+          </p>
+          <Link href="/sign-in" className="mt-6 inline-block text-sm font-medium text-brand hover:underline">
+            ← Back to sign in
+          </Link>
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -78,9 +109,16 @@ export default function SignUpPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-brand py-2.5 font-medium text-white disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-2.5 font-medium text-white disabled:opacity-50"
           >
-            {loading ? "Creating account…" : "Sign up"}
+            {loading ? (
+              <>
+                <Spinner size="sm" label="Creating account" className="border-white/30 border-t-white" />
+                Creating account…
+              </>
+            ) : (
+              "Sign up"
+            )}
           </button>
         </form>
         <p className="mt-6 text-center text-sm text-slate-600">

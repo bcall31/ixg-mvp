@@ -55,7 +55,6 @@ export default async function HistoryDetailPage({
             <ScoreCard
               key={score.id}
               score={score}
-              partnerSlug={appUser.partnerSlug}
               hasDeepDive
             />
           ))}

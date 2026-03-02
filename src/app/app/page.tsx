@@ -56,7 +56,6 @@ export default async function AppDashboardPage() {
               key={score.id}
               score={score}
               module={module}
-              partnerSlug={appUser.partnerSlug}
             />
           );
         })}
@@ -64,7 +63,6 @@ export default async function AppDashboardPage() {
 
       <CTABlock
         ctas={result.ctas}
-        partnerSlug={appUser.partnerSlug}
         partner={appUser.partnerTheme}
         className="mt-10"
       />

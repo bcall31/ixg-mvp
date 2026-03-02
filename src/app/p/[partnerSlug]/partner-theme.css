@@ -1,5 +1,0 @@
-/* Partner-scoped theme variables; layout sets --partner-primary and --partner-accent */
-[style*="--partner-primary"] {
-  --brand-primary: var(--partner-primary);
-  --brand-accent: var(--partner-accent, var(--partner-primary));
-}

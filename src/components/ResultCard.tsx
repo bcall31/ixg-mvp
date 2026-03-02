@@ -12,11 +12,10 @@ const severityStyles: Record<string, string> = {
 interface ResultCardProps {
   score: ResultScore;
   module: ResultModule | undefined;
-  partnerSlug: string;
 }
 
 /** Dashboard card matching mockup: title, summary, circular score, recommendation domains. */
-export function ResultCard({ score, module, partnerSlug }: ResultCardProps) {
+export function ResultCard({ score, module }: ResultCardProps) {
   const severity = score.display?.severity ?? "in_range";
   const style = severityStyles[severity] ?? severityStyles.in_range;
   const summary = module?.content?.summary ?? module?.content?.body_md?.split(".")[0] ?? "";
@@ -54,7 +53,7 @@ export function ResultCard({ score, module, partnerSlug }: ResultCardProps) {
         </div>
       )}
       <Link
-        href={`/p/${partnerSlug}/module/${score.id}`}
+        href={`/app/module/${score.id}`}
         className="mt-4 inline-block text-sm font-medium text-brand hover:underline"
       >
         View details →

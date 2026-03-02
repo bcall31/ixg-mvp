@@ -32,16 +32,26 @@ export async function getAppUser(): Promise<AppUser | null> {
 
   if (!profile) {
     const role = (authUser.user_metadata?.role as string) || "patient";
-    const { data: inserted } = await supabase
+    const validRole = role === "provider" || role === "admin" ? role : "patient";
+    const { data: inserted, error: insertError } = await supabase
       .from("profiles")
       .insert({
         id: authUser.id,
         full_name: authUser.user_metadata?.full_name ?? authUser.email ?? null,
-        role,
+        role: validRole,
       })
       .select("id, role, partner_id, full_name")
       .single();
     profile = inserted;
+    // If insert failed (e.g. RLS or conflict), try reading again (another request may have created it)
+    if (!profile && insertError) {
+      const { data: retry } = await supabase
+        .from("profiles")
+        .select("id, role, partner_id, full_name")
+        .eq("id", authUser.id)
+        .single();
+      profile = retry ?? null;
+    }
   }
   if (!profile) return null;
 

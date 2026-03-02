@@ -11,11 +11,9 @@ const severityStyles: Record<string, string> = {
 
 export function ScoreCard({
   score,
-  partnerSlug,
   hasDeepDive,
 }: {
   score: ResultScore;
-  partnerSlug: string;
   hasDeepDive?: boolean;
 }) {
   const severity = score.display?.severity ?? "in_range";
@@ -23,7 +21,7 @@ export function ScoreCard({
 
   return (
     <Link
-      href={hasDeepDive ? `/p/${partnerSlug}/module/${score.id}` : "#"}
+      href={hasDeepDive ? `/app/module/${score.id}` : "#"}
       className={cn(
         "block rounded-xl border p-4 transition hover:shadow-md",
         style,

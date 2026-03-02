@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -8,7 +9,7 @@ import type { AppRole } from "@/lib/types";
 type NavIconType = "home" | "chart" | "doc" | "person" | "users" | "cog";
 
 const baseNavItems: { href: string; label: string; icon: NavIconType }[] = [
-  { href: "/app", label: "Home", icon: "home" },
+  { href: "/app", label: "Results", icon: "home" },
   { href: "/app/history", label: "History", icon: "chart" },
   { href: "/app/resources", label: "Resources", icon: "doc" },
   { href: "/app/profile", label: "Profile", icon: "person" },
@@ -26,7 +27,7 @@ function navItemsForRole(role: AppRole): { href: string; label: string; icon: Na
 }
 
 function NavIcon({ type }: { type: NavIconType }) {
-  const base = "w-6 h-6";
+  const base = "w-6 h-6 shrink-0";
   switch (type) {
     case "users":
       return (
@@ -70,54 +71,125 @@ function NavIcon({ type }: { type: NavIconType }) {
   }
 }
 
+function HamburgerIcon({ open }: { open: boolean }) {
+  return (
+    <span className="relative flex h-6 w-6 flex-col items-center justify-center gap-1.5">
+      <span
+        className={cn(
+          "block h-0.5 w-5 rounded-full bg-current transition-all",
+          open ? "translate-y-2 rotate-45" : "translate-y-0 rotate-0"
+        )}
+      />
+      <span
+        className={cn(
+          "block h-0.5 w-5 rounded-full bg-current transition-all",
+          open ? "scale-x-0 opacity-0" : "scale-x-100 opacity-100"
+        )}
+      />
+      <span
+        className={cn(
+          "block h-0.5 w-5 rounded-full bg-current transition-all",
+          open ? "-translate-y-2 -rotate-45" : "translate-y-0 rotate-0"
+        )}
+      />
+    </span>
+  );
+}
+
 interface AppNavProps {
   appName: string;
   role: AppRole;
 }
 
-/** Desktop: top nav bar. Mobile: fixed bottom nav. */
+/** Top header with hamburger menu; drawer contains Results, History, Resources, Profile, etc. */
 export function AppNav({ appName, role }: AppNavProps) {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
   const navItems = navItemsForRole(role);
+
+  // Close menu on route change (e.g. after clicking a link)
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  // Prevent body scroll when drawer is open on mobile
+  useEffect(() => {
+    if (menuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
 
   return (
     <>
-      {/* Desktop: top nav (hidden on mobile) */}
-      <header className="sticky top-0 z-10 hidden border-b border-slate-200 bg-white/95 backdrop-blur md:block">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
-          <span className="font-semibold text-slate-800">{appName}</span>
-          <nav className="flex items-center gap-6 text-sm">
-            {navItems.map(({ href, label, icon }) => (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  "flex items-center gap-2 text-slate-600 hover:text-brand",
-                  pathname === href || (href !== "/app" && pathname.startsWith(href))
-                    ? "font-medium text-brand"
-                    : ""
-                )}
-              >
-                <NavIcon type={icon} />
-                {label}
-              </Link>
-            ))}
-          </nav>
+          <Link
+            href="/app"
+            className="font-semibold text-slate-800 hover:text-brand focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 rounded"
+          >
+            {appName}
+          </Link>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              setMenuOpen((o) => !o);
+            }}
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+          >
+            <HamburgerIcon open={menuOpen} />
+          </button>
         </div>
       </header>
 
-      {/* Mobile: bottom nav (visible only on small screens) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
-        <div className="mx-auto flex max-w-lg items-center justify-around px-2 py-2">
+      {/* Overlay: tap to close (all breakpoints) */}
+      <div
+        className={cn(
+          "fixed inset-0 z-40 bg-black/30 transition-opacity duration-200",
+          menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        )}
+        onClick={() => setMenuOpen(false)}
+        aria-hidden
+      />
+
+      {/* Drawer */}
+      <aside
+        className={cn(
+          "fixed top-0 right-0 z-50 h-full w-72 max-w-[85vw] border-l border-slate-200 bg-white shadow-2xl transition-transform duration-200 ease-out",
+          menuOpen ? "translate-x-0" : "translate-x-full"
+        )}
+        aria-label="Main navigation"
+        aria-hidden={!menuOpen}
+      >
+        <div className="flex h-14 items-center justify-between border-b border-slate-100 px-4">
+          <span className="text-sm font-medium text-slate-500">Menu</span>
+          <button
+            type="button"
+            onClick={() => setMenuOpen(false)}
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+            aria-label="Close menu"
+          >
+            <HamburgerIcon open={true} />
+          </button>
+        </div>
+        <nav className="flex flex-col p-2">
           {navItems.map(({ href, label, icon }) => {
             const active = pathname === href || (href !== "/app" && pathname.startsWith(href));
             return (
               <Link
                 key={href}
                 href={href}
+                onClick={() => setMenuOpen(false)}
                 className={cn(
-                  "flex flex-col items-center gap-0.5 rounded-lg px-4 py-2 text-xs transition",
-                  active ? "text-brand font-medium" : "text-slate-500"
+                  "flex items-center gap-3 rounded-lg px-4 py-3 text-left text-base font-medium transition",
+                  active ? "bg-brand/10 text-brand" : "text-slate-700 hover:bg-slate-50"
                 )}
               >
                 <NavIcon type={icon} />
@@ -125,8 +197,8 @@ export function AppNav({ appName, role }: AppNavProps) {
               </Link>
             );
           })}
-        </div>
-      </nav>
+        </nav>
+      </aside>
     </>
   );
 }

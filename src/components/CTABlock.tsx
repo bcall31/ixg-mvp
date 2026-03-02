@@ -3,12 +3,10 @@ import type { ResultCTA, PartnerTheme } from "@/lib/types";
 
 export function CTABlock({
   ctas,
-  partnerSlug,
   partner,
   className = "",
 }: {
   ctas: ResultCTA[];
-  partnerSlug: string;
   partner: PartnerTheme;
   className?: string;
 }) {

@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Spinner, SpinnerScreen } from "@/components/Spinner";
 
 function SignInForm() {
   const router = useRouter();
@@ -25,8 +26,9 @@ function SignInForm() {
       setError(err.message);
       return;
     }
-    router.push(next);
-    router.refresh();
+    // Full navigation so the server receives the session cookie and renders the dashboard
+    const target = next.startsWith("/") ? next : `/${next}`;
+    window.location.href = target;
   }
 
   return (
@@ -81,7 +83,7 @@ function SignInForm() {
 
 export default function SignInPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-slate-50">Loading…</div>}>
+    <Suspense fallback={<SpinnerScreen message="Loading…" />}>
       <SignInForm />
     </Suspense>
   );
