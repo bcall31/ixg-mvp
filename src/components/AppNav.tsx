@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import type { AppRole } from "@/lib/types";
+import { createClient } from "@/lib/supabase/client";
 
 type NavIconType = "home" | "chart" | "doc" | "person" | "users" | "cog";
 
@@ -16,11 +17,18 @@ const baseNavItems: { href: string; label: string; icon: NavIconType }[] = [
 ];
 
 function navItemsForRole(role: AppRole): { href: string; label: string; icon: NavIconType }[] {
-  const items: { href: string; label: string; icon: NavIconType }[] = [...baseNavItems];
-  if (role === "provider" || role === "admin") {
-    items.splice(2, 0, { href: "/app/patients", label: "Patients", icon: "users" });
+  if (role === "provider") {
+    return [
+      { href: "/app/provider-dashboard", label: "Dashboard", icon: "chart" },
+      { href: "/app/provider", label: "Provider", icon: "cog" },
+      { href: "/app/patients", label: "Patients", icon: "users" },
+      { href: "/app/profile", label: "Profile", icon: "person" },
+    ];
   }
+
+  const items: { href: string; label: string; icon: NavIconType }[] = [...baseNavItems];
   if (role === "admin") {
+    items.splice(2, 0, { href: "/app/patients", label: "Patients", icon: "users" });
     items.push({ href: "/app/admin", label: "Admin", icon: "cog" });
   }
   return items;
@@ -36,10 +44,15 @@ function NavIcon({ type }: { type: NavIconType }) {
         </svg>
       );
     case "cog":
+      // Use a simple building icon for provider/admin settings
       return (
         <svg className={base} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 2.31.826 1.37 1.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 2.31-1.37 1.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-2.31-.826-1.37-1.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-2.31 1.37-1.37.996.608 2.296.07 2.572-1.065z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M3 21h18M5 21V7a2 2 0 012-2h10a2 2 0 012 2v14M9 21v-4a1 1 0 011-1h4a1 1 0 011 1v4M9 9h.01M9 12h.01M9 15h.01M12 9h.01M12 12h.01M12 15h.01M15 9h.01M15 12h.01M15 15h.01"
+          />
         </svg>
       );
     case "home":
@@ -104,8 +117,17 @@ interface AppNavProps {
 /** Top header with hamburger menu; drawer contains Results, History, Resources, Profile, etc. */
 export function AppNav({ appName, role }: AppNavProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const navItems = navItemsForRole(role);
+
+  async function handleSignOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    setMenuOpen(false);
+    router.push("/sign-in");
+    router.refresh();
+  }
 
   // Close menu on route change (e.g. after clicking a link)
   useEffect(() => {
@@ -181,7 +203,9 @@ export function AppNav({ appName, role }: AppNavProps) {
         </div>
         <nav className="flex flex-col p-2">
           {navItems.map(({ href, label, icon }) => {
-            const active = pathname === href || (href !== "/app" && pathname.startsWith(href));
+            const active =
+              pathname === href ||
+              (href !== "/app" && pathname.startsWith(`${href}/`));
             return (
               <Link
                 key={href}
@@ -197,6 +221,15 @@ export function AppNav({ appName, role }: AppNavProps) {
               </Link>
             );
           })}
+          <div className="mt-2 border-t border-slate-100 pt-2">
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="flex w-full items-center justify-between rounded-lg px-4 py-3 text-left text-base font-medium text-red-600 hover:bg-red-50"
+            >
+              <span>Sign out</span>
+            </button>
+          </div>
         </nav>
       </aside>
     </>

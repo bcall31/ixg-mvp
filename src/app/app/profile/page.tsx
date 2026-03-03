@@ -26,7 +26,7 @@ export default async function ProfilePage() {
             <dd className="capitalize text-slate-900">{appUser.profile.role}</dd>
           </div>
           <div>
-            <dt className="text-sm font-medium text-slate-500">Partner</dt>
+            <dt className="text-sm font-medium text-slate-500">Provider</dt>
             <dd className="text-slate-900">{appUser.partnerName}</dd>
           </div>
         </dl>

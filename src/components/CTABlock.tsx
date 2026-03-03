@@ -45,7 +45,7 @@ export function CTABlock({
         ))}
       </div>
       <p className="mt-4 text-xs text-slate-500">
-        Typically recheck in 8–12 weeks. Your partner can adjust this window.
+        Typically recheck in 8–12 weeks. Your provider can adjust this window.
       </p>
     </div>
   );

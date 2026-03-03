@@ -13,7 +13,7 @@ export default async function ProviderPortalDashboardPage() {
       <div className="mx-auto max-w-2xl px-4 py-12">
         <h1 className="text-xl font-bold text-slate-900">Provider dashboard</h1>
         <p className="mt-2 text-slate-600">
-          Your account is not linked to a partner yet. Contact your administrator.
+          Your account is not linked to a provider organization yet. Contact your administrator.
         </p>
         <ProviderDashboardClient partner={null} />
       </div>

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "iXG BioSignals Companion",
-  description: "Partner-branded molecular insights platform",
+  description: "Provider-branded molecular insights platform",
 };
 
 export default function RootLayout({

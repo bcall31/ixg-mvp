@@ -26,16 +26,28 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // Public routes: landing, auth callback, sign-in, sign-up
+  // Public routes: landing, auth callback, sign-in, sign-up, forgot-password
   if (
     pathname === "/" ||
     pathname.startsWith("/auth/") ||
     pathname === "/sign-in" ||
-    pathname === "/sign-up"
+    pathname === "/sign-up" ||
+    pathname === "/forgot-password"
   ) {
     if (user) {
       const redirect = request.nextUrl.clone();
       redirect.pathname = "/app";
+      return NextResponse.redirect(redirect);
+    }
+    return response;
+  }
+
+  // Set-password: require auth (used after password-reset link)
+  if (pathname === "/set-password") {
+    if (!user) {
+      const redirect = request.nextUrl.clone();
+      redirect.pathname = "/sign-in";
+      redirect.searchParams.set("next", "/set-password");
       return NextResponse.redirect(redirect);
     }
     return response;

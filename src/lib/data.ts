@@ -1,6 +1,29 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getPartnerBySlug } from "@/lib/partners";
 import type { CanonicalResult, PartnerTheme } from "@/lib/types";
+
+export type PatientStatus = "invited" | "active";
+
+/** Get patients for a partner with invite/active status. Uses admin client so providers can see all patients (RLS only allows read-own-profile). Server-only. */
+export async function getProviderPatientsWithStatus(
+  partnerId: string
+): Promise<{ id: string; full_name: string | null; status: PatientStatus }[]> {
+  const admin = createAdminClient();
+  const { data: profiles } = await admin
+    .from("profiles")
+    .select("id, full_name")
+    .eq("partner_id", partnerId)
+    .eq("role", "patient");
+  if (!profiles?.length) return [];
+  const result: { id: string; full_name: string | null; status: PatientStatus }[] = [];
+  for (const p of profiles) {
+    const { data: u } = await admin.auth.admin.getUserById(p.id);
+    const status: PatientStatus = u?.user?.email_confirmed_at ? "active" : "invited";
+    result.push({ id: p.id, full_name: p.full_name, status });
+  }
+  return result;
+}
 
 export interface AppUser {
   id: string;

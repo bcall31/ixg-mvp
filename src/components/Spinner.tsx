@@ -17,7 +17,7 @@ interface SpinnerProps {
 }
 
 /**
- * Custom CSS-only spinner using brand color. Use inside .app-theme for partner colors.
+ * Custom CSS-only spinner using brand color. Use inside .app-theme for provider colors.
  */
 export function Spinner({ size = "md", label = "Loading", className }: SpinnerProps) {
   return (

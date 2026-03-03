@@ -15,8 +15,12 @@ function AuthConfirmInner() {
 
     const redirectToApp = () => {
       setStatus("done");
-      router.replace("/app");
-      router.refresh();
+      window.location.href = "/app";
+    };
+
+    const redirectToSetPassword = () => {
+      setStatus("done");
+      window.location.href = "/set-password";
     };
 
     const redirectToError = () => {
@@ -31,15 +35,15 @@ function AuthConfirmInner() {
       return;
     }
 
-    // 1) Query params from email link: token_hash & type
+    // 1) Query params from email link: token_hash & type (invite, email, recovery)
     const token_hash = searchParams.get("token_hash");
     const type = searchParams.get("type");
     if (token_hash && type) {
       supabase.auth
-        .verifyOtp({ token_hash, type: type as "email" | "recovery" })
+        .verifyOtp({ token_hash, type: type as "email" | "recovery" | "invite" })
         .then(({ error }) => {
           if (error) redirectToError();
-          else redirectToApp();
+          else type === "recovery" ? redirectToSetPassword() : redirectToApp();
         })
         .catch(redirectToError);
       return;

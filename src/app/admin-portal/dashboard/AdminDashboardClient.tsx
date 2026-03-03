@@ -96,7 +96,7 @@ export function AdminDashboardClient({
         </p>
         <form onSubmit={handleCreateProvider} className="mt-4 space-y-4">
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Partner / clinic name</span>
+            <span className="text-sm font-medium text-slate-700">Provider / clinic name</span>
             <input
               type="text"
               value={form.partner_name}
@@ -106,7 +106,7 @@ export function AdminDashboardClient({
             />
           </label>
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Partner slug (optional)</span>
+            <span className="text-sm font-medium text-slate-700">Provider slug (optional)</span>
             <input
               type="text"
               value={form.partner_slug}
@@ -227,10 +227,7 @@ export function AdminDashboardClient({
         </form>
       </section>
 
-      <div className="flex justify-between border-t border-slate-200 pt-6">
-        <a href="/app" className="text-sm font-medium text-brand hover:underline">
-          ← Back to app
-        </a>
+      <div className="flex justify-end border-t border-slate-200 pt-6">
         <button
           type="button"
           onClick={handleSignOut}

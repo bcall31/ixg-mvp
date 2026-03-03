@@ -17,7 +17,7 @@ export default async function AdminPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-bold text-slate-900">Partner admin</h1>
+      <h1 className="text-xl font-bold text-slate-900">Provider admin</h1>
       <p className="mt-1 text-sm text-slate-600">
         Users and settings for {appUser.partnerName}.
       </p>
@@ -33,13 +33,13 @@ export default async function AdminPage() {
             ))}
           </ul>
         ) : (
-          <p className="mt-4 text-sm text-slate-500">No users in this partner yet.</p>
+          <p className="mt-4 text-sm text-slate-500">No users in this provider organization yet.</p>
         )}
       </section>
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="font-semibold text-slate-800">Branding & CTAs</h2>
         <p className="mt-2 text-sm text-slate-600">
-          Configure logo, colors, and CTA links in the database (partners table) or via a future admin UI.
+          Configure logo, colors, and CTA links in the database (`partners` table) or via a future provider admin UI.
         </p>
       </section>
     </div>

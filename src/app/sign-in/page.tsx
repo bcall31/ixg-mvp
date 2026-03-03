@@ -62,6 +62,14 @@ function SignInForm() {
               className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
             />
           </label>
+          <div className="flex justify-end">
+            <Link
+              href="/forgot-password"
+              className="text-sm text-brand hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
           <button
             type="submit"
             disabled={loading}
@@ -71,10 +79,7 @@ function SignInForm() {
           </button>
         </form>
         <p className="mt-6 text-center text-sm text-slate-600">
-          Don&apos;t have an account?{" "}
-          <Link href="/sign-up" className="font-medium text-brand hover:underline">
-            Sign up
-          </Link>
+          Access is by invitation only. If you&apos;re a patient or provider, use the link shared with you.
         </p>
       </div>
     </main>

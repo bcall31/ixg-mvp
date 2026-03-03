@@ -1,7 +1,36 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
 import { hexToRgb } from "@/lib/theme";
 import { AppNav } from "@/components/AppNav";
+
+export async function generateMetadata(): Promise<Metadata> {
+  let appUser = null;
+  try {
+    appUser = await getAppUser();
+  } catch {
+    // ignore, fall back to default metadata
+  }
+
+  if (!appUser) {
+    return {
+      title: "iXG BioSignals Companion",
+      description: "Provider-branded molecular insights for your patients.",
+    };
+  }
+
+  const icons = appUser.partnerTheme.logo_url
+    ? {
+        icon: appUser.partnerTheme.logo_url,
+      }
+    : undefined;
+
+  return {
+    title: `${appUser.partnerName} | BioSignals Companion`,
+    description: "Provider-branded molecular insights for your patients.",
+    icons,
+  };
+}
 
 export default async function AppLayout({
   children,

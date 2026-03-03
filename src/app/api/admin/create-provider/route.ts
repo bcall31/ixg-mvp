@@ -12,7 +12,7 @@ function slugify(input: string): string {
 }
 
 /**
- * POST: Create a new partner and its primary provider user. Only admins can call this.
+ * POST: Create a new provider organization and its primary provider user. Only admins can call this.
  * Body: { email, password, full_name?, partner_name, partner_slug? }
  * - Creates a row in `partners`
  * - Creates a Supabase Auth user with role=provider
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   try {
     const admin = createAdminClient();
 
-    // 1) Create partner
+    // 1) Create provider organization (partners table row)
     let finalSlug = baseSlug;
     // Try to insert; if slug conflict, append suffix once
     const insertPartner = async (slug: string) => {
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
     }
     if (partnerError || !partner) {
       return NextResponse.json(
-        { error: partnerError?.message || "Failed to create partner" },
+        { error: partnerError?.message || "Failed to create provider organization" },
         { status: 400 }
       );
     }
@@ -140,7 +140,7 @@ export async function POST(request: Request) {
       partner_slug: partner.slug,
       partner_name: partner.name,
       message:
-        "Partner and primary provider created. Share the provider portal URL and temporary password with the provider.",
+        "Provider organization and primary provider created. Share the provider portal URL and temporary password with the provider.",
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";

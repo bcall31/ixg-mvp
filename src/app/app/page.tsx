@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getAppUser, getLatestResult } from "@/lib/data";
 import sampleResult from "@/data/sample-result.json";
 import type { CanonicalResult } from "@/lib/types";
@@ -8,6 +9,10 @@ import { CTABlock } from "@/components/CTABlock";
 export default async function AppDashboardPage() {
   const appUser = await getAppUser();
   if (!appUser) return null;
+
+  if (appUser.profile.role === "provider") {
+    redirect("/app/provider-dashboard");
+  }
 
   let result: CanonicalResult | null = await getLatestResult();
   const useFallback = !result;
