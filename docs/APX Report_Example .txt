@@ -1,0 +1,269 @@
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+ATHLETIC PERFORMANCE PANEL (APX) REPORT
+A peripheral biomarker-based assessment of chronic stress and neurocognitive risk
+Patient Name: XXXXX
+Accession Number: EXAMPLE
+DOB: XXXXX
+Sex: XXXXX
+Sample Type: Whole blood
+Ordering Provider’s Name: XXXXX
+
+Blood Collection Date: XXXX
+Accessioned Date: XXXX
+Report Date: XXXX
+Report published by: XXXX
+
+Test Performed: APX-1.0 panel- RNA Expression Analysis
+Methodology: RT-Quantitative PCR (RT-qPCR)
+Comments: N/A
+Inflammation Markers
+Marker
+
+Fold change
+
+Reference Range
+
+IL-6
+
+6
+
+0.0 to 1.4
+
+TNF-α
+
+0.8
+
+0.0 to 1.4
+
+IL-1β
+
+0.2
+
+0.0 to 1.4
+
+IL-10
+
+1.8
+
+0.0 to 1.4
+
+IL-18
+
+2.1
+
+0.0 to 1.4
+
+CRP
+
+1.1
+0.3
+
+0.0 to 1.4
+0.0 to 1.4
+
+TIMP1
+NLRP3
+
+0.2
+4.2
+0.1
+0.3
+4.4
+0.1
+2.1
+0.2
+2.1
+0.4
+
+COX-2
+NOS-2
+
+6.7
+0.1
+
+0.0 to 1.4
+
+IL-8
+CD163
+TLR4
+LDH-A
+LDH-B
+HMOX1
+TGF-β1
+COL1A1
+MMP9
+
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+
+DISCLAIMER: iXpressGenes Inc. is not a licensed medical provider and does not diagnose, treat or prescribe for any disease or condition. The
+APXTM test is a laboratory-developed test intended for investigational and informational purposes only. All interpretations, risk indicators, or
+recommendations provided by iXpressGenes are derived from peer-reviewed scientific literature and are not a substitute for professional
+medical advice, diagnosis, or treatment. Clinical decisions should always be made by a qualified healthcare professional based on the full
+context of a patient’s history, symptoms, and clinical findings. Patients should consult their physician or licensed healthcare provider before
+making any medical decisions based on test results.
+
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+INTRODUCTION TO PANEL MARKERS
+The biomarkers in this panel provide information about how the body may be responding to physical
+training, psychological stress, and day-to-day recovery demands. These markers can reflect general
+patterns related to inflammation, tissue remodeling, oxidative stress, and cellular energy production.
+When stress and recovery are balanced, these systems often support healthy adaptation. When stress
+accumulates without enough recovery, the body may remain in a heightened activation state, which can
+be associated with slower healing, increased inflammatory signaling, or reduced efficiency in cellular
+processes. Supporting rest, nutrition, hydration, sleep, and stress-management practices may help
+maintain balance in these physiological pathways over time.
+Inflammatory Control
+•
+•
+•
+
+IL-6 (Interleukin 6): IL-6 is produced by working muscle and often increases temporarily after
+training. Short-term elevation may support normal recovery, while consistently higher IL-6 levels
+may be associated with ongoing inflammatory activity or reduced recovery between sessions.
+TNF-α (Tumor Necrosis Factor Alpha): TNF-α commonly rises during periods of acute physical
+stress. Elevation outside of these short windows may be indicative of increased inflammatory load
+or higher physiological stress.
+IL-1β (Interleukin 1 Beta): IL-1β plays a role in early tissue-repair signaling. Persistently
+elevated levels may suggest the possibility of accumulated micro-stress or insufficient recovery.
+
+DISCLAIMER: iXpressGenes Inc. is not a licensed medical provider and does not diagnose, treat or prescribe for any disease or condition. The
+APXTM test is a laboratory-developed test intended for investigational and informational purposes only. All interpretations, risk indicators, or
+recommendations provided by iXpressGenes are derived from peer-reviewed scientific literature and are not a substitute for professional
+medical advice, diagnosis, or treatment. Clinical decisions should always be made by a qualified healthcare professional based on the full
+context of a patient’s history, symptoms, and clinical findings. Patients should consult their physician or licensed healthcare provider before
+making any medical decisions based on test results.
+
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+•
+•
+•
+•
+•
+•
+
+IL-10 (Interleukin 10): IL-10 generally helps moderate inflammatory responses. Reduced IL-10
+levels during recovery periods may be associated with slower resolution of inflammatory activity.
+IL-18 (Interleukin-18): IL-18 is often linked with cellular and mitochondrial stress. Higher levels
+outside of intense training blocks may be consistent with increased stress load.
+CRP (C-Reactive Protein): CRP reflects overall inflammatory activity. Temporary increases may
+occur with normal recovery, but sustained elevation can be consistent with continuing systemic
+stress.
+IL-8 (Interleukin 8): IL-8 helps recruit immune cells to areas under physical strain. Prolonged
+elevation may be associated with ongoing tissue stress or delayed recovery.
+CD163: CD163 is expressed on macrophages involved in cleanup and tissue support. Lower
+values during rest periods may suggest incomplete resolution of inflammatory processes.
+TLR4 (Toll-Like Receptor 4): TLR4 responds to stress signals from tissues or the gut. Elevated
+levels may reflect increased immune alertness or exposure to physiological stressors.
+
+Mitochondrial Efficiency
+•
+•
+•
+
+LDH-A (Lactate Dehydrogenase-A): LDH-A supports anaerobic energy production. Higher
+levels may reflect a greater reliance on rapid, less efficient energy pathways or increased
+metabolic strain.
+LDH-B (Lactate Dehydrogenase-B): LDH-B is involved in recycling lactate for aerobic energy
+production. Higher LDH-B relative to LDH-A may be consistent with more efficient mitochondrial
+energy turnover.
+HMOX1 (Heme Oxygenase 1): HMOX1 is an antioxidant enzyme activated during oxidative
+stress. Increased expression may suggest activation of protective pathways, while lower levels
+may indicate limited antioxidant response relative to stress.
+
+Tissue Remodeling and Structural Integrity
+•
+•
+•
+•
+
+TGF-β1 (Transforming Growth Factor Beta): TGF-β1 is involved in collagen formation and
+tissue remodeling. Higher-than-expected levels may be associated with increased stiffness or
+over-repair, while balanced levels may support normal structural adaptation.
+COL1A1 (Collagen Type I Alpha 1 Chain): COL1A1 contributes to collagen production in
+tendons and ligaments. Elevated levels may reflect active connective-tissue reinforcement, while
+lower levels during training periods may suggest slower structural adaptation.
+MMP9 (Matrix Metalloproteinase-9): MMP9 helps break down tissue so remodeling can occur.
+Sustained elevation without adequate counterbalance may be indicative of increased tissue
+turnover or higher soft-tissue strain.
+TIMP1 (Tissue Inhibitor of Metalloproteinase-1): TIMP1 moderates MMP9 activity. Higher
+TIMP1 levels during recovery periods may be supportive of tissue repair, whereas lower values
+may suggest incomplete stabilization of connective tissues.
+
+DISCLAIMER: iXpressGenes Inc. is not a licensed medical provider and does not diagnose, treat or prescribe for any disease or condition. The
+APXTM test is a laboratory-developed test intended for investigational and informational purposes only. All interpretations, risk indicators, or
+recommendations provided by iXpressGenes are derived from peer-reviewed scientific literature and are not a substitute for professional
+medical advice, diagnosis, or treatment. Clinical decisions should always be made by a qualified healthcare professional based on the full
+context of a patient’s history, symptoms, and clinical findings. Patients should consult their physician or licensed healthcare provider before
+making any medical decisions based on test results.
+
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+Oxidative Stress and Immune Resilience
+•
+•
+•
+
+NLRP3 (NOD-like receptor family, pyrin domain containing 3): NLRP3 is a sensor associated
+with cellular stress signaling. Elevation outside heavy-training periods may reflect increased
+physiological load or early signs of systemic fatigue.
+COX-2 (Cyclooxygenase 2): COX-2 supports both inflammation and muscle-adaptation
+signaling. Short-term increases may aid normal recovery, while sustained elevation may be
+associated with ongoing inflammatory activity.
+NOS-2 (Inducible Nitric Oxide Synthase; iNOS): NOS-2 produces nitric oxide during oxidative
+stress. Moderate levels may support signaling and blood flow, whereas higher levels can be
+consistent with oxidative burden. A pattern of elevated NOS-2 with lower HMOX1 may suggest
+oxidative load exceeding recovery capacity.
+
+NOTE ON INDEPENDENT RESEARCH AND PERFORMANCE OPTIMIZATION
+Users who choose to explore their results further by doing their own research may find that focusing on
+terms such as inflammatory control, oxidative stress, cytokine regulation, tissue remodeling, collagen
+synthesis, mitochondrial efficiency, and immune resilience can help locate relevant peer-reviewed
+literature. These topics often intersect with nutritional and supplementation strategies (e.g., omega-3 fatty
+acids, curcumin, vitamin D, sulforaphane, resveratrol, CoQ10, and collagen peptides); recovery and
+physiological modalities (cryotherapy, photobiomodulation, PEMF, sauna therapy, compression, or
+contrast hydrotherapy); behavioral and autonomic regulation practices (sleep optimization, breathwork,
+mindfulness, or vagal stimulation); and evidence-based psychotherapies (including cognitive behavioral
+therapy, somatic regulation, or trauma-informed approaches) that have been studied for their effects on
+inflammatory signaling, oxidative balance, and recovery dynamics. Any information gathered from such
+exploration is intended for educational purposes only and should not be interpreted as medical advice or
+a clinical recommendation.
+REFERENCES
+Haller, N., Reichel, T., Zimmer, P., Behringer, M., Wahl, P., Stoggl, T., Kruger, K, and Simon, P.
+(2023). Blood-Based Biomarkers for Managing Workload in Athletes: Perspectives for Research on
+Emerging Biomarkers. Sports Med, 53(11), 2039–2053. doi:10.1007/s40279-023-01866-5.
+https://www.ncbi.nlm.nih.gov/pubmed/37341908
+Kreher, J. B., & Schwartz, J. B. (2012). Overtraining syndrome: a practical guide. Sports Health, 4(2),
+128–138. doi:10.1177/1941738111434406. https://www.ncbi.nlm.nih.gov/pubmed/23016079
+Malkowska, P., & Sawczuk, M. (2023). Cytokines as Biomarkers for Evaluating Physical Exercise in
+Trained and Non-Trained Individuals: A Narrative Review. Int J Mol Sci, 24(13).
+doi:10.3390/ijms241311156. https://www.ncbi.nlm.nih.gov/pubmed/37446334
+
+DISCLAIMER: iXpressGenes Inc. is not a licensed medical provider and does not diagnose, treat or prescribe for any disease or condition. The
+APXTM test is a laboratory-developed test intended for investigational and informational purposes only. All interpretations, risk indicators, or
+recommendations provided by iXpressGenes are derived from peer-reviewed scientific literature and are not a substitute for professional
+medical advice, diagnosis, or treatment. Clinical decisions should always be made by a qualified healthcare professional based on the full
+context of a patient’s history, symptoms, and clinical findings. Patients should consult their physician or licensed healthcare provider before
+making any medical decisions based on test results.
+
+

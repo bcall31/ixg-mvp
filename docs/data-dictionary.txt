@@ -1,259 +1,0 @@
-Below is a non-technical data dictionary for the iXG PWA Results JSON. 
-This is written for business leadership, operations, compliance, product, and partner teams — not engineers.
-The purpose is to explain what each section means, why it exists, and how it is used inside the app.
-
-iXG PWA Results Data Dictionary
-(Business-Friendly Definition Document)
-
-1. Purpose of This Data Structure
-The JSON structure is the standardized format used to:
-	•	Store test results 
-	•	Power the white-label app 
-	•	Display scores and explanations 
-	•	Track changes over time 
-	•	Support retesting prompts 
-	•	Maintain compliance guardrails 
-Think of this as:
-The “master blueprint” that turns lab results into a digital experience.
-It ensures consistency across:
-	•	WLR 
-	•	APX 
-	•	TAI 
-	•	Future panels 
-
-2. Top-Level Sections Overview
-Every result file contains these major sections:
-	•	Metadata (who, when, what test) 
-	•	Compliance rules 
-	•	Summary (what changed) 
-	•	Scores (module-level results) 
-	•	Markers (individual biological signals) 
-	•	Modules (how results are explained in the app) 
-	•	Calls to Action (partner monetization links) 
-Each section has a specific purpose.
-
-3. Metadata Section
-result_id
-Unique identifier for this specific result.
-Used for:
-	•	Audit trails 
-	•	Support 
-	•	Version control 
-
-created_at_utc
-Timestamp when this result record was generated.
-Used for:
-	•	History tracking 
-	•	Retest timing logic 
-
-partner
-Contains partner-specific branding and configuration.
-Includes:
-	•	partner_id 
-	•	partner_slug 
-	•	Brand overrides (renaming modules, app title) 
-Why this matters:  Allows full white-label customization without changing the scientific core.
-
-user
-Basic user identifiers.
-Includes:
-	•	user_id 
-	•	partner reference ID 
-	•	locale 
-Used for:
-	•	Login matching 
-	•	Language localization 
-	•	Partner reporting 
-
-test
-Describes the specific test performed.
-Includes:
-	•	test_id 
-	•	panel_type (WLR, APX, TAI) 
-	•	collection_date 
-	•	report_date 
-	•	lab information 
-	•	source of report (LIMS vs PDF) 
-Why this matters:  Separates lab event from digital display event.
-
-4. Compliance Section
-This is one of the most important parts.
-intended_use_md
-Defines what the test is legally intended for.
-Example:  “Educational purposes only.”
-
-disclaimer_md
-Legal disclaimer shown inside the app.
-
-interpretation_tier
-Defines how results may be interpreted.
-Values:
-	•	education_only 
-	•	provider_discussion_prompt 
-Controls how much depth the app shows.
-
-blocked_topics
-List of prohibited outputs.
-Examples:
-	•	diagnosis 
-	•	medication 
-	•	supplement dosing 
-	•	treatment plans 
-This protects regulatory boundaries.
-
-5. Delta Summary (What Changed)
-This powers the:
-“See what’s changed since your last test” section.
-Includes:
-	•	prior test reference 
-	•	score deltas 
-	•	improvement / stable / worsened indicators 
-This section drives:
-	•	User motivation 
-	•	Retesting behavior 
-	•	Program validation 
-	•	Engagement 
-Business note:  Delta summaries are the single strongest driver of recurring revenue.
-
-6. Scores Section
-This is the heart of the dashboard.
-Each score represents a composite module.
-Example:
-	•	Inflammatory Signaling 
-	•	Metabolic Flexibility 
-	•	Stress Response 
-	•	Recovery Readiness 
-Each score includes:
-id
-Internal reference key.
-label
-What users see.
-value
-Numeric score.
-unit_type
-Scale type:
-	•	0–100 score 
-	•	Z-score 
-	•	Percentile 
-
-status
-Flag type:
-	•	ok 
-	•	flag_high 
-	•	flag_low 
-Used for color coding.
-
-directionality
-Explains whether higher numbers represent:
-	•	More signaling 
-	•	Less signaling 
-	•	Neutral 
-Important for avoiding confusion.
-
-delta_vs_prior
-Shows change since last test.
-This drives:
-	•	Progress visualization 
-	•	Plateau detection 
-	•	Retest prompts 
-
-reference
-Explains comparison range.
-Example:  Compared to population reference.
-Not disease thresholds.
-
-display
-Controls:
-	•	Badge text (“Elevated”, “Near Range”) 
-	•	Visual severity 
-This ensures consistent UI rendering.
-
-7. Markers Section
-Markers are the individual biological signatures.
-They are:
-	•	The scientific building blocks 
-	•	Not always shown prominently to end users 
-	•	Used for transparency and provider-facing depth 
-Each marker includes:
-	•	Label 
-	•	Value 
-	•	Z-score or other unit 
-	•	Reference range 
-	•	Notes 
-Business note:  Markers support credibility and provider adoption.
-
-8. Modules Section
-Modules control how scores are explained.
-This section connects:
-Score → Education → Lifestyle Domains
-Each module includes:
-module_id
-Unique identifier.
-score_id
-Links to the composite score.
-marker_ids
-Which markers contribute.
-
-content
-This is what users actually read.
-Includes:
-	•	Title 
-	•	Body explanation 
-	•	Lifestyle domains 
-	•	Citations (optional) 
-
-lifestyle_domains
-Examples:
-	•	Sleep consistency 
-	•	Nutrition patterns 
-	•	Training structure 
-	•	Stress regulation 
-	•	Recovery 
-These are:
-Not prescriptions  Not treatment plans
-They are structured educational themes.
-Business impact:  This section is where engagement and upsell conversion happens.
-
-9. CTA Section (Monetization Engine)
-This section connects the app to partner revenue.
-Includes:
-primary CTA
-Example:  “Book a results review”
-secondary CTA
-Example:  “Order next test”
-Each CTA includes:
-	•	Label 
-	•	URL 
-	•	Tracking tag 
-This enables:
-	•	Attribution tracking 
-	•	Revenue measurement 
-	•	Conversion analytics 
-
-10. How This Structure Enables Monetization
-This JSON format allows:
-	•	Panel sales tracking 
-	•	Retest automation 
-	•	Upsell targeting 
-	•	Subscription monitoring 
-	•	White-label scaling 
-	•	SaaS billing triggers 
-Without changing lab science.
-
-11. Why This Standardization Matters
-Because all panels (TAI, APX, WLR) use the same structure:
-	•	Engineering builds once. 
-	•	New panels plug into same framework. 
-	•	Agent layer can consume same structure. 
-	•	Analytics are standardized. 
-	•	Compliance review is centralized. 
-This creates:
-Operational leverage  Regulatory consistency  Scalability
-
-12. Executive-Level Summary
-This JSON structure is:
-The digital backbone of the iXG ecosystem.
-It connects:
-Lab science Partner branding User engagement Compliance protection Revenue expansion
-Into one standardized, scalable system.
-

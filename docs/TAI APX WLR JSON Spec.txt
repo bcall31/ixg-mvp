@@ -1,0 +1,443 @@
+﻿{
+  "schema_version": "1.0.0",
+  "spec_name": "iXG Canonical Results JSON for PWA",
+  "description": "Canonical, panel-agnostic JSON contract used by the PWA (and future agent) to render TAI, APX, and WLR results consistently. This is the system-of-record format after ingestion/parsing.",
+  "enums": {
+    "panel_type": ["TAI", "APX", "WLR"],
+    "unit_type": ["zscore", "t_score", "percentile", "fold_change", "raw", "ratio", "score_0_100", "score_0_10", "score_0_1"],
+    "directionality": ["higher_is_more", "higher_is_less", "neutral"],
+    "status": ["ok", "flag_low", "flag_high", "invalid", "missing"],
+    "interpretation_tier": ["education_only", "provider_discussion_prompt"]
+  },
+  "common_objects": {
+    "reference_range": {
+      "type": "object",
+      "properties": {
+        "method": { "type": "string", "examples": ["population_reference", "lab_reference", "internal_reference"] },
+        "low": { "type": ["number", "null"] },
+        "high": { "type": ["number", "null"] },
+        "units": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "score_object": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "value": { "type": ["number", "null"] },
+        "unit_type": { "type": "string" },
+        "status": { "type": "string" },
+        "directionality": { "type": "string" },
+        "delta_vs_prior": {
+          "type": "object",
+          "properties": {
+            "value": { "type": ["number", "null"] },
+            "unit_type": { "type": "string" },
+            "interpretation": { "type": "string", "examples": ["improved", "worsened", "stable", "unknown"] }
+          }
+        },
+        "reference": { "$ref": "#/common_objects/reference_range" },
+        "display": {
+          "type": "object",
+          "properties": {
+            "severity": { "type": "string", "examples": ["low", "moderate", "high", "none"] },
+            "badge": { "type": "string", "examples": ["Elevated", "Lower", "Within Range", "Needs Review"] }
+          }
+        }
+      }
+    },
+    "marker_object": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "value": { "type": ["number", "null"] },
+        "unit_type": { "type": "string" },
+        "status": { "type": "string" },
+        "directionality": { "type": "string" },
+        "reference": { "$ref": "#/common_objects/reference_range" },
+        "notes": { "type": "string" }
+      }
+    },
+    "content_block": {
+      "type": "object",
+      "properties": {
+        "tier": { "type": "string" },
+        "title": { "type": "string" },
+        "body_md": { "type": "string" },
+        "lifestyle_domains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "domain_id": { "type": "string", "examples": ["sleep", "training", "nutrition_pattern", "stress_regulation", "recovery"] },
+              "label": { "type": "string" },
+              "bullets": { "type": "array", "items": { "type": "string" } },
+              "disclaimer_md": { "type": "string" }
+            }
+          }
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "panel_definitions": [
+    {
+      "panel_type": "WLR",
+      "panel_label": "Weight Loss & Resilience",
+      "panel_version": "WLR-1",
+      "primary_modules": [
+        {
+          "module_id": "wlr_inflammation_signal",
+          "label": "Inflammatory Signaling",
+          "short_label": "Inflammation",
+          "description": "Composite signal reflecting expression patterns commonly associated with inflammatory pathway activity.",
+          "score": { "score_id": "wlr_inflammation_score", "unit_type": "score_0_100", "directionality": "higher_is_more" },
+          "markers": [
+            { "marker_id": "nfkb_signature", "unit_type": "zscore" },
+            { "marker_id": "il6_axis_signature", "unit_type": "zscore" },
+            { "marker_id": "tnfa_axis_signature", "unit_type": "zscore" }
+          ],
+          "content_templates": {
+            "observed_pattern": { "template_id": "tpl_observed_pattern_generic" },
+            "what_it_means": { "template_id": "tpl_wlr_inflammation_education" },
+            "domains": ["sleep", "nutrition_pattern", "stress_regulation", "training", "recovery"]
+          }
+        },
+        {
+          "module_id": "wlr_metabolic_flexibility",
+          "label": "Metabolic Flexibility",
+          "short_label": "Flexibility",
+          "description": "Composite signal reflecting molecular patterns associated with metabolic switching and energy utilization.",
+          "score": { "score_id": "wlr_flex_score", "unit_type": "score_0_100", "directionality": "higher_is_more" },
+          "markers": [
+            { "marker_id": "mitochondrial_efficiency_signature", "unit_type": "zscore" },
+            { "marker_id": "fat_oxidation_signature", "unit_type": "zscore" },
+            { "marker_id": "glucose_utilization_signature", "unit_type": "zscore" }
+          ],
+          "content_templates": {
+            "observed_pattern": { "template_id": "tpl_observed_pattern_generic" },
+            "what_it_means": { "template_id": "tpl_wlr_metflex_education" },
+            "domains": ["training", "nutrition_pattern", "sleep", "recovery"]
+          }
+        },
+        {
+          "module_id": "wlr_stress_response",
+          "label": "Stress Response",
+          "short_label": "Stress",
+          "description": "Composite signal reflecting expression patterns commonly studied in relation to systemic stress response pathways.",
+          "score": { "score_id": "wlr_stress_score", "unit_type": "score_0_100", "directionality": "higher_is_more" },
+          "markers": [
+            { "marker_id": "hpa_axis_signature", "unit_type": "zscore" },
+            { "marker_id": "oxidative_stress_signature", "unit_type": "zscore" }
+          ],
+          "content_templates": {
+            "observed_pattern": { "template_id": "tpl_observed_pattern_generic" },
+            "what_it_means": { "template_id": "tpl_wlr_stress_education" },
+            "domains": ["sleep", "stress_regulation", "recovery", "training"]
+          }
+        }
+      ],
+      "secondary_sections": [
+        {
+          "section_id": "wlr_summary",
+          "label": "Summary",
+          "supports_delta_summary": true
+        }
+      ]
+    },
+    {
+      "panel_type": "APX",
+      "panel_label": "Athletic Performance & Recovery",
+      "panel_version": "APX-1",
+      "primary_modules": [
+        {
+          "module_id": "apx_recovery_readiness",
+          "label": "Recovery Readiness",
+          "short_label": "Recovery",
+          "description": "Composite signal reflecting readiness and recovery-associated pathway activity.",
+          "score": { "score_id": "apx_recovery_score", "unit_type": "score_0_100", "directionality": "higher_is_more" },
+          "markers": [
+            { "marker_id": "muscle_repair_signature", "unit_type": "zscore" },
+            { "marker_id": "inflammation_after_load_signature", "unit_type": "zscore" }
+          ],
+          "content_templates": {
+            "observed_pattern": { "template_id": "tpl_observed_pattern_generic" },
+            "what_it_means": { "template_id": "tpl_apx_recovery_education" },
+            "domains": ["recovery", "sleep", "training", "nutrition_pattern"]
+          }
+        },
+        {
+          "module_id": "apx_training_stimulus",
+          "label": "Training Stimulus Response",
+          "short_label": "Stimulus",
+          "description": "Composite signal reflecting molecular response patterns associated with training stimulus and adaptation.",
+          "score": { "score_id": "apx_stimulus_score", "unit_type": "score_0_100", "directionality": "higher_is_more" },
+          "markers": [
+            { "marker_id": "adaptation_signature", "unit_type": "zscore" },
+            { "marker_id": "catabolic_balance_signature", "unit_type": "zscore" }
+          ],
+          "content_templates": {
+            "observed_pattern": { "template_id": "tpl_observed_pattern_generic" },
+            "what_it_means": { "template_id": "tpl_apx_stimulus_education" },
+            "domains": ["training", "recovery", "sleep"]
+          }
+        },
+        {
+          "module_id": "apx_energy_systems",
+          "label": "Energy Systems",
+          "short_label": "Energy",
+          "description": "Composite signal reflecting molecular patterns associated with aerobic/anaerobic energy system support.",
+          "score": { "score_id": "apx_energy_score", "unit_type": "score_0_100", "directionality": "higher_is_more" },
+          "markers": [
+            { "marker_id": "aerobic_support_signature", "unit_type": "zscore" },
+            { "marker_id": "glycolytic_support_signature", "unit_type": "zscore" }
+          ],
+          "content_templates": {
+            "observed_pattern": { "template_id": "tpl_observed_pattern_generic" },
+            "what_it_means": { "template_id": "tpl_apx_energy_education" },
+            "domains": ["training", "nutrition_pattern", "sleep"]
+          }
+        }
+      ],
+      "secondary_sections": [
+        { "section_id": "apx_summary", "label": "Summary", "supports_delta_summary": true }
+      ]
+    },
+    {
+      "panel_type": "TAI",
+      "panel_label": "Trauma & Inflammation",
+      "panel_version": "TAI-1",
+      "primary_modules": [
+        {
+          "module_id": "tai_inflammation_biology",
+          "label": "Inflammation Biology",
+          "short_label": "Inflammation",
+          "description": "Composite signal reflecting inflammation-associated pathway activity.",
+          "score": { "score_id": "tai_inflammation_score", "unit_type": "score_0_100", "directionality": "higher_is_more" },
+          "markers": [
+            { "marker_id": "innate_immune_signature", "unit_type": "zscore" },
+            { "marker_id": "cytokine_signal_signature", "unit_type": "zscore" }
+          ],
+          "content_templates": {
+            "observed_pattern": { "template_id": "tpl_observed_pattern_generic" },
+            "what_it_means": { "template_id": "tpl_tai_inflammation_education" },
+            "domains": ["sleep", "stress_regulation", "nutrition_pattern", "recovery"]
+          }
+        },
+        {
+          "module_id": "tai_stress_regulation",
+          "label": "Stress Regulation",
+          "short_label": "Regulation",
+          "description": "Composite signal reflecting stress-response pathway patterns.",
+          "score": { "score_id": "tai_regulation_score", "unit_type": "score_0_100", "directionality": "higher_is_more" },
+          "markers": [
+            { "marker_id": "stress_response_signature", "unit_type": "zscore" },
+            { "marker_id": "autonomic_balance_signature", "unit_type": "zscore" }
+          ],
+          "content_templates": {
+            "observed_pattern": { "template_id": "tpl_observed_pattern_generic" },
+            "what_it_means": { "template_id": "tpl_tai_regulation_education" },
+            "domains": ["stress_regulation", "sleep", "recovery"]
+          }
+        },
+        {
+          "module_id": "tai_resilience_capacity",
+          "label": "Resilience Capacity",
+          "short_label": "Resilience",
+          "description": "Composite signal reflecting resilience-associated biological themes (education-only).",
+          "score": { "score_id": "tai_resilience_score", "unit_type": "score_0_100", "directionality": "higher_is_more" },
+          "markers": [
+            { "marker_id": "neuroimmune_crosstalk_signature", "unit_type": "zscore" },
+            { "marker_id": "cellular_repair_signature", "unit_type": "zscore" }
+          ],
+          "content_templates": {
+            "observed_pattern": { "template_id": "tpl_observed_pattern_generic" },
+            "what_it_means": { "template_id": "tpl_tai_resilience_education" },
+            "domains": ["sleep", "recovery", "training", "stress_regulation"]
+          }
+        }
+      ],
+      "secondary_sections": [
+        { "section_id": "tai_summary", "label": "Summary", "supports_delta_summary": true }
+      ]
+    }
+  ],
+  "canonical_result_payload_example": {
+    "result_id": "res_01J0EXAMPLE",
+    "created_at_utc": "2026-02-24T18:30:00Z",
+    "partner": {
+      "partner_id": "par_123",
+      "partner_slug": "example-partner",
+      "brand_overrides": {
+        "app_name": "Example Partner Molecular Insights",
+        "module_label_overrides": {
+          "wlr_metabolic_flexibility": "Metabolic Readiness",
+          "apx_recovery_readiness": "Recovery Score"
+        }
+      }
+    },
+    "user": {
+      "user_id": "usr_456",
+      "external_user_ref": "partner_customer_789",
+      "locale": "en-US"
+    },
+    "test": {
+      "test_id": "tst_001",
+      "panel_type": "WLR",
+      "panel_version": "WLR-1",
+      "collection_date": "2026-02-10",
+      "report_date": "2026-02-20",
+      "lab": {
+        "lab_id": "lab_ixg_clia_001",
+        "clia_id": "CLIA-XXXXXX",
+        "report_source": "lims_json",
+        "report_file": {
+          "file_id": "fil_abc",
+          "file_type": "application/pdf",
+          "storage_uri": "s3://ixg-results/fil_abc.pdf"
+        }
+      }
+    },
+    "compliance": {
+      "intended_use_md": "This report provides molecular measurements and educational insights. It is not intended to diagnose, treat, cure, or prevent any disease.",
+      "disclaimer_md": "For informational and educational purposes only. Consult a licensed healthcare professional for medical advice.",
+      "interpretation_tier": "education_only",
+      "blocked_topics": ["diagnosis", "medication", "supplement_dosing", "treatment_plans"]
+    },
+    "delta_summary": {
+      "prior_test_id": "tst_000",
+      "highlights": [
+        {
+          "score_id": "wlr_inflammation_score",
+          "label": "Inflammatory Signaling",
+          "delta_value": -8,
+          "unit_type": "score_0_100",
+          "interpretation": "improved"
+        },
+        {
+          "score_id": "wlr_flex_score",
+          "label": "Metabolic Flexibility",
+          "delta_value": 3,
+          "unit_type": "score_0_100",
+          "interpretation": "improved"
+        }
+      ]
+    },
+    "scores": [
+      {
+        "id": "wlr_inflammation_score",
+        "label": "Inflammatory Signaling",
+        "value": 62,
+        "unit_type": "score_0_100",
+        "status": "flag_high",
+        "directionality": "higher_is_more",
+        "delta_vs_prior": { "value": -8, "unit_type": "score_0_100", "interpretation": "improved" },
+        "reference": { "method": "population_reference", "low": 0, "high": 50, "units": "score_0_100", "notes": "Higher suggests more signaling activity relative to reference." },
+        "display": { "severity": "moderate", "badge": "Elevated" }
+      },
+      {
+        "id": "wlr_flex_score",
+        "label": "Metabolic Flexibility",
+        "value": 48,
+        "unit_type": "score_0_100",
+        "status": "ok",
+        "directionality": "higher_is_more",
+        "delta_vs_prior": { "value": 3, "unit_type": "score_0_100", "interpretation": "improved" },
+        "reference": { "method": "population_reference", "low": 50, "high": 100, "units": "score_0_100", "notes": "Higher suggests stronger flexibility relative to reference." },
+        "display": { "severity": "moderate", "badge": "Near Range" }
+      },
+      {
+        "id": "wlr_stress_score",
+        "label": "Stress Response",
+        "value": 55,
+        "unit_type": "score_0_100",
+        "status": "flag_high",
+        "directionality": "higher_is_more",
+        "delta_vs_prior": { "value": 0, "unit_type": "score_0_100", "interpretation": "stable" },
+        "reference": { "method": "population_reference", "low": 0, "high": 50, "units": "score_0_100", "notes": "Higher suggests more stress-response signaling relative to reference." },
+        "display": { "severity": "moderate", "badge": "Elevated" }
+      }
+    ],
+    "markers": [
+      {
+        "id": "nfkb_signature",
+        "label": "NF-κB Signature (Composite)",
+        "value": 1.1,
+        "unit_type": "zscore",
+        "status": "flag_high",
+        "directionality": "higher_is_more",
+        "reference": { "method": "population_reference", "low": -1.0, "high": 1.0, "units": "zscore", "notes": "Z-score vs reference population." },
+        "notes": "Composite signature derived from multiple transcripts."
+      },
+      {
+        "id": "mitochondrial_efficiency_signature",
+        "label": "Mitochondrial Efficiency Signature",
+        "value": -0.3,
+        "unit_type": "zscore",
+        "status": "ok",
+        "directionality": "higher_is_more",
+        "reference": { "method": "population_reference", "low": -1.0, "high": 1.0, "units": "zscore", "notes": "Z-score vs reference population." },
+        "notes": ""
+      }
+    ],
+    "modules": [
+      {
+        "module_id": "wlr_inflammation_signal",
+        "panel_type": "WLR",
+        "score_id": "wlr_inflammation_score",
+        "marker_ids": ["nfkb_signature", "il6_axis_signature", "tnfa_axis_signature"],
+        "content": [
+          {
+            "tier": "education_only",
+            "title": "What this pattern can reflect",
+            "body_md": "This module summarizes expression patterns commonly associated in scientific literature with inflammatory signaling activity. It is not a diagnosis.",
+            "lifestyle_domains": [
+              {
+                "domain_id": "sleep",
+                "label": "Sleep consistency",
+                "bullets": [
+                  "Aim for a consistent sleep/wake window.",
+                  "Prioritize 7–9 hours where feasible."
+                ],
+                "disclaimer_md": "If you have a diagnosed sleep disorder, discuss changes with a licensed clinician."
+              },
+              {
+                "domain_id": "nutrition_pattern",
+                "label": "Nutrition patterns",
+                "bullets": [
+                  "Many people explore reducing ultra-processed foods.",
+                  "Some explore omega-3-rich foods (e.g., fatty fish)."
+                ],
+                "disclaimer_md": "Dietary changes should be tailored to individual needs; consult a licensed professional if you have medical conditions."
+              }
+            ],
+            "citations": []
+          }
+        ]
+      }
+    ],
+    "cta": {
+      "primary": {
+        "label": "Book a results review",
+        "url": "https://example-partner.com/book",
+        "tracking_tag": "cta_book_review"
+      },
+      "secondary": {
+        "label": "Order next test",
+        "url": "https://example-partner.com/retest",
+        "tracking_tag": "cta_retest"
+      }
+    }
+  }
+}

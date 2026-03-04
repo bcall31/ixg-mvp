@@ -1,0 +1,216 @@
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+WEIGHT LOSS & METABOLIC RESILIENCE PANEL (WLR)
+A peripheral biomarker-based assessment of chronic stress and neurocognitive risk
+Patient Name: XXXXX
+Accession Number: 260128
+DOB: XXXXX
+Sex: XXXXX
+Sample Type: Whole blood
+Ordering Provider’s Name: XXXXX
+
+Blood Collection Date: XXXXX
+Accessioned Date: XXXXX
+Report Date: XXXXX
+Report published by: XXXXX
+
+Test Performed: WLR 1.0 panel- RNA Expression Analysis
+Methodology: RT-Quantitative PCR (RT-qPCR)
+Comments: N/A
+Inflammation Marker Fold Changes
+Marker
+
+Fold change
+
+Reference Range
+
+LDHA
+
+0.3
+
+0.0 to 1.4
+
+LDHB
+
+0.2
+
+0.0 to 1.4
+
+CRP
+
+5.1
+
+0.0 to 1.4
+
+IL-1Ra
+
+0.3
+
+0.0 to 1.4
+
+IL6
+
+1.2
+
+0.0 to 1.4
+
+TNF-α
+
+0.2
+
+0.0 to 1.4
+
+NLRP3
+
+1.6
+
+0.0 to 1.4
+
+HMOX1
+
+0.4
+
+0.0 to 1.4
+
+LDHA : LDHB ratio
+Markers
+
+Ratio
+
+Reference Range
+
+LDHA : LDHB
+
+1.1
+
+0.1 to 1.2
+
+DISCLAIMER:
+iXpressGenes Inc. (iXG) is not a licensed medical provider and does not diagnose, treat, or prescribe for any disease or condition. The WLR™ test is a
+laboratory-developed test (LDT). This test was developed and its performance characteristics were determined by iXpressGenes Inc. It has not been cleared or
+approved by the U.S. Food and Drug Administration. The WLR™ test is intended for informational and investigational use only.
+All interpretations, risk indicators, or recommendations provided by iXG are derived from peer-reviewed scientific literature and are not a substitute for
+professional medical advice, diagnosis, or treatment. Any clinical decisions should be made by a qualified healthcare professional who considers the full
+context of a patient’s medical history, symptoms, and other diagnostic information. Patients are strongly encouraged to consult their physician or licensed
+healthcare provider before making any medical decisions based on test results.
+
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+INTRODUCTION TO PANEL MARKERS
+
+Weight Loss & Metabolic Resilience (WLR) Panel focuses two fundamental dimensions of
+successful weight loss; 1) improved cellular energy metabolism and metabolic flexibility and 2)
+reduction in chronic systemic inflammation. The former is analyzed through the lactate
+dehydrogenase A to B (LDHA/LDHB) ratio, which reflects the balance between glycolytic and
+oxidative metabolism. The later is captured through key inflammatory mediators including Creactive protein (CRP), interleukin-1 receptor antagonist (IL-1Ra), interleukin-6 (IL-6), tumor
+necrosis factor-alpha (TNF-α), NLRP3 inflammasome, and heme oxygenase 1 (HMOX1).
+
+ENERGY METABOLISM AND METABOLIC FEXIBILITY MARKERS
+
+DISCLAIMER:
+iXpressGenes Inc. (iXG) is not a licensed medical provider and does not diagnose, treat, or prescribe for any disease or condition. The WLR™ test is a
+laboratory-developed test (LDT). This test was developed and its performance characteristics were determined by iXpressGenes Inc. It has not been cleared or
+approved by the U.S. Food and Drug Administration. The WLR™ test is intended for informational and investigational use only.
+All interpretations, risk indicators, or recommendations provided by iXG are derived from peer-reviewed scientific literature and are not a substitute for
+professional medical advice, diagnosis, or treatment. Any clinical decisions should be made by a qualified healthcare professional who considers the full
+context of a patient’s medical history, symptoms, and other diagnostic information. Patients are strongly encouraged to consult their physician or licensed
+healthcare provider before making any medical decisions based on test results.
+
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+LDHA (Lactate Dehydrogenase A): It reduces during a successful weight loss, and its elevation
+suggests reduced oxidative metabolism and metabolic inflexibility.
+LDHB (Lactate Dehydrogenase B): It elevates during a weight loss and exercise-induced elevation
+relates with enhanced mitochondrial function and fat oxidation.
+A decreasing LDHA/LDHB ratio reflects improved metabolic flexibility, enhanced mitochondrial fat
+oxidation capacity, and restoration of oxidative metabolism.
+
+SYSTEMIC INFLAMMATORY MARKERS
+CRP (C-reactive Protein): It reduces during weight loss, and its elevation is strongly correlated in obesity
+in responses to IL-6 or other inflammatory cytokines.
+IL-1Ra (Interleukin 1 receptor antagonist): It reduces during weight loss as a result of resolving
+inflammatory burden. It is elevated in obesity and insulin resistance.
+CRP is synthesized in response to IL-6 and other inflammatory cytokines, and IL-1Ra increases in
+response to chronic inflammation signaling cytokines, IL-1β. Reduction of both CRP and IL-1Ra during
+the weight loss indicates resolution of systemic inflammation.
+
+ADIPOSE TISSUE INFLAMMATORY MARKERS
+IL-6 (Interleukin 6): It decreases during weight loss due to reduction of adipose inflammation. Chronic
+elevation leads to systemic inflammation.
+NLRP3 (NOD-like receptor family, pyrin domain containing 3): It reduces during weight loss due to
+resolution of inflammasome activation. Its elevation leads to active IL-1β production indicating adipose
+inflammation and inulin resistance.
+TNF-α (Tumor Necrosis Factor Alpha): It decreases during weight loss due to reduction of adipose
+inflammation and improved insulin sensitivity. It is master inflammatory mediator and elevated in obese
+adipose tissue, and directly impairs insulin signaling and correlates with body mass index (BMI).
+Decreasing expression of these markers reflects resolution of adipose tissue inflammation, reduced
+macrophage infiltration, and restoration of healthy adipocyte function. These changes correlate with
+improvements in insulin signaling, reduced ectopic lipid accumulation, and lower likelihood of weight
+regain.
+
+OXIDATIVE STRESS MARKERS
+
+DISCLAIMER:
+iXpressGenes Inc. (iXG) is not a licensed medical provider and does not diagnose, treat, or prescribe for any disease or condition. The WLR™ test is a
+laboratory-developed test (LDT). This test was developed and its performance characteristics were determined by iXpressGenes Inc. It has not been cleared or
+approved by the U.S. Food and Drug Administration. The WLR™ test is intended for informational and investigational use only.
+All interpretations, risk indicators, or recommendations provided by iXG are derived from peer-reviewed scientific literature and are not a substitute for
+professional medical advice, diagnosis, or treatment. Any clinical decisions should be made by a qualified healthcare professional who considers the full
+context of a patient’s medical history, symptoms, and other diagnostic information. Patients are strongly encouraged to consult their physician or licensed
+healthcare provider before making any medical decisions based on test results.
+
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+HMOX1 (Heme Oxygenase 1): It decreases during weight loss indicating restored redox balance and
+improved mitochondrial efficiencies. Its elevation indicates increased metabolic stress and cellular
+damages.
+NOTE ON INDEPENDENT RESEARCH Independent Research
+Users who choose to explore their results further by doing their own research may find it helpful to focus
+on concepts such as metabolic flexibility, mitochondrial efficiency, substrate utilization, systemic and
+adipose-associated inflammation, inflammasome signaling, and oxidative stress resolution. These topics
+are commonly discussed in peer-reviewed literature examining the biological quality of weight loss
+beyond changes on the scale, including how dietary patterns, physical activity, sleep, stress exposure,
+and recovery behaviors influence long-term metabolic resilience.
+Related research often spans multiple domains, including nutritional strategies (e.g., macronutrient
+composition, protein adequacy, fiber intake, and dietary patterns associated with improved insulin
+sensitivity), evidence-informed supplementation studied in metabolic and inflammatory contexts, exercise
+modality and training load as drivers of metabolic adaptation, and behavioral or psychosocial factors
+(such as stress regulation, sleep quality, and adherence dynamics) that are known to influence
+inflammatory signaling and metabolic outcomes at a population level.
+Any information identified through such independent inquiry is intended for general educational purposes
+only and should not be interpreted as medical advice, diagnosis, or a clinical recommendation.
+Interpretation of WLR results is best performed in the context of individual history, current interventions,
+and discussion with a qualified healthcare or metabolic health professional.
+
+REFERENCES
+Chen, X., Liu, L., Kang, S., Gnanaprakasam, J.R., and Wang, R. (2023). The lactate dehydrogenase
+(LDH) isoenzyme spectrum enables optimally controlling T cell glycolysis and differentiation. Sci Adv 9,
+eadd9554. https://www.ncbi.nlm.nih.gov/pubmed/36961904.
+Calabro, P., Chang, D.W., Willerson, J.T., and Yeh, E.T. (2005). Release of C-reactive protein in response
+to inflammatory cytokines by human adipocytes: linking obesity to vascular inflammation. J Am Coll
+Cardiol 46, 1112–1113. https://www.ncbi.nlm.nih.gov/pubmed/16168299.
+Gkrinia, E.M.M., and Belancic, A. (2025). The Mechanisms of Chronic Inflammation in Obesity and
+Potential Therapeutic Strategies: A Narrative Review. Curr Issues Mol Biol 47. https://
+www.ncbi.nlm.nih.gov/pubmed/40699756.
+Caceres, L., Guha Ray, A., Emont, M.P., and Weinstock, A. (2025). Influence of Weight Loss and Weight
+Regain on Adipose Tissue Inflammation. Arterioscler Thromb Vasc Biol 45, 2155–2163. https://
+www.ncbi.nlm.nih.gov/pubmed/41036560.
+
+DISCLAIMER:
+iXpressGenes Inc. (iXG) is not a licensed medical provider and does not diagnose, treat, or prescribe for any disease or condition. The WLR™ test is a
+laboratory-developed test (LDT). This test was developed and its performance characteristics were determined by iXpressGenes Inc. It has not been cleared or
+approved by the U.S. Food and Drug Administration. The WLR™ test is intended for informational and investigational use only.
+All interpretations, risk indicators, or recommendations provided by iXG are derived from peer-reviewed scientific literature and are not a substitute for
+professional medical advice, diagnosis, or treatment. Any clinical decisions should be made by a qualified healthcare professional who considers the full
+context of a patient’s medical history, symptoms, and other diagnostic information. Patients are strongly encouraged to consult their physician or licensed
+healthcare provider before making any medical decisions based on test results.
+
+

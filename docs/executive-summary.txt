@@ -1,342 +1,0 @@
-PWA Executive Summary
-iXG White-Label Molecular Insights Platform (PWA)
-
-What It Is
-The iXG White-Label Molecular Insights Platform is a partner-branded digital web app that transforms complex RNA-based biomarker test results into clear, structured, and engaging insights for end users.
-It is:
-	•	A white-label molecular insights dashboard 
-	•	A longitudinal tracking platform 
-	•	A retesting and engagement engine 
-	•	A revenue expansion layer for partners 
-It is not:
-	•	A diagnostic system 
-	•	A treatment engine 
-	•	A substitute for licensed care 
-It is an infrastructure layer that makes molecular testing usable, understandable, and commercially scalable.
-Because it is a Progressive Web App (PWA), it runs in a browser but behaves like an app — allowing rapid deployment without app store friction.
-
-Why It Helps
-1. Turns a Test Into a Program
-Most labs deliver static PDFs.
-This platform converts a single blood test into an ongoing engagement experience that:
-	•	Tracks change over time 
-	•	Encourages behavior alignment 
-	•	Drives follow-up appointments 
-	•	Increases retest rates 
-This dramatically increases lifetime value per customer.
-
-2. Strengthens Partner Positioning
-Partners can offer:
-	•	“Molecular visibility” 
-	•	“Upstream biological measurement” 
-	•	“Objective validation of progress” 
-The app becomes part of their branded methodology — not just a lab add-on.
-
-3. Improves Retention and Revenue
-When users see measurable biological change:
-	•	Program adherence increases 
-	•	Trust increases 
-	•	Retesting increases 
-	•	Partner churn decreases 
-This makes iXG a revenue multiplier, not just a test supplier.
-
-How It Works (Business Overview)
-Step 1: Partner Purchases iXG Panels (B2B)
-iXG sells molecular panels (WLR, APX, TAI) to partners at wholesale pricing.
-Partners resell to their customers at a retail markup.
-
-Step 2: Test Results Feed Into the Branded Platform
-Results are structured and loaded into the partner-branded app.
-Users see:
-	•	Molecular summary 
-	•	“What changed” from last test 
-	•	Deep-dive pathway explanations 
-	•	Lifestyle domains commonly studied in relation to these pathways 
-	•	Follow-up prompts and scheduling links 
-
-Step 3: Platform Drives Ongoing Engagement
-The app:
-	•	Encourages retesting at appropriate intervals 
-	•	Reinforces partner consultations 
-	•	Tracks longitudinal improvements 
-	•	Keeps customers inside the partner ecosystem 
-
-Monetization Strategy
-There are three primary monetization layers:
-	•	Test Revenue (Core) 
-	•	Platform Revenue (SaaS) 
-	•	End-User Monetization via App 
-
-1. Core Monetization: Test Sales (Wholesale → Retail Markup)
-Model
-iXG sells panels to partners at wholesale pricing.
-Example:
-	•	Wholesale price: $X 
-	•	Partner retail price: $X + margin 
-Partners typically target:
-	•	2x–3x markup depending on market positioning 
-Revenue drivers:
-	•	Initial test 
-	•	Scheduled retests (every 8–12 weeks or program cycle) 
-	•	Multi-panel bundles 
-This is the foundational revenue engine.
-
-2. Platform Monetization (B2B SaaS)
-The white-label app itself can be monetized in multiple ways:
-Option A: Included With Panel (Value-Add Model)
-Platform access bundled with each test purchase.
-Benefit:
-	•	Simplifies sales 
-	•	Makes iXG more competitive 
-	•	Drives higher panel volume 
-
-Option B: Per-Active-User Fee
-Partner pays:
-	•	Monthly per active user  or 
-	•	Per result processed 
-Predictable recurring SaaS revenue.
-
-Option C: Tiered Partner Licensing
-Tier 1 – Basic
-	•	Branded dashboard 
-	•	Results viewing 
-	•	Trend tracking 
-Tier 2 – Growth
-	•	Cohort analytics 
-	•	Retest automation 
-	•	Partner admin dashboard 
-Tier 3 – Enterprise
-	•	API integration 
-	•	Custom domains 
-	•	Advanced analytics 
-	•	Data exports 
-This allows revenue expansion as partners scale.
-
-Option D: Volume-Based Discounts
-Encourage large partners by offering:
-	•	Reduced per-panel cost at higher volume 
-	•	Platform fee reductions at volume tiers 
-Incentivizes growth.
-
-3. Monetizing the Partner’s End Users (Via the App)
-The app is a monetization amplifier for partners.
-It enables:
-
-A. Retesting Revenue
-The most powerful revenue lever.
-The app:
-	•	Tracks time since last test 
-	•	Highlights change 
-	•	Identifies plateaus 
-	•	Prompts retesting 
-This creates recurring, predictable panel sales.
-
-B. Program Upsells
-The app can link to:
-	•	Coaching packages 
-	•	Performance programs 
-	•	Metabolic reset programs 
-	•	Longevity memberships 
-When a module shows limited improvement, the app suggests:
-“Discuss next-phase strategies with your performance specialist.”
-This drives higher-ticket services.
-
-C. Subscription Programs
-Partners can create:
-“Molecular Monitoring Membership”
-Includes:
-	•	Quarterly testing 
-	•	Dashboard access 
-	•	Monthly consult 
-	•	Premium tracking 
-The app becomes the delivery vehicle for a recurring subscription model.
-
-D. Add-On Services
-Inside the app, partners can monetize:
-	•	1:1 consultations 
-	•	Group coaching 
-	•	Lab review sessions 
-	•	Educational workshops 
-	•	Performance intensives 
-All triggered by insights surfaced in the platform.
-
-4. Long-Term Monetization Expansion
-After sufficient data scale:
-Aggregated Cohort Insights
-Partners can purchase:
-	•	Program-level performance reports 
-	•	Aggregate improvement analytics 
-	•	Marketing-ready anonymized statistics 
-Example:  “82% of participants improved at least one metabolic marker.”
-Framed observationally.
-
-Premium Insight Tier
-Optional future add-on:
-	•	Deeper longitudinal analytics 
-	•	Personalized trend prioritization 
-	•	Advanced reporting 
-
-Revenue Flywheel
-	•	Partner sells first panel 
-	•	User engages via app 
-	•	App shows change → reinforces program 
-	•	App prompts retest 
-	•	Partner sells next panel 
-	•	Trend tracking increases credibility 
-	•	Subscription model emerges 
-The app increases customer lifetime value significantly.
-
-Strategic Business Impact
-The PWA transforms iXG from:
-A test supplier
-Into:
-A recurring revenue molecular intelligence infrastructure partner.
-It increases:
-	•	Partner LTV 
-	•	Panel reorder rates 
-	•	Partner retention 
-	•	Brand stickiness 
-	•	Data defensibility 
-
-Why This Structure Is Important
-Without the app:
-	•	iXG competes on test price. 
-With the app:
-	•	iXG competes on infrastructure value. 
-	•	Switching costs rise. 
-	•	Revenue predictability increases. 
-
-In One Sentence
-The iXG White-Label Molecular Insights Platform converts molecular testing into a recurring, partner-branded engagement and monetization engine that drives retesting, program upsells, and subscription revenue — while remaining compliant and scalable.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Revenue Modeling for PWA
-
-Below is the same 1,000 end-user revenue model rebuilt using your updated assumptions:
-	•	Wholesale panel cost to partner: $100 
-	•	Retail price to end user: $200 
-	•	Gross margin per panel (partner): $100 
-We’ll model:
-	•	Initial test revenue 
-	•	Retest revenue 
-	•	Upsell revenue 
-	•	Subscription revenue 
-	•	Total impact (Partner + iXG view) 
-	•	Conservative / Base / Aggressive scenarios 
-
-Base Case Assumptions (Behavior)
-Out of 1,000 end users:
-	•	100% purchase initial panel 
-	•	50% retest once 
-	•	20% retest twice 
-	•	25% purchase $1,000 coaching/program upsell 
-	•	15% join $79/month monitoring membership 
-(These are reasonable mid-range engagement assumptions when the app is integrated into a structured program.)
-
-1. Initial Test Revenue
-1,000 users × $200 retail  = $200,000 total revenue
-Partner gross profit:
-1,000 × $100 margin  = $100,000 gross profit
-iXG revenue:
-1,000 × $100 wholesale  = $100,000
-
-2. Retest Revenue
-50% retest once
-500 users × $200  = $100,000 revenue
-20% retest twice
-200 users × $200  = $40,000 revenue
-Total retest revenue:  = $140,000
-Partner gross profit:
-700 retests × $100 margin  = $70,000
-iXG revenue from retests:
-700 × $100  = $70,000
-
-3. Coaching / Program Upsell Revenue
-25% convert to $1,000 program  250 users × $1,000  = $250,000 revenue
-Assume 60% gross margin:  = $150,000 gross profit
-(Note: this is partner revenue, not iXG.)
-
-4. Monitoring Membership Revenue
-15% convert to $79/month subscription  150 users × $79 × 12 months  = $142,200 annual recurring revenue
-Assume 70% margin:  = ~$99,540 gross profit
-
-Base Case — 12 Month Total Revenue
-Partner Total Revenue
-Initial tests: $200,000  Retests: $140,000  Upsells: $250,000  Membership: $142,200
-Total Partner Revenue: $732,200
-
-Partner Gross Profit
-Initial margin: $100,000  Retest margin: $70,000  Upsell margin: $150,000  Membership margin: $99,540
-Total Partner Gross Profit: ~$419,540
-
-iXG Revenue
-Initial tests: $100,000  Retests: $70,000
-Total iXG Revenue: $170,000
-(Does not yet include SaaS licensing.)
-
-Add Platform SaaS Monetization (Optional)
-If iXG charges:
-$15 per active user per month
-1,000 users × $15 × 12 months  = $180,000 SaaS revenue
-Total iXG revenue becomes:
-Test revenue: $170,000  SaaS revenue: $180,000
-Total iXG Revenue: $350,000 per 1,000 users
-This is where valuation lift happens.
-
-Compare: Without the App
-Without structured engagement:
-Typical behavior may be:
-	•	30% retest once 
-	•	5% retest twice 
-	•	10% upsell 
-	•	No subscription model 
-Estimated partner revenue:
-Initial tests: $200,000  Retests (~350 total tests): $70,000  Upsells (~100 users × $1,000): $100,000
-Total: ~$370,000–$400,000
-With the platform: ~$732,200
-That is roughly a 75–90% increase in total revenue per 1,000 users.
-
-Conservative Scenario
-Assume weaker adoption:
-	•	40% retest once 
-	•	10% retest twice 
-	•	15% upsell 
-	•	10% subscription 
-Total partner revenue: ~$600,000  Still materially above test-only model.
-
-Aggressive Scenario (Well-Integrated Program)
-	•	65% retest once 
-	•	35% retest twice 
-	•	35% upsell 
-	•	25% subscription 
-Partner revenue can approach:
-$950,000–$1.1M per 1,000 users
-Even at $200 retail price point.
-
-Strategic Takeaway
-At a $200 retail price:
-The test alone generates $200K per 1,000 users.
-When paired with:
-	•	Longitudinal tracking 
-	•	Retest prompting 
-	•	Program upsells 
-	•	Subscription monitoring 
-It becomes a $700K–$1M+ ecosystem.
-The PWA transforms a low-margin commodity test into:
-A recurring revenue engagement engine.
-

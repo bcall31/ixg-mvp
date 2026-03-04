@@ -35,6 +35,11 @@ Use a **single Supabase project** as your “dev” database (or share with prod
    - Paste and run `supabase/migrations/001_initial.sql`, then `002_provider_update_partners.sql`.
    - Click **Run**. You should see “Success” and tables like `profiles`, `partners`, `tests`, `results`, `consents`.
 
+5. **Create report forms & markers tables**
+   - Still in the SQL Editor, open a new query tab.
+   - Paste and run `supabase/scripts/report-forms-and-markers.sql`.
+   - This creates the `report_forms` and `markers` tables, applies RLS policies, and seeds the three canonical forms (APX, TAI, WLR).
+
 5. **Auth redirect (required for email confirmation)**
    - **Authentication** → **URL Configuration**.
    - Add these **Redirect URLs**:
@@ -43,7 +48,7 @@ Use a **single Supabase project** as your “dev” database (or share with prod
      - `http://localhost:3000`
    - Set **Site URL** to `http://localhost:3000` so confirmation emails use the right base.
 
-6. **Start the app**
+7. **Start the app**
 
    ```bash
    npm run dev

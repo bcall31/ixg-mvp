@@ -1,0 +1,291 @@
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+TRAUMA-AUTOIMMUNE INDICATOR (TAI) REPORT
+A peripheral biomarker-based assessment of chronic stress and neurocognitive risk
+Patient Name:
+Accession Number:
+DOB: N/A
+Sex:
+Sample Type: Whole blood
+Ordering Provider’s Name: N/A
+
+Blood Collection Date:
+Accessioned Date:
+Report Date:
+Report published by: NI
+
+Test Performed: TAI-1.0 panel- RNA Expression Analysis
+Methodology: RT-Quantitative PCR (RT-qPCR)
+Comments: N/A
+Inflammation Markers
+Marker
+
+Fold change
+
+Reference Range
+
+MCP1
+
+0.5
+
+0.0 to 1.4
+
+CD163
+
+0.4
+
+0.0 to 1.4
+
+IL8
+
+0
+
+0.0 to 1.4
+
+IL17
+
+0.6
+
+0.0 to 1.4
+
+IFNG
+
+0.5
+
+0.0 to 1.4
+
+NLRP3
+
+0.4
+0
+0.2
+0.3
+0.1
+
+0.0 to 1.4
+
+0
+0.3
+0.4
+0.3
+
+0.0 to 1.4
+
+0.1
+0.3
+
+0.0 to 1.4
+
+0.1
+0.3
+
+0.0 to 1.4
+
+0.3
+0.4
+
+0.0 to 1.4
+
+CASP1
+IL1B
+IL6
+IL10
+TNFA
+TGFB1
+CRP
+COL1A1
+HMOX1
+COX2
+NOS2
+LDHA
+LDHB
+CYCS
+
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+0.0 to 1.4
+
+DISCLAIMER:
+iXpressGenes Inc. (iXG) is not a licensed medical provider and does not diagnose, treat, or prescribe for any disease or condition. The TAI™ test is a laboratorydeveloped test (LDT). This test was developed and its performance characteristics were determined by iXpressGenes Inc. It has not been cleared or approved
+by the U.S. Food and Drug Administration. The TAI™ test is intended for informational and investigational use only.
+All interpretations, risk indicators, or recommendations provided by iXG are derived from peer-reviewed scientific literature and are not a substitute for
+professional medical advice, diagnosis, or treatment. Any clinical decisions should be made by a qualified healthcare professional who considers the full
+context of a patient’s medical history, symptoms, and other diagnostic information. Patients are strongly encouraged to consult their physician or licensed
+healthcare provider before making any medical decisions based on test results.
+
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+INTRODUCTION TO PANEL MARKERS
+The TAI™ panel measures expression patterns of immune, inflammatory, oxidative, and neurovascular
+response genes that may reflect how the body responds to physical or psychological trauma. Results may
+indicate patterns of immune activation or regulatory imbalance that have been associated in published
+research with inflammatory or autoimmune processes, oxidative stress, or blood–brain barrier
+vulnerability. TAI™ is not a diagnostic test and does not identify or confirm any disease or clinical
+condition. Instead, the panel provides molecular information that may support clinical interpretation in the
+broader context of patient history, symptoms, and other laboratory findings. Results should be viewed as
+part of a multifactorial assessment that can help clinicians consider potential mechanisms contributing to
+immune or inflammatory dysregulation following trauma or stress exposure.
+Inflammation is a normal biological process, and mild, temporary elevations in some markers can occur
+as part of routine physiology, including responses to common infections or athletic training. Such shortterm variation is expected and does not on its own indicate a chronic condition. However, substantially
+elevated values or patterns that remain abnormal across multiple markers and time points may warrant
+further clinical evaluation and monitoring. Repeat testing is the most reliable approach for distinguishing
+transient fluctuations from sustained biological changes.
+DISCLAIMER:
+iXpressGenes Inc. (iXG) is not a licensed medical provider and does not diagnose, treat, or prescribe for any disease or condition. The TAI™ test is a laboratorydeveloped test (LDT). This test was developed and its performance characteristics were determined by iXpressGenes Inc. It has not been cleared or approved
+by the U.S. Food and Drug Administration. The TAI™ test is intended for informational and investigational use only.
+All interpretations, risk indicators, or recommendations provided by iXG are derived from peer-reviewed scientific literature and are not a substitute for
+professional medical advice, diagnosis, or treatment. Any clinical decisions should be made by a qualified healthcare professional who considers the full
+context of a patient’s medical history, symptoms, and other diagnostic information. Patients are strongly encouraged to consult their physician or licensed
+healthcare provider before making any medical decisions based on test results.
+
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+IMMUNE SYSTEM ACTIVATION
+MCP1 (Monocyte Chemoattractant Protein-1): A molecule that recruits certain immune cells. High
+levels may indicate continued immune cell movement into tissues.
+CD163: A marker of recovery-type immune cells. Increasing levels may suggest healing; lower levels
+amid inflammation may indicate incomplete recovery.
+IL8 (Interleukin-8): Attracts certain inflammatory during inflammation. When IL-8 stays elevated, it may
+suggest unresolved or ongoing inflammatory signaling.
+IL17 (Interleukin-17): A marker of a specific type of immune response involved in inflammation. Elevated
+levels may reflect immune imbalance or prolonged inflammatory activity.
+IFNG (Interferon-γ): An immune signal that helps the body fight infections. When it remains high, it may
+suggest ongoing immune activation and increased communication between the immune system and the
+nervous system.
+NLRP3 (NOD-Like Receptor Pyrin Domain-Containing 3): A sensor inside cells that detects stress or
+damage. When active for long periods, it may indicate persistent inflammation and cellular stress.
+CASP1 (Caspase-1): An enzyme that activates certain inflammatory signals. High levels may reflect
+engagement of the body’s inflammasome system.
+INFLAMMATION
+IL1B (Interleukin-1β): A key signal the body uses to start inflammation. When it stays high for too long
+after an injury or illness, it may suggest ongoing immune activation, including within the nervous system.
+IL6 (Interleukin-6): An inflammation marker that also rises with physical or emotional stress. Persistent
+elevation has been linked to long-standing inflammation or chronic stress responses.
+IL10 (Interleukin-10): An anti-inflammatory signal that helps calm the immune response. Low IL-10—
+especially when other inflammatory markers are high—may suggest the body is having difficulty “turning
+off” inflammation.
+TNFA (Tumor Necrosis Factor-α): A major “on switch” for inflammation. High or persistent levels may
+indicate tissue irritation, inflammation, or strain on blood vessels.
+TGFB1 (Transforming Growth Factor-β1): A signaling molecule involved in healing and tissue repair.
+When elevated for long periods, it may reflect ongoing inflammation or early tissue-remodeling/fibrosis
+responses.
+CRP (C-Reactive Protein): A general marker of inflammation made by the liver. When CRP stays high
+over time, it may reflect ongoing inflammatory activity.
+
+DISCLAIMER:
+iXpressGenes Inc. (iXG) is not a licensed medical provider and does not diagnose, treat, or prescribe for any disease or condition. The TAI™ test is a laboratorydeveloped test (LDT). This test was developed and its performance characteristics were determined by iXpressGenes Inc. It has not been cleared or approved
+by the U.S. Food and Drug Administration. The TAI™ test is intended for informational and investigational use only.
+All interpretations, risk indicators, or recommendations provided by iXG are derived from peer-reviewed scientific literature and are not a substitute for
+professional medical advice, diagnosis, or treatment. Any clinical decisions should be made by a qualified healthcare professional who considers the full
+context of a patient’s medical history, symptoms, and other diagnostic information. Patients are strongly encouraged to consult their physician or licensed
+healthcare provider before making any medical decisions based on test results.
+
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+COL1A1 (Collagen Type I Alpha 1 Chain): A gene involved in producing collagen. Higher levels may
+indicate increased tissue repair activity or chronic inflammatory remodeling.
+OXIDATIVE AND METABOLIC STRESS
+HMOX1 (Heme Oxygenase-1): A protective, antioxidant enzyme. Higher levels may indicate a stress
+response; low levels in the setting of inflammation may suggest reduced antioxidant capacity.
+COX-2 (Cyclooxygenase-2): An enzyme involved in producing inflammatory signals. Long-term
+elevation may be associated with chronic inflammation.
+NOS2 (Inducible Nitric Oxide Synthase): Produces nitric oxide during stress. Prolonged activity may
+contribute to oxidative and metabolic strain on cells.
+LDHA / LDHB (Lactate Dehydrogenase Isoforms): Enzymes involved in cellular energy production. A
+higher LDHA : LDHB ratio may suggest a shift toward “stress metabolism,” where cells rely more on
+glycolysis.
+CYCS (Cytochrome c): A protein released when mitochondria are under stress. Elevated levels may
+indicate oxidative or metabolic strain.
+
+BLOOD BRAIN BARRIER COMPROMISE AND NEUROINFLAMMATION
+IL17 & IFNG: These signals may increase the movement of immune cells across blood vessel walls.
+When elevated, they may reflect stress on the blood–brain barrier.
+NLRP3 → CASP1 → IL1B pathway: This inflammatory pathway, when persistently active, has been
+linked to prolonged neuroinflammation.
+
+NOTE ON INDEPENDENT RESEARCH
+Users who choose to explore their results further by doing their own research may find that focusing on
+terms such as systemic inflammation, oxidative stress, cytokine markers, neuroinflammatory risk,
+antioxidant pathways, nutritional modulation, anti-inflammatory diet, curcumin, sulforaphane, Nacetylcysteine (NAC), mind-body interventions, vagal regulation, and evidence-based psychotherapies
+(such as cognitive behavioral therapy, somatic regulation, or trauma-informed care) can assist in locating
+relevant scientific literature. These terms are commonly used in peer-reviewed research describing the
+biological, psychological, and lifestyle factors associated with immune activation, oxidative balance, and
+stress-related responses. Any information obtained through such independent inquiry is intended for
+general educational purposes and should not be interpreted as medical advice or a clinical
+recommendation.
+
+DISCLAIMER:
+iXpressGenes Inc. (iXG) is not a licensed medical provider and does not diagnose, treat, or prescribe for any disease or condition. The TAI™ test is a laboratorydeveloped test (LDT). This test was developed and its performance characteristics were determined by iXpressGenes Inc. It has not been cleared or approved
+by the U.S. Food and Drug Administration. The TAI™ test is intended for informational and investigational use only.
+All interpretations, risk indicators, or recommendations provided by iXG are derived from peer-reviewed scientific literature and are not a substitute for
+professional medical advice, diagnosis, or treatment. Any clinical decisions should be made by a qualified healthcare professional who considers the full
+context of a patient’s medical history, symptoms, and other diagnostic information. Patients are strongly encouraged to consult their physician or licensed
+healthcare provider before making any medical decisions based on test results.
+
+HudsonAlpha Institute for Biotechnology
+601 Genome Way, Huntsville, AL 35806
+CLIA ID #: 01D2323197
+
+References
+
+Albornoz, E. A., Woodruff, T. M., & Gordon, R. (2018). Inflammasomes in CNS Diseases. Exp
+Suppl, 108, 41–60. doi:10.1007/978-3-319-89390-7_3.
+https://www.ncbi.nlm.nih.gov/pubmed/30536167
+Danese, A., Pariante, C. M., Caspi, A., Taylor, A., & Poulton, R. (2007). Childhood maltreatment
+predicts adult inflammation in a life-course study. Proc Natl Acad Sci U S A, 104(4),
+1319–1324. doi:10.1073/pnas.0610362104.
+https://www.ncbi.nlm.nih.gov/pubmed/17229839
+Dantzer, R., Cohen, S., Russo, S. J., & Dinan, T. G. (2018). Resilience and immunity. Brain
+Behav Immun, 74, 28–42. doi:10.1016/j.bbi.2018.08.010.
+https://www.ncbi.nlm.nih.gov/pubmed/30102966
+Hauptmann, J., Johann, L., Marini, F., Kitic, M., Colombo, E., Mufazalov, I. A., . . . Waisman, A.
+(2020). Interleukin-1 promotes autoimmune neuroinflammation by suppressing
+endothelial heme oxygenase-1 at the blood-brain barrier. Acta Neuropathol, 140(4), 549–
+567. doi:10.1007/s00401-020-02187-x. https://www.ncbi.nlm.nih.gov/pubmed/32651669
+Huang, X., Hussain, B., & Chang, J. (2021). Peripheral inflammation and blood-brain barrier
+disruption: effects and mechanisms. CNS Neurosci Ther, 27(1), 36–47.
+doi:10.1111/cns.13569. https://www.ncbi.nlm.nih.gov/pubmed/33381913
+Lauten, T. H., Natour, T., & Case, A. J. (2024). Innate and adaptive immune system
+consequences of post-traumatic stress disorder. Auton Neurosci, 252, 103159.
+doi:10.1016/j.autneu.2024.103159. https://www.ncbi.nlm.nih.gov/pubmed/38428324
+Miller, G. E., Chen, E., & Parker, K. J. (2011). Psychological stress in childhood and
+susceptibility to the chronic diseases of aging: moving toward a model of behavioral and
+biological mechanisms. Psychol Bull, 137(6), 959–997. doi:10.1037/a0024768.
+https://www.ncbi.nlm.nih.gov/pubmed/21787044
+Nunez-Rios, D. L., Martinez-Magana, J. J., Nagamatsu, S. T., Andrade-Brito, D. E., Forero, D.
+A., Orozco-Castano, C. A., & Montalvo-Ortiz, J. L. (2022). Central and Peripheral
+Immune Dysregulation in Posttraumatic Stress Disorder: Convergent Multi-Omics
+Evidence. Biomedicines, 10(5). doi:10.3390/biomedicines10051107.
+https://www.ncbi.nlm.nih.gov/pubmed/35625844
+Passos, I. C., Vasconcelos-Moreno, M. P., Costa, L. G., Kunz, M., Brietzke, E., Quevedo, J., . . .
+Kauer-Sant'Anna, M. (2015). Inflammatory markers in post-traumatic stress disorder: a
+systematic review, meta-analysis, and meta-regression. Lancet Psychiatry, 2(11), 1002–
+1012. doi:10.1016/S2215-0366(15)00309-0.
+https://www.ncbi.nlm.nih.gov/pubmed/26544749
+Walsh, J. G., Muruve, D. A., & Power, C. (2014). Inflammasomes in the CNS. Nat Rev Neurosci,
+15(2), 84–97. doi:10.1038/nrn3638. https://www.ncbi.nlm.nih.gov/pubmed/24399084
+
+DISCLAIMER:
+iXpressGenes Inc. (iXG) is not a licensed medical provider and does not diagnose, treat, or prescribe for any disease or condition. The TAI™ test is a laboratorydeveloped test (LDT). This test was developed and its performance characteristics were determined by iXpressGenes Inc. It has not been cleared or approved
+by the U.S. Food and Drug Administration. The TAI™ test is intended for informational and investigational use only.
+All interpretations, risk indicators, or recommendations provided by iXG are derived from peer-reviewed scientific literature and are not a substitute for
+professional medical advice, diagnosis, or treatment. Any clinical decisions should be made by a qualified healthcare professional who considers the full
+context of a patient’s medical history, symptoms, and other diagnostic information. Patients are strongly encouraged to consult their physician or licensed
+healthcare provider before making any medical decisions based on test results.
+
+
