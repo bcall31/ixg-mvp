@@ -146,7 +146,7 @@ export function AdminDashboardClient({
           </div>
         </form>
         <p className="mt-3 text-xs text-slate-500">
-          Share with new providers: they sign in at <strong>/provider-portal</strong> (your domain + this path).
+          Share with new providers: they sign in at <strong>/admin-portal</strong> (your domain + this path).
         </p>
       </section>
 
@@ -164,15 +164,7 @@ export function AdminDashboardClient({
         </section>
       )}
 
-      <div className="flex justify-end border-t border-slate-200 pt-6">
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="text-sm font-medium text-slate-600 hover:text-slate-900"
-        >
-          Sign out
-        </button>
-      </div>
+      
     </div>
   );
 }

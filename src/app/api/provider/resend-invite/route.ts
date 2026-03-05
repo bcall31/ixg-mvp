@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
   if (profileError || !profile) {
     return NextResponse.json(
-      { error: "Patient not found in your provider organization." },
+      { error: "Individual not found in your provider organization." },
       { status: 404 }
     );
   }
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     const { data: userResp, error: userError } = await admin.auth.admin.getUserById(patientId);
     if (userError || !userResp?.user?.email) {
       return NextResponse.json(
-        { error: userError?.message || "Could not load patient email." },
+        { error: userError?.message || "Could not load individual email." },
         { status: 400 }
       );
     }
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      message: "Invite email resent to patient.",
+      message: "Invite email resent to individual.",
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";

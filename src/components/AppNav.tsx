@@ -21,14 +21,14 @@ function navItemsForRole(role: AppRole): { href: string; label: string; icon: Na
     return [
       { href: "/app/provider-dashboard", label: "Dashboard", icon: "chart" },
       { href: "/app/provider", label: "Provider", icon: "cog" },
-      { href: "/app/patients", label: "Patients", icon: "users" },
+      { href: "/app/patients", label: "Individuals", icon: "users" },
       { href: "/app/profile", label: "Profile", icon: "person" },
     ];
   }
 
   const items: { href: string; label: string; icon: NavIconType }[] = [...baseNavItems];
   if (role === "admin") {
-    items.splice(2, 0, { href: "/app/patients", label: "Patients", icon: "users" });
+    items.splice(2, 0, { href: "/app/patients", label: "Individuals", icon: "users" });
     items.push({ href: "/app/admin", label: "Admin", icon: "cog" });
   }
   return items;

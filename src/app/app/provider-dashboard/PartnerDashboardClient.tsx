@@ -23,7 +23,7 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
     <div className="mt-6 space-y-6">
       <section className="grid gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Active patients</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Active individuals</p>
           <p className="mt-2 text-2xl font-semibold text-slate-900">{stats.activePatients}</p>
           <p className="mt-1 text-xs text-slate-500">
             {stats.totalPatients} total in your program
@@ -33,7 +33,7 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Panels with results</p>
           <p className="mt-2 text-2xl font-semibold text-slate-900">{stats.readyResults}</p>
           <p className="mt-1 text-xs text-slate-500">
-            Avg {stats.avgTestsPerPatient.toFixed(1)} tests / patient
+            Avg {stats.avgTestsPerPatient.toFixed(1)} tests / individual
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -42,7 +42,7 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
             {(stats.retestRate * 100).toFixed(0)}%
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Patients who have completed at least 2 panels
+            Individuals who have completed at least 2 panels
           </p>
         </div>
       </section>
@@ -80,7 +80,7 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
         <p className="text-sm font-medium text-slate-900">How to use this dashboard</p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
           <li>Watch for rising retest engagement after you roll out new programs or campaigns.</li>
-          <li>Use active patient count to understand how many people are currently engaged.</li>
+          <li>Use active individual count to understand how many people are currently engaged.</li>
           <li>Use panels-ready trends to plan staffing for results review or consults.</li>
         </ul>
       </section>

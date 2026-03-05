@@ -38,12 +38,12 @@ export default async function PatientDetailPage({
     if (row?.canonical_result) result = row.canonical_result as CanonicalResult;
   }
 
-  const name = profile?.full_name ?? "Patient";
+  const name = profile?.full_name ?? "Individual";
 
   return (
     <div>
       <Link href="/app/patients" className="text-sm font-medium text-brand hover:underline">
-        ← Back to patients
+        ← Back to individuals
       </Link>
       <h1 className="mt-4 text-xl font-bold text-slate-900">{name}</h1>
       {test ? (
@@ -65,7 +65,7 @@ export default async function PatientDetailPage({
           )}
         </div>
       ) : (
-        <p className="mt-6 text-slate-600">No test results for this patient yet.</p>
+        <p className="mt-6 text-slate-600">No test results for this individual yet.</p>
       )}
     </div>
   );

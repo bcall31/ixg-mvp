@@ -35,9 +35,12 @@ export async function updateSession(request: NextRequest) {
     pathname === "/forgot-password"
   ) {
     if (user) {
-      const redirect = request.nextUrl.clone();
-      redirect.pathname = "/app";
-      return NextResponse.redirect(redirect);
+      const redirectUrl = request.nextUrl.clone();
+      const next = pathname === "/sign-in" ? request.nextUrl.searchParams.get("next") : null;
+      const safeNext = next && next.startsWith("/") && (next.startsWith("/app") || next.startsWith("/admin-portal"));
+      redirectUrl.pathname = safeNext ? next : "/app";
+      redirectUrl.search = "";
+      return NextResponse.redirect(redirectUrl);
     }
     return response;
   }
@@ -53,8 +56,15 @@ export async function updateSession(request: NextRequest) {
     return response;
   }
 
-  // Secret portals: no redirect to /app when logged in; layout does role check
-  if (pathname.startsWith("/provider-portal") || pathname.startsWith("/admin-portal")) {
+  // Redirect legacy provider-portal URLs to admin-portal
+  if (pathname.startsWith("/provider-portal")) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = pathname.replace(/^\/provider-portal/, "/admin-portal");
+    return NextResponse.redirect(redirectUrl);
+  }
+
+  // Partner portal (admin + provider): no redirect to /app when logged in; layout does role check
+  if (pathname.startsWith("/admin-portal")) {
     return response;
   }
 

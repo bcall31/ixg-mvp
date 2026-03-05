@@ -3,8 +3,8 @@ import { getAppUser } from "@/lib/data";
 import { AdminShell } from "./AdminShell";
 
 /**
- * Secret admin portal. Only admins can access beyond sign-in.
- * No link from main app; URL is shared with admins directly.
+ * Partner portal for admins and providers. Unauthenticated users are
+ * redirected to /sign-in?next=/admin-portal. No link from main app.
  */
 export default async function AdminPortalLayout({
   children,
@@ -12,16 +12,20 @@ export default async function AdminPortalLayout({
   children: React.ReactNode;
 }) {
   const appUser = await getAppUser();
-  // Allow unauthenticated users to see the admin sign-in page, but prevent non-admins from using the portal
-  if (appUser && appUser.profile.role !== "admin") {
+  if (!appUser) {
+    redirect("/sign-in?next=/admin-portal");
+  }
+  const role = appUser.profile.role;
+  if (role !== "admin" && role !== "provider") {
     redirect("/app");
   }
 
-  const partnerName = appUser?.partnerName ?? "iXG BioSignal Admin";
-  const isAdmin = !!appUser && appUser.profile.role === "admin";
+  const partnerName = appUser?.partnerName ?? (role === "provider" ? "Provider" : "iXpressGenes Admin");
+  const isAdmin = role === "admin";
+  const isProvider = role === "provider";
 
   return (
-    <AdminShell partnerName={partnerName} isAdmin={isAdmin}>
+    <AdminShell partnerName={partnerName} isAdmin={isAdmin} isProvider={isProvider}>
       {children}
     </AdminShell>
   );

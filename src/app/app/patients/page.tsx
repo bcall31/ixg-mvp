@@ -13,9 +13,9 @@ export default async function PatientsPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-bold text-slate-900">Patients</h1>
+      <h1 className="text-xl font-bold text-slate-900">Individuals</h1>
       <p className="mt-1 text-sm text-slate-600">
-        View results for patients in your program and invite new patients.
+        View results for individuals in your program and invite new individuals.
       </p>
       {appUser.profile.role === "provider" && (
         <div className="mt-6">
@@ -50,7 +50,7 @@ export default async function PatientsPage() {
         </ul>
       ) : (
         <div className="mt-8 rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-600">
-          <p>No patients in your provider program yet.</p>
+          <p>No individuals in your provider program yet.</p>
         </div>
       )}
     </div>

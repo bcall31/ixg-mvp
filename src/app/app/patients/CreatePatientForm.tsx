@@ -39,14 +39,14 @@ export function CreatePatientForm() {
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="text-sm font-semibold text-slate-800">Create patient</h2>
-      <p className="mt-1 text-xs text-slate-600">
-        Send a login link to a new patient. They&apos;ll set their password and see results once you upload them.
+<h2 className="text-sm font-semibold text-slate-800">Invite individual</h2>
+        <p className="mt-1 text-xs text-slate-600">
+          Send a login link to a new individual. They&apos;ll set their password and see results once you upload them.
       </p>
       <form onSubmit={handleSubmit} className="mt-4 grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto]">
         <div className="md:col-span-1">
           <label className="block text-xs font-medium text-slate-700">
-            Patient email
+            Individual email
             <input
               type="email"
               value={email}
@@ -74,13 +74,13 @@ export function CreatePatientForm() {
             className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             {loading && <Spinner size="sm" className="border-white/30 border-t-white" />}
-            Invite patient
+            Invite individual
           </button>
         </div>
       </form>
       {message === "ok" && (
         <p className="mt-2 text-xs text-green-600">
-          Invite sent. The patient will get an email with a login link.
+          Invite sent. The individual will get an email with a login link.
         </p>
       )}
       {message === "error" && errorText && (

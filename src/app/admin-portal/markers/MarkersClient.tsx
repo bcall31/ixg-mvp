@@ -7,6 +7,7 @@ type MarkerRow = {
   id: string;
   name: string;
   description: string | null;
+  reference_range: string | null;
 };
 
 export function MarkersClient({
@@ -16,6 +17,7 @@ export function MarkersClient({
 }) {
   const [markers, setMarkers] = useState<MarkerRow[]>(initialMarkers);
   const [name, setName] = useState("");
+  const [referenceRange, setReferenceRange] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,13 +36,17 @@ export function MarkersClient({
     }
     setSaving(true);
     setError(null);
+    const trimmedName = name.trim();
+    const defaultRefRange =
+      trimmedName === "LDHA : LDHB Ratio" ? "0.1 - 1.2" : "0.0 - 1.4 K/CUMM";
     const { data, error: err } = await supabase
       .from("markers")
       .insert({
-        name: name.trim(),
+        name: trimmedName,
         description: description.trim() || null,
+        reference_range: referenceRange.trim() || defaultRefRange,
       })
-      .select("id, name, description")
+      .select("id, name, description, reference_range")
       .single();
     setSaving(false);
     if (err) {
@@ -49,6 +55,7 @@ export function MarkersClient({
     }
     setMarkers((prev) => [...prev, data as MarkerRow]);
     setName("");
+    setReferenceRange("");
     setDescription("");
   }
 
@@ -106,7 +113,7 @@ export function MarkersClient({
       };
       const { data, error } = await supabase
         .from("markers")
-        .select("id, name, description")
+        .select("id, name, description, reference_range")
         .order("name", { ascending: true });
       if (error) {
         throw new Error(error.message);
@@ -157,16 +164,28 @@ export function MarkersClient({
         <h2 className="text-sm font-semibold text-slate-800">Add marker</h2>
         <form onSubmit={handleCreate} className="mt-4 space-y-4">
           {error && <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">{error}</p>}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-slate-700">Name</label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
-              placeholder="e.g. NF-κB activation signature"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-slate-700">Name</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                placeholder="e.g. NF-κB activation signature"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-slate-700">Reference range (optional)</label>
+              <input
+                type="text"
+                value={referenceRange}
+                onChange={(e) => setReferenceRange(e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                placeholder="Leave blank for 0.0 - 1.4 K/CUMM"
+              />
+            </div>
           </div>
           <div className="space-y-2">
             <label className="block text-sm font-medium text-slate-700">Description (optional)</label>
@@ -197,7 +216,12 @@ export function MarkersClient({
             {markers.map((marker) => (
               <li key={marker.id} className="flex items-start justify-between gap-3 py-2">
                 <div>
-                  <p className="font-medium text-slate-800">{marker.name}</p>
+                  <div className="flex items-baseline gap-2 flex-wrap">
+                    <p className="font-medium text-slate-800">{marker.name}</p>
+                    {marker.reference_range && (
+                      <span className="text-xs text-slate-500">Ref: {marker.reference_range}</span>
+                    )}
+                  </div>
                   {marker.description && (
                     <p className="mt-0.5 text-xs text-slate-500 whitespace-pre-line">
                       {marker.description}

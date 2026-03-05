@@ -79,7 +79,7 @@ function SignInForm() {
           </button>
         </form>
         <p className="mt-6 text-center text-sm text-slate-600">
-          Access is by invitation only. If you&apos;re a patient or provider, use the link shared with you.
+          Access is by invitation only. If you&apos;re an individual or provider, use the link shared with you.
         </p>
       </div>
     </main>

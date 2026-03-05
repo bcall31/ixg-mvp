@@ -23,6 +23,8 @@ BEGIN
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       name TEXT NOT NULL,
       description TEXT,
+      -- Optional human-readable reference range text, e.g. '0.0 – 1.4 K/CUMM'
+      reference_range TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
@@ -35,8 +37,47 @@ BEGIN
   ) THEN
     ALTER TABLE markers DROP COLUMN report_form_id;
   END IF;
+
+  -- Ensure reference_range column exists on markers for re-runs of this script
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'markers' AND column_name = 'reference_range'
+  ) THEN
+    ALTER TABLE markers ADD COLUMN reference_range TEXT;
+  END IF;
 END
 $$;
+
+-- Per-patient panel results entered by admins
+CREATE TABLE IF NOT EXISTS panel_results (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  patient_name TEXT,
+  accession_number TEXT,
+  dob DATE,
+  sex TEXT,
+  accession_date DATE,
+  report_date DATE,
+  sample_type TEXT,
+  test_performed TEXT,
+  methodology TEXT,
+  provider_name TEXT,
+  report_published_by TEXT,
+  comments TEXT,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS panel_result_markers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  panel_result_id UUID NOT NULL REFERENCES panel_results(id) ON DELETE CASCADE,
+  report_form_id UUID NOT NULL REFERENCES report_forms(id) ON DELETE CASCADE,
+  marker_id UUID NOT NULL REFERENCES markers(id) ON DELETE CASCADE,
+  -- Fold value admins enter for this marker/panel instance
+  fold_value NUMERIC,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
 CREATE TABLE IF NOT EXISTS marker_map (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -51,6 +92,8 @@ CREATE TABLE IF NOT EXISTS marker_map (
 ALTER TABLE report_forms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE markers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE marker_map ENABLE ROW LEVEL SECURITY;
+ALTER TABLE panel_results ENABLE ROW LEVEL SECURITY;
+ALTER TABLE panel_result_markers ENABLE ROW LEVEL SECURITY;
 
 -- Drop existing policies if they exist (so script is re-runnable)
 DO $$
@@ -105,6 +148,41 @@ BEGIN
   ) THEN
     DROP POLICY "Admins manage marker_map" ON marker_map;
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'panel_results'
+      AND policyname = 'panel_results readable'
+  ) THEN
+    DROP POLICY "panel_results readable" ON panel_results;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'panel_result_markers'
+      AND policyname = 'panel_result_markers readable'
+  ) THEN
+    DROP POLICY "panel_result_markers readable" ON panel_result_markers;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'panel_results'
+      AND policyname = 'Admins manage panel_results'
+  ) THEN
+    DROP POLICY "Admins manage panel_results" ON panel_results;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'panel_result_markers'
+      AND policyname = 'Admins manage panel_result_markers'
+  ) THEN
+    DROP POLICY "Admins manage panel_result_markers" ON panel_result_markers;
+  END IF;
     DROP POLICY "Admins manage markers" ON markers;
   END IF;
 END
@@ -125,6 +203,18 @@ CREATE POLICY "markers readable"
 
 CREATE POLICY "marker_map readable"
   ON marker_map
+  FOR SELECT
+  TO authenticated
+  USING (true);
+
+CREATE POLICY "panel_results readable"
+  ON panel_results
+  FOR SELECT
+  TO authenticated
+  USING (true);
+
+CREATE POLICY "panel_result_markers readable"
+  ON panel_result_markers
   FOR SELECT
   TO authenticated
   USING (true);
@@ -187,6 +277,44 @@ CREATE POLICY "Admins manage marker_map"
     )
   );
 
+CREATE POLICY "Admins manage panel_results"
+  ON panel_results
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM profiles p
+      WHERE p.id = auth.uid()
+        AND p.role = 'admin'
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM profiles p
+      WHERE p.id = auth.uid()
+        AND p.role = 'admin'
+    )
+  );
+
+CREATE POLICY "Admins manage panel_result_markers"
+  ON panel_result_markers
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM profiles p
+      WHERE p.id = auth.uid()
+        AND p.role = 'admin'
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM profiles p
+      WHERE p.id = auth.uid()
+        AND p.role = 'admin'
+    )
+  );
+
 -- 3) Seed canonical forms (APX, TAI, WLR)
 
 INSERT INTO report_forms (name, type)
@@ -197,4 +325,17 @@ VALUES
 ON CONFLICT (type) DO UPDATE
 SET name = EXCLUDED.name,
     updated_at = now();
+
+-- 4) Seed LDHA : LDHB Ratio marker (reference range 0.1 - 1.2) and add to all forms at bottom of list
+INSERT INTO markers (name, description, reference_range)
+SELECT 'LDHA : LDHB Ratio', 'Ratio of LDHA to LDHB', '0.1 - 1.2'
+WHERE NOT EXISTS (SELECT 1 FROM markers WHERE name = 'LDHA : LDHB Ratio');
+
+INSERT INTO marker_map (report_form_id, marker_id, sort_order)
+SELECT rf.id, m.id, sub.next_order
+FROM report_forms rf
+CROSS JOIN markers m
+CROSS JOIN LATERAL (SELECT COALESCE(MAX(mm.sort_order), -1) + 1 AS next_order FROM marker_map mm WHERE mm.report_form_id = rf.id) sub
+WHERE m.name = 'LDHA : LDHB Ratio'
+ON CONFLICT (report_form_id, marker_id) DO NOTHING;
 

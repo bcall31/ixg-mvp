@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/Spinner";
 
 type PartnerRow = {
@@ -17,7 +16,6 @@ type PartnerRow = {
 } | null;
 
 export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
-  const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<"ok" | "error" | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -87,7 +85,6 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
         setUploadingLogo(false);
         return;
       }
-      // If there was a previous logo in this bucket, remove it so we only keep one per provider
       const previousPath = extractStoragePathFromUrl(partnerForm.logo_url);
       if (previousPath) {
         await supabase.storage.from("provider-assets").remove([previousPath]);
@@ -148,13 +145,6 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
     setPasswordLoading(false);
     setPasswordMessage(error ? "error" : "ok");
     if (!error) setPasswordForm({ newPassword: "", confirmPassword: "" });
-  }
-
-  async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/provider-portal");
-    router.refresh();
   }
 
   return (
@@ -369,17 +359,10 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
         </form>
       </section>
 
-      <div className="flex justify-between border-t border-slate-200 pt-6">
+      <div className="border-t border-slate-200 pt-6">
         <a href="/app" className="text-sm font-medium text-brand hover:underline">
           ← Back to app
         </a>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="text-sm font-medium text-slate-600 hover:text-slate-900"
-        >
-          Sign out
-        </button>
       </div>
     </div>
   );

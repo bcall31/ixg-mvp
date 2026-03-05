@@ -50,6 +50,10 @@ export async function POST(request: Request) {
     });
   }
 
+  const RATIO_MARKER_NAME = "LDHA : LDHB Ratio";
+  const RATIO_REFERENCE_RANGE = "0.1 - 1.2";
+  const DEFAULT_REFERENCE_RANGE = "0.0 - 1.4 K/CUMM";
+
   // 3) Create missing markers
   if (markersToCreate.length > 0) {
     const { error: insertError } = await supabase
@@ -58,6 +62,8 @@ export async function POST(request: Request) {
         markersToCreate.map((row) => ({
           name: row.marker,
           description: row.description || row.full_name || null,
+          reference_range:
+            row.marker === RATIO_MARKER_NAME ? RATIO_REFERENCE_RANGE : DEFAULT_REFERENCE_RANGE,
         })),
       );
     if (insertError) {

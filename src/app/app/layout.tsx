@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!appUser) {
     return {
       title: "iXG BioSignals Companion",
-      description: "Provider-branded molecular insights for your patients.",
+      description: "Provider-branded molecular insights for your individuals.",
     };
   }
 
@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: `${appUser.partnerName} | BioSignals Companion`,
-    description: "Provider-branded molecular insights for your patients.",
+    description: "Provider-branded molecular insights for your individuals.",
     icons,
   };
 }

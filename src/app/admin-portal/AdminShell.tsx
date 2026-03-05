@@ -9,18 +9,27 @@ import { cn } from "@/lib/cn";
 interface AdminShellProps {
   partnerName: string;
   isAdmin: boolean;
+  isProvider: boolean;
   children: React.ReactNode;
 }
 
-const navItems = [
+const adminNavItems = [
   { href: "/admin-portal/dashboard", label: "Dashboard" },
+  { href: "/admin-portal/data-entry", label: "Data Entry" },
   { href: "/admin-portal/providers", label: "Providers" },
   { href: "/admin-portal/result-forms", label: "Result Forms" },
   { href: "/admin-portal/markers", label: "Markers" },
   { href: "/admin-portal/settings", label: "Settings" },
 ];
 
-export function AdminShell({ partnerName, isAdmin, children }: AdminShellProps) {
+const providerNavItems = [
+  { href: "/admin-portal/dashboard", label: "Dashboard" },
+  { href: "/admin-portal/settings", label: "Settings" },
+];
+
+export function AdminShell({ partnerName, isAdmin, isProvider, children }: AdminShellProps) {
+  const showShell = isAdmin || isProvider;
+  const navItems = isAdmin ? adminNavItems : providerNavItems;
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,28 +52,28 @@ export function AdminShell({ partnerName, isAdmin, children }: AdminShellProps) 
   async function handleSignOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push("/admin-portal");
+    router.push("/sign-in?next=/admin-portal");
     router.refresh();
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      {isAdmin && (
+    <div className="min-h-screen flex flex-col bg-slate-100">
+      {showShell && (
         <>
-          <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-            <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
+          <header className="sticky top-0 z-30 border-b border-slate-700 bg-slate-800/95 backdrop-blur">
+            <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
               <div className="flex flex-col">
                 <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                  Admin
+                  {isAdmin ? "Admin" : "Provider"}
                 </span>
-                <span className="text-sm font-semibold text-slate-800 truncate max-w-[12rem]">
+                <span className="text-sm font-semibold text-white truncate max-w-[12rem]">
                   {partnerName}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMenuOpen((open) => !open)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-slate-800"
                 aria-label={menuOpen ? "Close menu" : "Open menu"}
               >
                 <span className="relative flex h-4 w-4 flex-col items-center justify-between">
@@ -104,17 +113,17 @@ export function AdminShell({ partnerName, isAdmin, children }: AdminShellProps) 
           {/* Drawer */}
           <aside
             className={cn(
-              "fixed top-0 right-0 z-50 h-full w-72 max-w-[80vw] border-l border-slate-200 bg-white shadow-2xl transition-transform duration-200 ease-out",
+              "fixed top-0 right-0 z-50 h-full w-72 max-w-[80vw] border-l border-slate-700 bg-slate-800 shadow-2xl transition-transform duration-200 ease-out",
               menuOpen ? "translate-x-0" : "translate-x-full"
             )}
             aria-label="Admin navigation"
           >
-            <div className="flex h-14 items-center justify-between border-b border-slate-100 px-4">
-              <span className="text-sm font-medium text-slate-600">Admin menu</span>
+            <div className="flex h-14 items-center justify-between border-b border-slate-700 px-4">
+              <span className="text-sm font-medium text-slate-300">{isAdmin ? "Admin menu" : "Menu"}</span>
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-700 hover:text-white"
                 aria-label="Close menu"
               >
                 ×
@@ -131,18 +140,18 @@ export function AdminShell({ partnerName, isAdmin, children }: AdminShellProps) 
                     onClick={() => setMenuOpen(false)}
                     className={cn(
                       "rounded-lg px-4 py-3 text-sm font-medium",
-                      active ? "bg-brand/10 text-brand" : "text-slate-700 hover:bg-slate-50"
+                      active ? "bg-[#3066CC]/20 text-white" : "text-slate-300 hover:bg-slate-700 hover:text-white"
                     )}
                   >
                     {item.label}
                   </Link>
                 );
               })}
-              <div className="mt-2 border-t border-slate-100 pt-2">
+              <div className="mt-2 border-t border-slate-700 pt-2">
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="w-full rounded-lg px-4 py-3 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+                  className="w-full rounded-lg px-4 py-3 text-left text-sm font-medium text-red-400 hover:bg-slate-700 hover:text-red-300"
                 >
                   Sign out
                 </button>
@@ -152,7 +161,14 @@ export function AdminShell({ partnerName, isAdmin, children }: AdminShellProps) 
         </>
       )}
 
-      <main className="mx-auto max-w-2xl px-4 py-8">{children}</main>
+      <main className="mx-auto flex-1 w-full max-w-6xl px-4 py-8">{children}</main>
+      {showShell && isAdmin && (
+        <footer className="border-t border-slate-200 bg-slate-100">
+          <div className="mx-auto max-w-6xl px-4 py-4">
+            <p className="text-xs text-slate-500">Admin portal</p>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }

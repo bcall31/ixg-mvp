@@ -1,15 +1,47 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
+import { createClient } from "@/lib/supabase/server";
+import { ProviderDashboardClient } from "../providers/ProviderDashboardClient";
 
 export default async function AdminPortalDashboardPage() {
   const appUser = await getAppUser();
-  if (!appUser || appUser.profile.role !== "admin") {
+  const role = appUser?.profile.role;
+  if (!appUser || (role !== "admin" && role !== "provider")) {
     redirect("/app");
   }
 
+  if (role === "provider") {
+    if (!appUser.profile.partner_id) {
+      return (
+        <div className="mx-auto max-w-2xl px-4 py-8">
+          <h1 className="text-xl font-bold text-slate-900">Dashboard</h1>
+          <p className="mt-2 text-slate-600">
+            Your account is not linked to a provider organization yet. Contact your administrator.
+          </p>
+          <ProviderDashboardClient partner={null} />
+        </div>
+      );
+    }
+    const supabase = await createClient();
+    const { data: partner } = await supabase
+      .from("partners")
+      .select("id, name, logo_url, primary_color, accent_color, cta_consult_url, cta_retest_url, enabled_modules")
+      .eq("id", appUser.profile.partner_id)
+      .single();
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8">
+        <h1 className="text-xl font-bold text-slate-900">Dashboard</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Manage your company branding and account. Changes apply to your branded app.
+        </p>
+        <ProviderDashboardClient partner={partner} />
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
+    <div className="mx-auto max-w-6xl px-6 py-8 space-y-6">
       <div>
         <h1 className="text-xl font-bold text-slate-900">Admin dashboard</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -19,12 +51,23 @@ export default async function AdminPortalDashboardPage() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <Link
+          href="/admin-portal/data-entry"
+          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
+        >
+          <h2 className="text-sm font-semibold text-slate-800">Data Entry</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            Enter panel results for individuals: APX, TAI, and WLR markers with fold values and sample info.
+          </p>
+          <p className="mt-3 text-xs font-medium text-brand">Go to Data Entry →</p>
+        </Link>
+
+        <Link
           href="/admin-portal/providers"
           className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
         >
           <h2 className="text-sm font-semibold text-slate-800">Providers</h2>
           <p className="mt-1 text-xs text-slate-600">
-            Create and view provider accounts. Share the provider portal URL and credentials.
+            Create and view provider accounts. Share the admin portal URL and credentials.
           </p>
           <p className="mt-3 text-xs font-medium text-brand">Go to Providers →</p>
         </Link>

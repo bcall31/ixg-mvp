@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import { ProviderDashboardClient } from "@/app/provider-portal/dashboard/ProviderDashboardClient";
+import { ProviderDashboardClient } from "@/app/admin-portal/providers/ProviderDashboardClient";
 
 export default async function ProviderSettingsPage() {
   const appUser = await getAppUser();
@@ -33,7 +33,7 @@ export default async function ProviderSettingsPage() {
     <div className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="text-xl font-bold text-slate-900">Provider settings</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Manage your branding, logo, and CTA links. These settings control how patients see your program.
+        Manage your branding, logo, and CTA links. These settings control how individuals see your program.
       </p>
       <ProviderDashboardClient partner={partner} />
     </div>

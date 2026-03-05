@@ -24,3 +24,4 @@ IL17,[2],Interleukin-17,Pro-inflammatory cytokine produced by Th17 cells that pl
 IFNG,[2],Interferon-gamma,Cytokine critical for innate and adaptive immunity against viral and intracellular pathogens.,TAI
 CASP1,[2],Caspase-1,Protease that activates inflammatory cytokines such as IL-1β and IL-18 through inflammasome signaling.,TAI
 CYCS,[2],Cytochrome c,Mitochondrial protein involved in electron transport and apoptosis signaling during cellular stress.,TAI
+"LDHA : LDHB Ratio","[1, 2, 3]",LDHA : LDHB Ratio,Ratio of LDHA to LDHB.,APX; TAI; WLR

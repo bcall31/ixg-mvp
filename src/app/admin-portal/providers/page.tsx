@@ -5,9 +5,9 @@ import { AdminDashboardClient } from "../dashboard/AdminDashboardClient";
 
 export default async function AdminProvidersPage() {
   const appUser = await getAppUser();
-  if (!appUser || appUser.profile.role !== "admin") {
-    redirect("/app");
-  }
+  if (!appUser) redirect("/app");
+  if (appUser.profile.role === "provider") redirect("/admin-portal/dashboard");
+  if (appUser.profile.role !== "admin") redirect("/app");
 
   const supabase = await createClient();
   const { data: providers } = await supabase
@@ -18,10 +18,10 @@ export default async function AdminProvidersPage() {
     .order("created_at", { ascending: false });
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-6 py-8">
       <h1 className="text-xl font-bold text-slate-900">Providers</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Create and review provider accounts for {appUser.partnerName}. Share the provider portal URL and credentials
+        Create and review provider accounts for {appUser.partnerName}. Share the admin portal URL and credentials
         with new providers.
       </p>
       <AdminDashboardClient partnerName={appUser.partnerName} providers={providers ?? []} />

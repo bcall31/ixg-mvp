@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       user_id: invited.user.id,
       email: invited.user.email,
       message:
-        "Patient invite sent. They will receive an email with a link to set their password and access their results.",
+        "Individual invite sent. They will receive an email with a link to set their password and access their results.",
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
