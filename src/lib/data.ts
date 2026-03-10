@@ -148,3 +148,296 @@ export async function getLatestResult(): Promise<CanonicalResult | null> {
   if (!row?.canonical_result) return null;
   return row.canonical_result as CanonicalResult;
 }
+
+/** Panel result row + markers for patient view (from admin data entry). */
+export interface PanelResultView {
+  id: string;
+  report_date: string | null;
+  accession_number: string | null;
+  sample_type: string | null;
+  test_performed: string | null;
+  methodology: string | null;
+  provider_name: string | null;
+  report_published_by: string | null;
+  comments: string | null;
+  notes: string | null;
+  created_at: string;
+  panels: {
+    formType: number;
+    formName: string;
+    markers: { name: string; foldValue: number | null; referenceRange: string | null }[];
+  }[];
+}
+
+/** Get latest panel result for a user (from panel_results + panel_result_markers). Returns null if none. */
+export async function getLatestPanelResultForUser(userId: string): Promise<PanelResultView | null> {
+  const supabase = await createClient();
+  const { data: pr } = await supabase
+    .from("panel_results")
+    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+
+  if (!pr) return null;
+
+  const { data: prmRows } = await supabase
+    .from("panel_result_markers")
+    .select("report_form_id, marker_id, fold_value")
+    .eq("panel_result_id", pr.id);
+
+  if (!prmRows?.length) {
+    return {
+      id: pr.id,
+      report_date: pr.report_date,
+      accession_number: pr.accession_number,
+      sample_type: pr.sample_type,
+      test_performed: pr.test_performed,
+      methodology: pr.methodology,
+      provider_name: pr.provider_name,
+      report_published_by: pr.report_published_by,
+      comments: pr.comments,
+      notes: pr.notes,
+      created_at: pr.created_at,
+      panels: [],
+    };
+  }
+
+  const formIds = Array.from(new Set(prmRows.map((r) => r.report_form_id)));
+  const markerIds = Array.from(new Set(prmRows.map((r) => r.marker_id)));
+
+  const { data: forms } = await supabase
+    .from("report_forms")
+    .select("id, name, type")
+    .in("id", formIds);
+
+  const { data: markerRows } = await supabase
+    .from("markers")
+    .select("id, name, reference_range")
+    .in("id", markerIds);
+
+  const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
+  const markerMap = new Map((markerRows ?? []).map((m) => [m.id, { name: m.name, reference_range: m.reference_range }]));
+
+  const byForm = new Map<string, { formType: number; formName: string; markers: { name: string; foldValue: number | null; referenceRange: string | null }[] }>();
+
+  for (const row of prmRows) {
+    const form = formMap.get(row.report_form_id);
+    const marker = markerMap.get(row.marker_id);
+    if (!form || !marker) continue;
+    if (!byForm.has(form.id)) {
+      byForm.set(form.id, { formType: form.type, formName: form.name, markers: [] });
+    }
+    const entry = byForm.get(form.id)!;
+    entry.markers.push({
+      name: marker.name,
+      foldValue: row.fold_value != null ? Number(row.fold_value) : null,
+      referenceRange: marker.reference_range ?? null,
+    });
+  }
+
+  const panelOrder = [1, 2, 3]; // APX=1, TAI=2, WLR=3
+  const formValues = Array.from(byForm.values());
+  const panels = panelOrder
+    .filter((t) => formValues.some((p) => p.formType === t))
+    .map((t) => formValues.find((p) => p.formType === t)!);
+
+  return {
+    id: pr.id,
+    report_date: pr.report_date,
+    accession_number: pr.accession_number,
+    sample_type: pr.sample_type,
+    test_performed: pr.test_performed,
+    methodology: pr.methodology,
+    provider_name: pr.provider_name,
+    report_published_by: pr.report_published_by,
+    comments: pr.comments,
+    notes: pr.notes,
+    created_at: pr.created_at,
+    panels,
+  };
+}
+
+/** Get a single panel result by id for a user (for history detail). Returns null if not found or not owned. */
+export async function getPanelResultByIdForUser(
+  userId: string,
+  resultId: string
+): Promise<PanelResultView | null> {
+  const supabase = await createClient();
+  const { data: pr } = await supabase
+    .from("panel_results")
+    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .eq("id", resultId)
+    .eq("user_id", userId)
+    .single();
+
+  if (!pr) return null;
+
+  const { data: prmRows } = await supabase
+    .from("panel_result_markers")
+    .select("report_form_id, marker_id, fold_value")
+    .eq("panel_result_id", pr.id);
+
+  if (!prmRows?.length) {
+    return {
+      id: pr.id,
+      report_date: pr.report_date,
+      accession_number: pr.accession_number,
+      sample_type: pr.sample_type,
+      test_performed: pr.test_performed,
+      methodology: pr.methodology,
+      provider_name: pr.provider_name,
+      report_published_by: pr.report_published_by,
+      comments: pr.comments,
+      notes: pr.notes,
+      created_at: pr.created_at,
+      panels: [],
+    };
+  }
+
+  const formIds = Array.from(new Set(prmRows.map((r) => r.report_form_id)));
+  const markerIds = Array.from(new Set(prmRows.map((r) => r.marker_id)));
+
+  const { data: forms } = await supabase
+    .from("report_forms")
+    .select("id, name, type")
+    .in("id", formIds);
+
+  const { data: markerRows } = await supabase
+    .from("markers")
+    .select("id, name, reference_range")
+    .in("id", markerIds);
+
+  const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
+  const markerMap = new Map((markerRows ?? []).map((m) => [m.id, { name: m.name, reference_range: m.reference_range }]));
+
+  const byForm = new Map<string, { formType: number; formName: string; markers: { name: string; foldValue: number | null; referenceRange: string | null }[] }>();
+
+  for (const row of prmRows) {
+    const form = formMap.get(row.report_form_id);
+    const marker = markerMap.get(row.marker_id);
+    if (!form || !marker) continue;
+    if (!byForm.has(form.id)) {
+      byForm.set(form.id, { formType: form.type, formName: form.name, markers: [] });
+    }
+    const entry = byForm.get(form.id)!;
+    entry.markers.push({
+      name: marker.name,
+      foldValue: row.fold_value != null ? Number(row.fold_value) : null,
+      referenceRange: marker.reference_range ?? null,
+    });
+  }
+
+  const panelOrder = [1, 2, 3];
+  const formValues = Array.from(byForm.values());
+  const panels = panelOrder
+    .filter((t) => formValues.some((p) => p.formType === t))
+    .map((t) => formValues.find((p) => p.formType === t)!);
+
+  return {
+    id: pr.id,
+    report_date: pr.report_date,
+    accession_number: pr.accession_number,
+    sample_type: pr.sample_type,
+    test_performed: pr.test_performed,
+    methodology: pr.methodology,
+    provider_name: pr.provider_name,
+    report_published_by: pr.report_published_by,
+    comments: pr.comments,
+    notes: pr.notes,
+    created_at: pr.created_at,
+    panels,
+  };
+}
+
+/** Get full panel results history for a user (all results, for trends). */
+export async function getPanelResultsHistoryForUser(
+  userId: string
+): Promise<PanelResultView[]> {
+  const supabase = await createClient();
+  const { data: prList } = await supabase
+    .from("panel_results")
+    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true });
+
+  if (!prList?.length) return [];
+
+  const ids = prList.map((p) => p.id);
+  const { data: prmRows } = await supabase
+    .from("panel_result_markers")
+    .select("panel_result_id, report_form_id, marker_id, fold_value")
+    .in("panel_result_id", ids);
+
+  const formIds = Array.from(
+    new Set((prmRows ?? []).map((r) => r.report_form_id))
+  );
+  const markerIds = Array.from(
+    new Set((prmRows ?? []).map((r) => r.marker_id))
+  );
+
+  const { data: forms } = await supabase
+    .from("report_forms")
+    .select("id, name, type")
+    .in("id", formIds);
+
+  const { data: markerRows } = await supabase
+    .from("markers")
+    .select("id, name, reference_range")
+    .in("id", markerIds);
+
+  const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
+  const markerMap = new Map(
+    (markerRows ?? []).map((m) => [m.id, { name: m.name, reference_range: m.reference_range }])
+  );
+
+  const panelOrder = [1, 2, 3];
+  const byResultId = new Map<
+    string,
+    { formType: number; formName: string; markers: { name: string; foldValue: number | null; referenceRange: string | null }[] }[]
+  >();
+
+  for (const pr of prList) {
+    byResultId.set(pr.id, []);
+  }
+
+  for (const row of prmRows ?? []) {
+    const form = formMap.get(row.report_form_id);
+    const marker = markerMap.get(row.marker_id);
+    if (!form || !marker) continue;
+    const panels = byResultId.get(row.panel_result_id)!;
+    let entry = panels.find((p) => p.formType === form.type);
+    if (!entry) {
+      entry = { formType: form.type, formName: form.name, markers: [] };
+      panels.push(entry);
+    }
+    entry.markers.push({
+      name: marker.name,
+      foldValue: row.fold_value != null ? Number(row.fold_value) : null,
+      referenceRange: marker.reference_range ?? null,
+    });
+  }
+
+  return prList.map((pr) => {
+    const formValues = byResultId.get(pr.id) ?? [];
+    const panels = panelOrder
+      .filter((t) => formValues.some((p) => p.formType === t))
+      .map((t) => formValues.find((p) => p.formType === t)!)
+      .filter(Boolean);
+    return {
+      id: pr.id,
+      report_date: pr.report_date,
+      accession_number: pr.accession_number,
+      sample_type: pr.sample_type,
+      test_performed: pr.test_performed,
+      methodology: pr.methodology,
+      provider_name: pr.provider_name,
+      report_published_by: pr.report_published_by,
+      comments: pr.comments,
+      notes: pr.notes,
+      created_at: pr.created_at,
+      panels,
+    };
+  });
+}

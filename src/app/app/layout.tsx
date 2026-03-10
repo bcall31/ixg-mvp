@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
 import { hexToRgb } from "@/lib/theme";
 import { AppNav } from "@/components/AppNav";
+import { PatientBottomNav } from "@/components/PatientBottomNav";
 
 export async function generateMetadata(): Promise<Metadata> {
   let appUser = null;
@@ -57,10 +58,17 @@ export default async function AppLayout({
     "--partner-accent": theme.accent_color ? hexToRgb(theme.accent_color) : hexToRgb(theme.primary_color),
   } as React.CSSProperties;
 
+  const isPatient = appUser.profile.role === "patient";
+
   return (
-    <div className="app-theme min-h-screen bg-slate-50" style={style}>
+    <div className="app-theme min-h-screen" style={style}>
       <AppNav appName={appUser.partnerName} role={appUser.profile.role} />
-      <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>
+      <main
+        className={`mx-auto max-w-4xl px-4 py-6 ${isPatient ? "pb-20" : ""}`}
+      >
+        {children}
+      </main>
+      {isPatient && <PatientBottomNav />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/Spinner";
 
@@ -16,6 +17,7 @@ type PartnerRow = {
 } | null;
 
 export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
+  const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<"ok" | "error" | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -126,6 +128,10 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
       .eq("id", partner.id);
     setSaving(false);
     setSaveMessage(error ? "error" : "ok");
+    if (!error) {
+      // Refresh server-rendered data such as header app name and theming
+      router.refresh();
+    }
   }
 
   async function handlePasswordSubmit(e: React.FormEvent) {

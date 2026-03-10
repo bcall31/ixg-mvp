@@ -10,10 +10,14 @@
   --foreground: 15 23 42;
 }
 
-/* When app layout sets --partner-primary/--partner-accent, use them for brand colors */
+/* When app layout sets --partner-primary/--partner-accent, use them for brand colors and soft background */
 .app-theme {
   --brand-primary: var(--partner-primary);
   --brand-accent: var(--partner-accent, var(--partner-primary));
+  --brand-muted: 148 163 184;
+  /* Soft tint of the partner primary for the app background */
+  background:
+    radial-gradient(circle at top, rgb(var(--brand-primary) / 0.12), rgb(var(--brand-primary) / 0.04) 45%, rgb(var(--background)) 100%);
 }
 
 body {

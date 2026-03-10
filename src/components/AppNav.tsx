@@ -19,7 +19,7 @@ const baseNavItems: { href: string; label: string; icon: NavIconType }[] = [
 function navItemsForRole(role: AppRole): { href: string; label: string; icon: NavIconType }[] {
   if (role === "provider") {
     return [
-      { href: "/app/provider-dashboard", label: "Dashboard", icon: "chart" },
+      { href: "/app/dashboard", label: "Dashboard", icon: "chart" },
       { href: "/app/provider", label: "Provider", icon: "cog" },
       { href: "/app/patients", label: "Individuals", icon: "users" },
       { href: "/app/profile", label: "Profile", icon: "person" },
@@ -148,11 +148,11 @@ export function AppNav({ appName, role }: AppNavProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-brand-accent/30 bg-brand text-white shadow-sm backdrop-blur">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
           <Link
             href="/app"
-            className="font-semibold text-slate-800 hover:text-brand focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 rounded"
+            className="rounded font-semibold text-white hover:text-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent focus:ring-offset-2 focus:ring-offset-transparent"
           >
             {appName}
           </Link>
@@ -162,7 +162,7 @@ export function AppNav({ appName, role }: AppNavProps) {
               e.preventDefault();
               setMenuOpen((o) => !o);
             }}
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-brand"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
           >

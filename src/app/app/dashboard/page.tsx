@@ -1,0 +1,140 @@
+import { redirect } from "next/navigation";
+import { getAppUser, getProviderPatientsWithStatus } from "@/lib/data";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { PartnerDashboardClient } from "../provider-dashboard/PartnerDashboardClient";
+
+export default async function ProviderDashboardPage() {
+  const appUser = await getAppUser();
+  if (!appUser) {
+    redirect("/sign-in?next=/app/dashboard");
+  }
+  if (appUser.profile.role !== "provider") {
+    redirect("/app");
+  }
+
+  if (!appUser.profile.partner_id) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-6">
+        <h1 className="text-xl font-bold text-slate-900">Dashboard</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Your account is not yet linked to a provider organization. Contact your administrator to
+          connect your account.
+        </p>
+      </div>
+    );
+  }
+
+  const partnerId = appUser.profile.partner_id;
+  const patients = await getProviderPatientsWithStatus(partnerId);
+  const totalPatients = patients.length;
+  const activePatients = patients.filter((p) => p.status === "active").length;
+
+  let readyResults = 0;
+  let avgTestsPerPatient = 0;
+  let retestRate = 0;
+  let last30DayViews = 0;
+
+  type PanelRow = { id: string; user_id: string | null; created_at: string };
+  let trend: { month: string; ready: number; retests: number }[] = [];
+
+  if (totalPatients > 0) {
+    const admin = createAdminClient();
+    const patientIds = patients.map((p) => p.id);
+
+    const { data: rows } = await admin
+      .from("panel_results")
+      .select("id, user_id, created_at")
+      .in("user_id", patientIds);
+
+    const results: PanelRow[] = (rows ?? []) as PanelRow[];
+    readyResults = results.length;
+
+    if (readyResults > 0) {
+      const testsPerPatient = new Map<string, number>();
+      for (const r of results) {
+        if (!r.user_id) continue;
+        testsPerPatient.set(r.user_id, (testsPerPatient.get(r.user_id) ?? 0) + 1);
+      }
+
+      avgTestsPerPatient = totalPatients ? readyResults / totalPatients : 0;
+
+      const patientsWithTwoPlus = Array.from(testsPerPatient.values()).filter((c) => c >= 2).length;
+      retestRate = totalPatients ? patientsWithTwoPlus / totalPatients : 0;
+
+      const now = new Date();
+      const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      last30DayViews = results.filter(
+        (r) => r.created_at && new Date(r.created_at) >= cutoff
+      ).length;
+
+      const monthKeys: { key: string; label: string }[] = [];
+      const monthFormatter = new Intl.DateTimeFormat("en-US", { month: "short" });
+      for (let i = 3; i >= 0; i -= 1) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${d.getMonth()}`;
+        const label = monthFormatter.format(d);
+        monthKeys.push({ key, label });
+      }
+
+      const totals = new Map<string, { ready: number; retests: number }>();
+      for (const m of monthKeys) {
+        totals.set(m.key, { ready: 0, retests: 0 });
+      }
+
+      const byPatient = new Map<string, PanelRow[]>();
+      for (const r of results) {
+        if (!r.user_id || !r.created_at) continue;
+        const arr = byPatient.get(r.user_id) ?? [];
+        arr.push(r);
+        byPatient.set(r.user_id, arr);
+      }
+
+      const retestIds = new Set<string>();
+      for (const [, arr] of byPatient) {
+        arr.sort(
+          (a, b) =>
+            new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
+        for (let i = 1; i < arr.length; i += 1) {
+          retestIds.add(arr[i].id);
+        }
+      }
+
+      for (const r of results) {
+        if (!r.created_at) continue;
+        const d = new Date(r.created_at);
+        const key = `${d.getFullYear()}-${d.getMonth()}`;
+        if (!totals.has(key)) continue;
+        const entry = totals.get(key)!;
+        entry.ready += 1;
+        if (retestIds.has(r.id)) entry.retests += 1;
+      }
+
+      trend = monthKeys.map((m) => {
+        const t = totals.get(m.key) ?? { ready: 0, retests: 0 };
+        return { month: m.label, ready: t.ready, retests: t.retests };
+      });
+    }
+  }
+
+  const stats = {
+    partnerName: appUser.partnerName,
+    totalPatients,
+    activePatients,
+    readyResults,
+    avgTestsPerPatient,
+    retestRate,
+    last30DayViews,
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-6">
+      <h1 className="text-xl font-bold text-slate-900">Provider dashboard</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        High-level view of your program&apos;s activity for {appUser.partnerName}.
+      </p>
+      <PartnerDashboardClient stats={stats} trend={trend} />
+    </div>
+  );
+}
+

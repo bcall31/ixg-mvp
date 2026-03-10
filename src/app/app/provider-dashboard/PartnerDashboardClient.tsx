@@ -22,21 +22,21 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
   return (
     <div className="mt-6 space-y-6">
       <section className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="rounded-xl border border-brand-accent/30 bg-brand-accent/5 p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Active individuals</p>
           <p className="mt-2 text-2xl font-semibold text-slate-900">{stats.activePatients}</p>
           <p className="mt-1 text-xs text-slate-500">
             {stats.totalPatients} total in your program
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="rounded-xl border border-brand-accent/30 bg-brand-accent/5 p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Panels with results</p>
           <p className="mt-2 text-2xl font-semibold text-slate-900">{stats.readyResults}</p>
           <p className="mt-1 text-xs text-slate-500">
             Avg {stats.avgTestsPerPatient.toFixed(1)} tests / individual
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="rounded-xl border border-brand-accent/30 bg-brand-accent/5 p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Retest engagement</p>
           <p className="mt-2 text-2xl font-semibold text-slate-900">
             {(stats.retestRate * 100).toFixed(0)}%
@@ -47,7 +47,7 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <section className="rounded-xl border border-brand-accent/30 bg-white p-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-slate-900">Recent program activity</p>
@@ -76,7 +76,7 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <section className="rounded-xl border border-brand-accent/30 bg-white p-4">
         <p className="text-sm font-medium text-slate-900">How to use this dashboard</p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
           <li>Watch for rising retest engagement after you roll out new programs or campaigns.</li>

@@ -26,8 +26,12 @@ function SignInForm() {
       setError(err.message);
       return;
     }
-    // Full navigation so the server receives the session cookie and renders the dashboard
-    const target = next.startsWith("/") ? next : `/${next}`;
+    // Restrict redirect to app/admin-portal/set-password to prevent open redirect
+    const path = next.startsWith("/") ? next : `/${next}`;
+    const target =
+      path.startsWith("/app") || path.startsWith("/admin-portal") || path === "/set-password"
+        ? path
+        : "/app";
     window.location.href = target;
   }
 

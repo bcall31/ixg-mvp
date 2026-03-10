@@ -48,10 +48,10 @@ BEGIN
 END
 $$;
 
--- Per-patient panel results entered by admins
+-- Per-individual panel results entered by admins. user_id links to profiles (the individual).
 CREATE TABLE IF NOT EXISTS panel_results (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  patient_name TEXT,
+  user_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
   accession_number TEXT,
   dob DATE,
   sex TEXT,
@@ -67,6 +67,32 @@ CREATE TABLE IF NOT EXISTS panel_results (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+DO $$
+BEGIN
+  -- Add user_id if missing (migration from patient_name)
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'panel_results' AND column_name = 'user_id'
+  ) THEN
+    ALTER TABLE panel_results ADD COLUMN user_id UUID REFERENCES profiles(id) ON DELETE SET NULL;
+  END IF;
+  -- Drop legacy patient_name if present
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'panel_results' AND column_name = 'patient_name'
+  ) THEN
+    ALTER TABLE panel_results DROP COLUMN patient_name;
+  END IF;
+  -- Add email if missing (optional denormalized for display)
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'panel_results' AND column_name = 'email'
+  ) THEN
+    ALTER TABLE panel_results ADD COLUMN email TEXT;
+  END IF;
+END
+$$;
 
 CREATE TABLE IF NOT EXISTS panel_result_markers (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -207,17 +233,31 @@ CREATE POLICY "marker_map readable"
   TO authenticated
   USING (true);
 
+-- Users can read their own panel results; admins can read all
 CREATE POLICY "panel_results readable"
   ON panel_results
   FOR SELECT
   TO authenticated
-  USING (true);
+  USING (
+    user_id = auth.uid()
+    OR EXISTS (
+      SELECT 1 FROM profiles p
+      WHERE p.id = auth.uid() AND p.role = 'admin'
+    )
+  );
 
+-- Users can read markers for their own panel results; admins can read all
 CREATE POLICY "panel_result_markers readable"
   ON panel_result_markers
   FOR SELECT
   TO authenticated
-  USING (true);
+  USING (
+    EXISTS (
+      SELECT 1 FROM panel_results pr
+      WHERE pr.id = panel_result_markers.panel_result_id
+        AND (pr.user_id = auth.uid() OR EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role = 'admin'))
+    )
+  );
 
 -- Only admins can insert/update/delete
 CREATE POLICY "Admins manage report_forms"

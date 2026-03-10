@@ -33,6 +33,7 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
   const supabase = useMemo(() => createClient(), []);
 
   const [patientName, setPatientName] = useState("");
+  const [email, setEmail] = useState("");
   const [accessionNumber, setAccessionNumber] = useState("");
   const [dob, setDob] = useState("");
   const [sex, setSex] = useState("");
@@ -95,17 +96,41 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
     setOpenPanels((prev) => ({ ...prev, [formId]: !prev[formId] }));
   }
 
+  /** Returns user_id if name and email match an existing user; otherwise sets saveError and returns null. */
+  async function verifyUserMatch(): Promise<string | null> {
+    const nameTrim = patientName.trim();
+    const emailTrim = email.trim();
+    if (!nameTrim || !emailTrim) {
+      setSaveError("Name and email are required and must match an existing user.");
+      return null;
+    }
+    const res = await fetch("/api/admin/verify-data-entry-user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: nameTrim, email: emailTrim }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.valid) {
+      setSaveError(data.error ?? "Name and email must match an existing user.");
+      return null;
+    }
+    return data.user_id ?? null;
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setSaveError(null);
     setSaveSuccess(null);
+    const userId = await verifyUserMatch();
+    if (!userId) return;
 
+    setSaving(true);
     try {
       const { data: inserted, error } = await supabase
         .from("panel_results")
         .insert({
-          patient_name: patientName || null,
+          user_id: userId,
+          email: email.trim() || null,
           accession_number: accessionNumber || null,
           dob: dob || null,
           sex: sex || null,
@@ -148,22 +173,6 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
         });
       }
 
-      if (ratioMarker) {
-        for (const form of formsSorted) {
-          const key = keyForValue(form.id, ratioMarker.id);
-          const raw = foldValues[key];
-          if (!raw) continue;
-          const num = Number(raw);
-          if (!Number.isFinite(num)) continue;
-          rows.push({
-            panel_result_id: panelResultId,
-            report_form_id: form.id,
-            marker_id: ratioMarker.id,
-            fold_value: num,
-          });
-        }
-      }
-
       if (rows.length > 0) {
         const { error: valueError } = await supabase.from("panel_result_markers").insert(rows);
         if (valueError) {
@@ -178,6 +187,66 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
     } finally {
       setSaving(false);
     }
+  }
+
+  function escapeCsv(value: string): string {
+    const s = String(value ?? "").trim();
+    if (s.includes(",") || s.includes('"') || s.includes("\n") || s.includes("\r")) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s || "";
+  }
+
+  async function handlePrintForm() {
+    setSaveError(null);
+    if (!(await verifyUserMatch())) return;
+
+    const lines: string[] = [];
+    lines.push("Field,Value");
+    lines.push(`${escapeCsv("Individual name")},${escapeCsv(patientName)}`);
+    lines.push(`${escapeCsv("Email")},${escapeCsv(email)}`);
+    lines.push(`${escapeCsv("Accession number")},${escapeCsv(accessionNumber)}`);
+    lines.push(`${escapeCsv("Sex")},${escapeCsv(sex)}`);
+    lines.push(`${escapeCsv("Date of birth")},${escapeCsv(dob)}`);
+    lines.push(`${escapeCsv("Accession date")},${escapeCsv(accessionDate)}`);
+    lines.push(`${escapeCsv("Report date")},${escapeCsv(reportDate)}`);
+    lines.push(`${escapeCsv("Sample type")},${escapeCsv(sampleType)}`);
+    lines.push(`${escapeCsv("Test performed")},${escapeCsv(testPerformed)}`);
+    lines.push(`${escapeCsv("Methodology")},${escapeCsv(methodology)}`);
+    lines.push(`${escapeCsv("Provider name")},${escapeCsv(providerName)}`);
+    lines.push(`${escapeCsv("Report published by")},${escapeCsv(reportPublishedBy)}`);
+    lines.push(`${escapeCsv("Comments")},${escapeCsv(comments)}`);
+    lines.push(`${escapeCsv("Notes")},${escapeCsv(notes)}`);
+    lines.push("");
+
+    lines.push("Panel,Biomarker,Fold,Reference range");
+    for (const form of formsSorted) {
+      const panelLabel = form.type === 1 ? "APX" : form.type === 2 ? "TAI" : "WLR";
+      const rows = markersByFormId[form.id] ?? [];
+      for (const { marker } of rows) {
+        const key = keyForValue(form.id, marker.id);
+        const fold = foldValues[key] ?? "";
+        const ref = marker.reference_range ?? "";
+        lines.push(`${escapeCsv(panelLabel)},${escapeCsv(marker.name)},${escapeCsv(fold)},${escapeCsv(ref)}`);
+      }
+      if (ratioMarker) {
+        const key = keyForValue(form.id, ratioMarker.id);
+        const fold = foldValues[key] ?? "";
+        const ref = ratioMarker.reference_range ?? "0.1 - 1.2";
+        lines.push(`${escapeCsv(panelLabel)},${escapeCsv(ratioMarker.name)},${escapeCsv(fold)},${escapeCsv(ref)}`);
+      }
+    }
+
+    const csv = lines.join("\r\n");
+    const win = window.open("", "_blank");
+    if (!win) return;
+    win.document.write(
+      `<!DOCTYPE html><html><head><title>Panel Results</title><style>body{font-family:monospace;padding:1rem;white-space:pre;}</style></head><body>${csv.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</body></html>`
+    );
+    win.document.close();
+    win.focus();
+    win.print();
+    win.close();
   }
 
   const formsSorted = [...forms].sort((a, b) => a.type - b.type);
@@ -196,15 +265,30 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
         <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-sm font-semibold text-slate-800">Individual & sample information</h2>
           <div className="space-y-3 text-sm">
-            <div>
-              <label className="block text-slate-700">Individual name</label>
-              <input
-                type="text"
-                value={patientName}
-                onChange={(e) => setPatientName(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
-              />
+            <div className="grid gap-3 md:grid-cols-2">
+              <div>
+                <label className="block text-slate-700">Individual name</label>
+                <input
+                  type="text"
+                  value={patientName}
+                  onChange={(e) => setPatientName(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-700">Email</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
+                  placeholder="individual@example.com"
+                />
+              </div>
             </div>
+            <p className="text-xs text-slate-500">
+              Name and email must match an existing user to save or print.
+            </p>
             <div className="grid gap-3 md:grid-cols-2">
               <div>
                 <label className="block text-slate-700">Accession number</label>
@@ -442,6 +526,13 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4">
         {saveError && <p className="text-xs text-red-600">{saveError}</p>}
         {saveSuccess && <p className="text-xs text-green-600">{saveSuccess}</p>}
+        <button
+          type="button"
+          onClick={handlePrintForm}
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Print form
+        </button>
         <button
           type="submit"
           disabled={saving}
