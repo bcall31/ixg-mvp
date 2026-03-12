@@ -214,7 +214,7 @@ Actual copy shown in the app: label, bullets, disclaimer. Stored per category/su
 
 ## 7. Optional: content templates and UI rules
 
-Small key/value or JSONB store for copy that rarely changes and isn’t per-intervention.
+Small key/value or JSONB store for copy that rarely changes and isn’t per-intervention
 
 ### `intervention_config`
 
