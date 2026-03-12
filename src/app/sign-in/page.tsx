@@ -26,13 +26,14 @@ function SignInForm() {
       setError(err.message);
       return;
     }
-    // Restrict redirect to app/admin-portal/set-password to prevent open redirect
+    // Role-based redirect: /auth/next sends providers to dashboard, others to next or /app
     const path = next.startsWith("/") ? next : `/${next}`;
-    const target =
+    const safeNext =
       path.startsWith("/app") || path.startsWith("/admin-portal") || path === "/set-password"
         ? path
         : "/app";
-    window.location.href = target;
+    const authNext = `/auth/next${safeNext !== "/app" ? `?next=${encodeURIComponent(safeNext)}` : ""}`;
+    window.location.href = authNext;
   }
 
   return (

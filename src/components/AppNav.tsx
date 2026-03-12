@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import type { AppRole } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
+import { NotificationsPanel } from "@/components/notifications/NotificationsPanel";
 
 type NavIconType = "home" | "chart" | "doc" | "person" | "users" | "cog";
 
@@ -119,6 +120,7 @@ export function AppNav({ appName, role }: AppNavProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const navItems = navItemsForRole(role);
 
   async function handleSignOut() {
@@ -129,9 +131,10 @@ export function AppNav({ appName, role }: AppNavProps) {
     router.refresh();
   }
 
-  // Close menu on route change (e.g. after clicking a link)
+  // Close drawers on route change (e.g. after clicking a link)
   useEffect(() => {
     setMenuOpen(false);
+    setNotificationsOpen(false);
   }, [pathname]);
 
   // Prevent body scroll when drawer is open on mobile
@@ -156,18 +159,45 @@ export function AppNav({ appName, role }: AppNavProps) {
           >
             {appName}
           </Link>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              setMenuOpen((o) => !o);
-            }}
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-brand"
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={menuOpen}
-          >
-            <HamburgerIcon open={menuOpen} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                setNotificationsOpen((open) => !open);
+                setMenuOpen(false);
+              }}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-brand"
+              aria-label={notificationsOpen ? "Close notifications" : "Open notifications"}
+            >
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen((o) => !o);
+                setNotificationsOpen(false);
+              }}
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-brand"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+            >
+              <HamburgerIcon open={menuOpen} />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -175,9 +205,12 @@ export function AppNav({ appName, role }: AppNavProps) {
       <div
         className={cn(
           "fixed inset-0 z-40 bg-black/30 transition-opacity duration-200",
-          menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
+          menuOpen || notificationsOpen ? "opacity-100" : "pointer-events-none opacity-0"
         )}
-        onClick={() => setMenuOpen(false)}
+        onClick={() => {
+          setMenuOpen(false);
+          setNotificationsOpen(false);
+        }}
         aria-hidden
       />
 
@@ -232,6 +265,12 @@ export function AppNav({ appName, role }: AppNavProps) {
           </div>
         </nav>
       </aside>
+
+      {/* Notifications side panel */}
+      <NotificationsPanel
+        open={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+      />
     </>
   );
 }

@@ -90,7 +90,7 @@ export default async function ProviderDashboardPage() {
       }
 
       const retestIds = new Set<string>();
-      for (const [, arr] of byPatient) {
+      Array.from(byPatient.values()).forEach((arr) => {
         arr.sort(
           (a, b) =>
             new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
@@ -98,7 +98,7 @@ export default async function ProviderDashboardPage() {
         for (let i = 1; i < arr.length; i += 1) {
           retestIds.add(arr[i].id);
         }
-      }
+      });
 
       for (const r of results) {
         if (!r.created_at) continue;

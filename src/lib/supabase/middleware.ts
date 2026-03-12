@@ -34,12 +34,14 @@ export async function updateSession(request: NextRequest) {
     pathname === "/sign-up" ||
     pathname === "/forgot-password"
   ) {
-    if (user) {
+    // Let /auth/next run so it can do role-based redirect; don't redirect logged-in users back to it
+    if (user && pathname !== "/auth/next") {
       const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/auth/next";
       const next = pathname === "/sign-in" ? request.nextUrl.searchParams.get("next") : null;
-      const safeNext = next && next.startsWith("/") && (next.startsWith("/app") || next.startsWith("/admin-portal"));
-      redirectUrl.pathname = safeNext ? next : "/app";
-      redirectUrl.search = "";
+      const safeNext = next && next.startsWith("/") && (next.startsWith("/app") || next.startsWith("/admin-portal") || next === "/set-password");
+      if (safeNext) redirectUrl.searchParams.set("next", next!);
+      else redirectUrl.search = "";
       return NextResponse.redirect(redirectUrl);
     }
     return response;
