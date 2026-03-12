@@ -19,6 +19,7 @@ const adminNavItems = [
   { href: "/admin-portal/providers", label: "Providers" },
   { href: "/admin-portal/result-forms", label: "Result Forms" },
   { href: "/admin-portal/markers", label: "Markers" },
+  { href: "/admin-portal/interventions", label: "Interventions" },
   { href: "/admin-portal/settings", label: "Settings" },
 ];
 

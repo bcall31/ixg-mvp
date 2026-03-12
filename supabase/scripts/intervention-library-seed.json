@@ -1,0 +1,167 @@
+[
+  {
+    "category_id": "sleep_circadian",
+    "sub_id": "sleep_schedule",
+    "label": null,
+    "bullets": [
+      "Aim for a consistent sleep and wake time each day.",
+      "Weekday and weekend variation of more than 1–2 hours can disrupt circadian alignment."
+    ],
+    "disclaimer_md": "If you have a diagnosed sleep disorder, discuss changes with a licensed clinician.",
+    "sort_order": 0
+  },
+  {
+    "category_id": "sleep_circadian",
+    "sub_id": "sleep_duration",
+    "label": null,
+    "bullets": [
+      "Many adults aim for 7–9 hours of sleep per night.",
+      "Quality and consistency matter as much as total duration."
+    ],
+    "disclaimer_md": "Individual needs vary; discuss with a healthcare provider if you have sleep concerns.",
+    "sort_order": 0
+  },
+  {
+    "category_id": "sleep_circadian",
+    "sub_id": "morning_light",
+    "label": null,
+    "bullets": [
+      "Morning light exposure helps set your circadian rhythm.",
+      "Consider time outdoors or near a window within the first hour of waking."
+    ],
+    "disclaimer_md": null,
+    "sort_order": 0
+  },
+  {
+    "category_id": "stress_regulation",
+    "sub_id": "paced_breathing",
+    "label": null,
+    "bullets": [
+      "Paced breathing (e.g., 4–6 breaths per minute) is commonly studied for calming the nervous system.",
+      "Practice in a quiet setting for a few minutes daily."
+    ],
+    "disclaimer_md": "Not a substitute for professional care; discuss with a clinician if you have anxiety or breathing conditions.",
+    "sort_order": 0
+  },
+  {
+    "category_id": "stress_regulation",
+    "sub_id": "mindfulness",
+    "label": null,
+    "bullets": [
+      "Mindfulness and meditation are widely studied for stress and emotional regulation.",
+      "Short daily practice can support consistency."
+    ],
+    "disclaimer_md": null,
+    "sort_order": 0
+  },
+  {
+    "category_id": "nutrition_patterns",
+    "sub_id": "protein_adequacy",
+    "label": null,
+    "bullets": [
+      "Adequate protein from food supports muscle and recovery.",
+      "Spread intake across meals when possible."
+    ],
+    "disclaimer_md": "Dietary needs are individual; consider discussing with a registered dietitian or clinician.",
+    "sort_order": 0
+  },
+  {
+    "category_id": "nutrition_patterns",
+    "sub_id": "fiber",
+    "label": null,
+    "bullets": [
+      "Fiber from vegetables, fruits, and whole grains supports gut and metabolic health.",
+      "Increase intake gradually and with adequate hydration."
+    ],
+    "disclaimer_md": null,
+    "sort_order": 0
+  },
+  {
+    "category_id": "nutrition_patterns",
+    "sub_id": "ultra_processed",
+    "label": null,
+    "bullets": [
+      "Many people explore reducing ultra-processed foods in favor of whole or minimally processed options.",
+      "Small, sustained changes are often more manageable."
+    ],
+    "disclaimer_md": "Nutrition should be tailored to individual needs and conditions.",
+    "sort_order": 0
+  },
+  {
+    "category_id": "hydration_electrolytes",
+    "sub_id": "daily_hydration",
+    "label": null,
+    "bullets": [
+      "Consistent daily hydration supports performance and recovery.",
+      "Thirst and urine color are simple cues; increase intake in heat or with activity."
+    ],
+    "disclaimer_md": null,
+    "sort_order": 0
+  },
+  {
+    "category_id": "training_movement",
+    "sub_id": "aerobic_base",
+    "label": null,
+    "bullets": [
+      "Easy aerobic sessions build base fitness and support recovery.",
+      "Keep intensity conversational for most of these sessions."
+    ],
+    "disclaimer_md": "Adjust training with a coach or clinician if you have health conditions or injuries.",
+    "sort_order": 0
+  },
+  {
+    "category_id": "training_movement",
+    "sub_id": "deload",
+    "label": null,
+    "bullets": [
+      "Periodic deload or recovery weeks can help manage cumulative load.",
+      "Reduce volume or intensity rather than stopping entirely when planned."
+    ],
+    "disclaimer_md": "Training load should be individualized; consider working with a coach or clinician.",
+    "sort_order": 0
+  },
+  {
+    "category_id": "recovery_tissue",
+    "sub_id": "recovery_days",
+    "label": null,
+    "bullets": [
+      "Plan recovery days into your week to allow adaptation.",
+      "Light movement or stretching on recovery days is optional and individual."
+    ],
+    "disclaimer_md": null,
+    "sort_order": 0
+  },
+  {
+    "category_id": "recovery_tissue",
+    "sub_id": "sauna",
+    "label": null,
+    "bullets": [
+      "Heat exposure (e.g., sauna) is commonly used for general wellness and recovery.",
+      "Duration and frequency should be tailored to individual tolerance and health status."
+    ],
+    "disclaimer_md": "Sauna is not appropriate for everyone; discuss with a licensed clinician before starting.",
+    "sort_order": 0
+  },
+  {
+    "category_id": "oxidative_balance",
+    "sub_id": "antioxidant_foods",
+    "label": null,
+    "bullets": [
+      "Food-based antioxidant patterns (e.g., varied fruits and vegetables) support oxidative balance.",
+      "Focus on whole foods rather than high-dose antioxidant supplements unless advised by a clinician."
+    ],
+    "disclaimer_md": "For education only; not a treatment plan. Discuss with a healthcare professional.",
+    "sort_order": 0
+  },
+  {
+    "category_id": "partner_services",
+    "sub_id": "results_review",
+    "label": null,
+    "bullets": [
+      "Book a results review to discuss your panel with a qualified provider.",
+      "Personalized interpretation and next steps can be tailored to your history and goals."
+    ],
+    "disclaimer_md": null,
+    "sort_order": 0
+  }
+]
