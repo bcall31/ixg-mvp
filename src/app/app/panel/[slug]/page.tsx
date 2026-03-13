@@ -98,7 +98,8 @@ export default async function PanelDetailPage({
       </div>
 
       <p className="text-sm text-slate-600">
-        Your results suggest {severity === "elevated" || severity === "moderate" ? "increased " : ""}
+        Your results suggest{" "}
+        {severity === "elevated" || severity === "high" ? "increased " : "low to mild "}
         inflammatory and metabolic signaling. Discuss with your provider for personalized interpretation.
       </p>
 
