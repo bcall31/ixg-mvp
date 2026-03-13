@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { AuthShell } from "@/components/AuthShell";
 
 export default function SetPasswordPage() {
   const router = useRouter();
@@ -47,14 +48,14 @@ export default function SetPasswordPage() {
 
   if (checking) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4">
+      <AuthShell>
         <p className="text-slate-600">Loading…</p>
-      </main>
+      </AuthShell>
     );
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4">
+    <AuthShell>
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-xl font-bold text-slate-900">Set new password</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -102,6 +103,6 @@ export default function SetPasswordPage() {
           </Link>
         </p>
       </div>
-    </main>
+    </AuthShell>
   );
 }

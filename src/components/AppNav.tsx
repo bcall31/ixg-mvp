@@ -2,11 +2,13 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import type { AppRole } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
 import { NotificationsPanel } from "@/components/notifications/NotificationsPanel";
+import IxgLogo from "@/img/IXG BSC app logo.png";
 
 type NavIconType = "home" | "chart" | "doc" | "person" | "users" | "cog";
 
@@ -113,10 +115,12 @@ function HamburgerIcon({ open }: { open: boolean }) {
 interface AppNavProps {
   appName: string;
   role: AppRole;
+  logoUrl?: string | null;
+  lightPrimary?: boolean;
 }
 
 /** Top header with hamburger menu; drawer contains Results, History, Resources, Profile, etc. */
-export function AppNav({ appName, role }: AppNavProps) {
+export function AppNav({ appName, role, logoUrl, lightPrimary }: AppNavProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -152,12 +156,25 @@ export function AppNav({ appName, role }: AppNavProps) {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-brand-accent/30 bg-brand text-white shadow-sm backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
+        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
           <Link
             href="/app"
-            className="rounded font-semibold text-white hover:text-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent focus:ring-offset-2 focus:ring-offset-transparent"
+            className="flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-brand-accent focus:ring-offset-2 focus:ring-offset-transparent"
           >
-            {appName}
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={appName}
+                className="h-12 max-h-12 w-auto max-w-[220px] object-contain"
+              />
+            ) : (
+              <Image
+                src={IxgLogo}
+                alt={appName}
+                className="h-10 w-auto"
+                priority
+              />
+            )}
           </Link>
           <div className="flex items-center gap-2">
             <button
@@ -167,7 +184,12 @@ export function AppNav({ appName, role }: AppNavProps) {
                 setNotificationsOpen((open) => !open);
                 setMenuOpen(false);
               }}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-brand"
+              className={cn(
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-brand",
+                lightPrimary
+                  ? "text-slate-800 hover:bg-black/5 hover:text-slate-900"
+                  : "text-white/90 hover:bg-white/10 hover:text-white"
+              )}
               aria-label={notificationsOpen ? "Close notifications" : "Open notifications"}
             >
               <svg
@@ -191,7 +213,12 @@ export function AppNav({ appName, role }: AppNavProps) {
                 setMenuOpen((o) => !o);
                 setNotificationsOpen(false);
               }}
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-brand"
+              className={cn(
+                "flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-brand",
+                lightPrimary
+                  ? "text-slate-800 hover:bg-black/5 hover:text-slate-900"
+                  : "text-white/90 hover:bg-white/10 hover:text-white"
+              )}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
             >

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/Spinner";
+import { AuthShell } from "@/components/AuthShell";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -44,7 +45,7 @@ export default function SignUpPage() {
 
   if (emailSent) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4">
+      <AuthShell>
         <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm text-center">
           <h1 className="text-xl font-bold text-slate-900">Check your email</h1>
           <p className="mt-3 text-sm text-slate-600">
@@ -61,12 +62,12 @@ export default function SignUpPage() {
             ← Back to sign in
           </Link>
         </div>
-      </main>
+      </AuthShell>
     );
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4">
+    <AuthShell>
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-xl font-bold text-slate-900">Create account</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -128,6 +129,6 @@ export default function SignUpPage() {
           </Link>
         </p>
       </div>
-    </main>
+    </AuthShell>
   );
 }

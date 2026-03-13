@@ -75,7 +75,8 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
     const supabase = createClient();
     try {
       const ext = file.name.split(".").pop() || "png";
-      const path = `logos/${partner.id}/${Date.now()}.${ext}`;
+      // One logo per provider org: always write to the same key for this partner
+      const path = `logos/${partner.id}/logo.${ext}`;
       const { error: uploadError } = await supabase.storage
         .from("provider-assets")
         .upload(path, file, {
@@ -87,15 +88,12 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
         setUploadingLogo(false);
         return;
       }
-      const previousPath = extractStoragePathFromUrl(partnerForm.logo_url);
-      if (previousPath) {
-        await supabase.storage.from("provider-assets").remove([previousPath]);
-      }
-
       const {
         data: { publicUrl },
       } = supabase.storage.from("provider-assets").getPublicUrl(path);
-      setPartnerForm((p) => ({ ...p, logo_url: publicUrl }));
+      // Bust caches by appending a timestamp query param so new uploads show immediately
+      const cacheBustedUrl = `${publicUrl}?v=${Date.now()}`;
+      setPartnerForm((p) => ({ ...p, logo_url: cacheBustedUrl }));
       setUploadingLogo(false);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Logo upload failed";
@@ -191,7 +189,7 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
                   className="text-sm"
                 />
                 <span className="text-xs text-slate-500">
-                  PNG or JPG, ideally square. Uploaded to secure storage and used as your favicon and in-app logo.
+                  PNG or JPG, ideally wide. Used as your in-app logo. The browser favicon always uses the IXG app icon.
                 </span>
               </div>
               <input

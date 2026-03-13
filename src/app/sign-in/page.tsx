@@ -3,6 +3,7 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { AuthShell } from "@/components/AuthShell";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Spinner, SpinnerScreen } from "@/components/Spinner";
 
@@ -37,7 +38,7 @@ function SignInForm() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4">
+    <AuthShell>
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-xl font-bold text-slate-900">Sign in</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -87,7 +88,7 @@ function SignInForm() {
           Access is by invitation only. If you&apos;re an individual or provider, use the link shared with you.
         </p>
       </div>
-    </main>
+    </AuthShell>
   );
 }
 

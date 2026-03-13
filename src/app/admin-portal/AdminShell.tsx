@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
+import IxgLogo from "@/img/IXG BSC app logo.png";
 
 interface AdminShellProps {
   partnerName: string;
@@ -63,14 +65,19 @@ export function AdminShell({ partnerName, isAdmin, isProvider, children }: Admin
         <>
           <header className="sticky top-0 z-30 border-b border-slate-700 bg-slate-800/95 backdrop-blur">
             <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-              <div className="flex flex-col">
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                  {isAdmin ? "Admin" : "Provider"}
+              <Link
+                href="/admin-portal/dashboard"
+                className="flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-slate-800"
+              >
+                <span className="inline-flex items-center rounded-full bg-white px-3 py-1 shadow-sm">
+                  <Image
+                    src={IxgLogo}
+                    alt="iXG BioSignals Companion"
+                    className="h-6 w-auto"
+                    priority
+                  />
                 </span>
-                <span className="text-sm font-semibold text-white truncate max-w-[12rem]">
-                  {partnerName}
-                </span>
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={() => setMenuOpen((open) => !open)}

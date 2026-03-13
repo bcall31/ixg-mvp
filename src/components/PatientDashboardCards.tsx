@@ -30,7 +30,19 @@ const PANEL_CONFIG: Record<
   },
 };
 
-export function PatientDashboardCards({ result }: { result: PanelResultView }) {
+interface PatientDashboardCardsProps {
+  result: PanelResultView;
+  /** When false, panels render as static summary cards (not links). */
+  clickable?: boolean;
+  /** Optional href to use for all cards (e.g. history detail for this result). */
+  overrideHref?: string;
+}
+
+export function PatientDashboardCards({
+  result,
+  clickable = true,
+  overrideHref,
+}: PatientDashboardCardsProps) {
   return (
     <div className="mt-6 space-y-4">
       {result.panels.map((panel) => {
@@ -41,12 +53,10 @@ export function PatientDashboardCards({ result }: { result: PanelResultView }) {
           slug: String(panel.formType),
           description: "",
         };
-        return (
-          <Link
-            key={panel.formType}
-            href={`/app/panel/${config.slug}`}
-            className="block rounded-xl border border-brand-accent/20 bg-brand-accent/5 p-5 shadow-sm transition hover:border-brand-accent/40 hover:shadow-md"
-          >
+        const href = overrideHref ?? `/app/panel/${config.slug}`;
+
+        const content = (
+          <>
             <h3 className="font-semibold text-slate-900">{config.title}</h3>
             <div className="mt-3 flex items-center justify-between">
               <span className="text-3xl font-bold text-slate-900">{score}</span>
@@ -80,8 +90,27 @@ export function PatientDashboardCards({ result }: { result: PanelResultView }) {
                 <span>High</span>
               </div>
             </div>
-            <p className="mt-2 text-sm text-slate-500">View details →</p>
-          </Link>
+            {clickable && <p className="mt-2 text-sm text-slate-500">View details →</p>}
+          </>
+        );
+
+        return (
+          clickable ? (
+            <Link
+              key={panel.formType}
+              href={href}
+              className="block rounded-xl border border-brand-accent/20 bg-brand-accent/5 p-5 shadow-sm transition hover:border-brand-accent/40 hover:shadow-md"
+            >
+              {content}
+            </Link>
+          ) : (
+            <div
+              key={panel.formType}
+              className="block rounded-xl border border-brand-accent/20 bg-brand-accent/5 p-5 shadow-sm"
+            >
+              {content}
+            </div>
+          )
         );
       })}
     </div>

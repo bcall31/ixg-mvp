@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getAppUser, getLatestPanelResultForUser } from "@/lib/data";
+import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
 import { PatientDashboardCards } from "@/components/PatientDashboardCards";
 import { CTABlock } from "@/components/CTABlock";
 import type { ResultCTA } from "@/lib/types";
@@ -40,7 +40,9 @@ export default async function AppDashboardPage() {
   }
 
   const firstName = appUser.profile.full_name?.split(/\s+/)[0] || appUser.email?.split("@")[0] || "there";
-  const panelResult = appUser.profile.role === "patient" ? await getLatestPanelResultForUser(appUser.id) : null;
+  const recentResults =
+    appUser.profile.role === "patient" ? await getPanelResultsHistoryForUser(appUser.id) : [];
+  const latestTwo = recentResults.slice(-2).reverse();
 
   return (
     <>
@@ -48,13 +50,15 @@ export default async function AppDashboardPage() {
         <h1 className="text-2xl font-bold text-slate-900">
           {greeting()}, {firstName}
         </h1>
-        {panelResult ? (
+        {latestTwo.length > 0 ? (
           <>
             <p className="mt-1 text-slate-600">
               Your latest results are ready
             </p>
             <p className="text-sm text-slate-500">
-              Collected: {formatCollectedDate(panelResult.report_date) || formatCollectedDate(panelResult.created_at)}
+              Collected:{" "}
+              {formatCollectedDate(latestTwo[0].report_date) ||
+                formatCollectedDate(latestTwo[0].created_at)}
             </p>
           </>
         ) : (
@@ -64,8 +68,21 @@ export default async function AppDashboardPage() {
         )}
       </div>
 
-      {panelResult && panelResult.panels.length > 0 ? (
-        <PatientDashboardCards result={panelResult} />
+      {latestTwo.length > 0 ? (
+        <div className="mt-6 space-y-6">
+          {latestTwo.map((result, idx) => (
+            <section key={result.id}>
+              <h2 className="text-sm font-semibold text-slate-800">
+                {idx === 0 ? "Most recent panel" : "Previous panel"}
+              </h2>
+              <PatientDashboardCards
+                result={result}
+                clickable
+                overrideHref={idx === 0 ? undefined : `/app/history/${result.id}`}
+              />
+            </section>
+          ))}
+        </div>
       ) : (
         <div className="mt-8 rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <p className="text-slate-600">You don&apos;t have any results yet.</p>

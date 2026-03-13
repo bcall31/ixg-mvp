@@ -69,6 +69,18 @@ export async function POST(request: Request) {
   try {
     const admin = createAdminClient();
 
+    // Enforce no duplicate partner name (case-insensitive)
+    const { data: existingByName } = await admin
+      .from("partners")
+      .select("id")
+      .ilike("name", cleanPartnerName);
+    if (existingByName && existingByName.length > 0) {
+      return NextResponse.json(
+        { error: "A provider organization with that name already exists." },
+        { status: 400 }
+      );
+    }
+
     // 1) Create provider organization (partners table row)
     let finalSlug = baseSlug;
     // Try to insert; if slug conflict, append suffix once
