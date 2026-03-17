@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { getAppUser, getPanelResultByIdForUser } from "@/lib/data";
+import { getInterventionsForResult } from "@/lib/interventions";
 import { PatientDashboardCards } from "@/components/PatientDashboardCards";
+import { ResultInterventionsSection } from "@/components/ResultInterventionsSection";
 
 function formatDate(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -25,6 +27,11 @@ export default async function HistoryReportPage({
 
   const result = await getPanelResultByIdForUser(appUser.id, resultId);
   if (!result) notFound();
+
+  const interventions = await getInterventionsForResult(
+    result,
+    appUser.profile.partner_id
+  );
 
   const dateLabel =
     formatDate(result.report_date) || formatDate(result.created_at);
@@ -52,38 +59,7 @@ export default async function HistoryReportPage({
         <PatientDashboardCards result={result} />
       </section>
 
-      {/* Insights (same content as Insights page) */}
-      <section>
-        <h2 className="text-sm font-semibold text-slate-800">
-          What this may mean for you
-        </h2>
-        <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div>
-            <h3 className="font-medium text-slate-800">Recovery load</h3>
-            <p className="mt-1 text-sm text-slate-600">
-              Associated with high training, poor sleep, or stress. Focus on
-              consistent sleep and recovery.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-medium text-slate-800">Metabolic resilience</h3>
-            <p className="mt-1 text-sm text-slate-600">
-              Good insulin sensitivity and mitochondrial efficiency support
-              overall wellness.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-medium text-slate-800">Oxidative balance</h3>
-            <p className="mt-1 text-sm text-slate-600">
-              Moderate antioxidant response to stress. Nutrition and sleep can
-              help optimize.
-            </p>
-          </div>
-        </div>
-        <p className="mt-2 text-xs text-slate-500">
-          Discuss with your healthcare provider for personalized guidance.
-        </p>
-      </section>
+      <ResultInterventionsSection data={interventions} />
 
       {/* Plan (same content as Plan page) */}
       <section>

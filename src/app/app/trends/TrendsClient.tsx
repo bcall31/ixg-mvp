@@ -2,17 +2,34 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+  Chart as ChartJS,
+  LineElement,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  Tooltip as ChartTooltip,
+  Legend,
+  Filler,
+} from "chart.js";
 import type { PanelResultView } from "@/lib/data";
 import { panelScoreFromMarkers, severityFromScore, severityLabel } from "@/lib/panelScore";
+
+const LineChartJs = dynamic(
+  () => import("react-chartjs-2").then((m) => m.Line as any),
+  { ssr: false }
+) as unknown as React.ComponentType<any>;
+
+ChartJS.register(
+  LineElement,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  ChartTooltip,
+  Legend,
+  Filler
+);
 
 const PANEL_ORDER = [
   { formType: 2, title: "TAI Score", subtitle: "Total Inflammatory Activity" },
@@ -76,15 +93,20 @@ export function TrendsClient({
 }) {
   const [openIndex, setOpenIndex] = useState(0);
 
-  const panelsWithData = useMemo(() => {
-    return PANEL_ORDER.map((config) => {
+  const panels = useMemo(() => {
+    const enriched = PANEL_ORDER.map((config) => {
       const series = buildSeries(history, config.formType);
       const summary = summarySentence(series, config.formType);
       return { ...config, series, summary };
-    }).filter((p) => p.series.length > 0);
+    });
+    const withData = enriched.filter((p) => p.series.length > 0);
+    const withoutData = enriched.filter((p) => p.series.length === 0);
+    return [...withData, ...withoutData];
   }, [history]);
 
-  if (panelsWithData.length === 0) {
+  const hasAnyData = panels.some((p) => p.series.length > 0);
+
+  if (!hasAnyData) {
     return (
       <div className="mt-8 rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
         <p className="text-slate-600">Trends will appear here once you have multiple results.</p>
@@ -100,9 +122,8 @@ export function TrendsClient({
 
   return (
     <div className="mt-6 space-y-2">
-      {panelsWithData.map((panel, index) => {
+      {panels.map((panel, index) => {
         const isOpen = openIndex === index;
-        const hasChart = panel.series.length >= 1;
         return (
           <div
             key={panel.formType}
@@ -124,46 +145,76 @@ export function TrendsClient({
                 ▼
               </span>
             </button>
-            {isOpen && hasChart && (
+            {isOpen && panel.series.length > 0 && (
               <div className="border-t border-slate-100 px-4 pb-4 pt-2">
                 <div className="h-48">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                      data={panel.series}
-                      margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis
-                        dataKey="date"
-                        tick={{ fontSize: 11 }}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        domain={[0, 100]}
-                        tick={{ fontSize: 11 }}
-                        tickLine={false}
-                        width={28}
-                      />
-                      <Tooltip
-                        formatter={(value: number) => [value, "Score"]}
-                        labelFormatter={(_, payload) =>
-                          payload?.[0]?.payload?.fullDate
-                            ? formatTrendDate(payload[0].payload.fullDate)
-                            : ""
-                        }
-                        contentStyle={{ fontSize: 12 }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="score"
-                        stroke="var(--brand-primary, #2563eb)"
-                        strokeWidth={2}
-                        dot={{ r: 4, fill: "var(--brand-primary, #2563eb)" }}
-                        activeDot={{ r: 5 }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
+                  <LineChartJs
+                    data={{
+                      labels: panel.series.map((p) => p.date),
+                      datasets: [
+                        {
+                          label: "Score",
+                          data: panel.series.map((p) => p.score),
+                          borderColor: "rgba(37, 99, 235, 1)",
+                          backgroundColor: "rgba(37, 99, 235, 0.15)",
+                          fill: true,
+                          tension: 0.35,
+                          pointRadius: 4,
+                          pointHoverRadius: 5,
+                        },
+                      ],
+                    }}
+                    options={{
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      animation: {
+                        duration: 700,
+                        easing: "easeOutQuart",
+                      },
+                      scales: {
+                        x: {
+                          grid: {
+                            display: false,
+                          },
+                          ticks: {
+                            font: { size: 11 },
+                          },
+                        },
+                        y: {
+                          min: -5,
+                          max: 100,
+                          grid: {
+                            color: "#e2e8f0",
+                          },
+                          ticks: {
+                            font: { size: 11 },
+                            stepSize: 25,
+                            callback: (value: any) => (value < 0 ? "" : value),
+                          },
+                        },
+                      },
+                      plugins: {
+                        legend: {
+                          display: false,
+                        },
+                        tooltip: {
+                          callbacks: {
+                            label: (ctx: any) => `Score: ${ctx.parsed.y}`,
+                            title: (items: any[]) => {
+                              const fullDate = panel.series[items[0].dataIndex]?.fullDate;
+                              return fullDate ? formatTrendDate(fullDate) : items[0].label ?? "";
+                            },
+                          },
+                        },
+                      },
+                    }}
+                  />
                 </div>
+              </div>
+            )}
+            {isOpen && panel.series.length === 0 && (
+              <div className="border-t border-slate-100 px-4 py-3 text-sm text-slate-600">
+                No tests for &quot;{panel.title}&quot;!
               </div>
             )}
           </div>

@@ -163,8 +163,19 @@ export function AdminDashboardClient({
           </ul>
         </section>
       )}
-
-      
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="font-semibold text-slate-800">Interventions</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Configure and manage the intervention library used to generate patient recommendations.
+        </p>
+        <button
+          type="button"
+          onClick={() => router.push("/admin-portal/interventions")}
+          className="mt-4 inline-flex items-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+        >
+          Go to Interventions
+        </button>
+      </section>
     </div>
   );
 }
