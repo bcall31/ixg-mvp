@@ -3,7 +3,9 @@ import { redirect, notFound } from "next/navigation";
 import { getAppUser, getPanelResultByIdForUser } from "@/lib/data";
 import { getInterventionsForResult } from "@/lib/interventions";
 import { PatientDashboardCards } from "@/components/PatientDashboardCards";
+import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
 import { ResultInterventionsSection } from "@/components/ResultInterventionsSection";
+import { getSignalHeadlineForPanelOrInterventionsFallback } from "@/lib/signalPatterns";
 
 function formatDate(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -33,17 +35,32 @@ export default async function HistoryReportPage({
     appUser.profile.partner_id
   );
 
+  const headlinesEntries = await Promise.all(
+    result.panels.map(async (p) => {
+      const text = await getSignalHeadlineForPanelOrInterventionsFallback(
+        result,
+        appUser.profile.partner_id,
+        p.formType
+      );
+      return [p.formType, text] as const;
+    })
+  );
+  const headlinesByFormType = Object.fromEntries(
+    headlinesEntries.filter(([, t]) => Boolean(t))
+  ) as Partial<Record<number, string>>;
+
   const dateLabel =
     formatDate(result.report_date) || formatDate(result.created_at);
 
   return (
     <div className="space-y-8">
-      <Link
-        href="/app/history"
-        className="text-sm font-medium text-brand hover:underline"
-      >
-        ← Back to history
-      </Link>
+      <PatientBreadcrumbs
+        items={[
+          { label: "Dashboard", href: "/app" },
+          { label: "History", href: "/app/history" },
+          { label: "Report overview" },
+        ]}
+      />
 
       <header>
         <h1 className="text-xl font-bold text-slate-900">Report overview</h1>
@@ -56,73 +73,26 @@ export default async function HistoryReportPage({
       {/* Scores (same as dashboard for this result) */}
       <section>
         <h2 className="text-sm font-semibold text-slate-800">Your scores</h2>
-        <PatientDashboardCards result={result} />
+        <PatientDashboardCards
+          result={result}
+          headlinesByFormType={headlinesByFormType}
+          panelResultId={result.id}
+        />
       </section>
 
       <ResultInterventionsSection data={interventions} />
 
-      {/* Plan (same content as Plan page) */}
-      <section>
-        <h2 className="text-sm font-semibold text-slate-800">
-          Your 30-day optimization plan
-        </h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          For wellness optimization only. Not medical advice.
+      <section className="rounded-xl border border-slate-200 bg-slate-50/80 p-5 shadow-sm">
+        <h2 className="text-sm font-semibold text-slate-800">Provider guidance</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Educational notes for this report, if your team has added them—not medical advice.
         </p>
-        <div className="mt-3 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div>
-            <h3 className="text-sm font-medium text-slate-800">
-              Nutrition support
-            </h3>
-            <ul className="mt-2 space-y-1 text-sm text-slate-700">
-              {[
-                "Increase EPA/DHA (2–3g/day)",
-                "Cruciferous vegetables 4x/week",
-                "Limit refined carbs",
-              ].map((item, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  <span className="text-green-600" aria-hidden>✓</span>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3 className="text-sm font-medium text-slate-800">
-              Lifestyle modulation
-            </h3>
-            <ul className="mt-2 space-y-1 text-sm text-slate-700">
-              {[
-                "7–8 hours sleep goal",
-                "2 active recovery days/week",
-                "HRV tracking recommended",
-              ].map((item, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  <span className="text-green-600" aria-hidden>✓</span>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3 className="text-sm font-medium text-slate-800">
-              Supplement categories
-            </h3>
-            <ul className="mt-2 space-y-1 text-sm text-slate-700">
-              {[
-                "Omega-3 fatty acids",
-                "Curcumin phytosome",
-                "Magnesium glycinate",
-                "Polyphenol blend",
-              ].map((item, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  <span className="text-green-600" aria-hidden>✓</span>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <Link
+          href={`/app/plan/${result.id}`}
+          className="mt-4 inline-flex items-center justify-center rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white hover:opacity-90"
+        >
+          Open optimization plan
+        </Link>
       </section>
 
       <div className="flex flex-wrap gap-3">

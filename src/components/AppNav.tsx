@@ -10,9 +10,19 @@ import { createClient } from "@/lib/supabase/client";
 import { NotificationsPanel } from "@/components/notifications/NotificationsPanel";
 import IxgLogo from "@/img/IXG BSC app logo.png";
 
-type NavIconType = "home" | "chart" | "doc" | "person" | "users" | "cog";
+type NavIconType = "home" | "chart" | "doc" | "person" | "users" | "cog" | "plan";
 
-const baseNavItems: { href: string; label: string; icon: NavIconType }[] = [
+/** Patient hamburger menu (includes Optimization Plan). */
+const patientNavItems: { href: string; label: string; icon: NavIconType }[] = [
+  { href: "/app", label: "Results", icon: "home" },
+  { href: "/app/history", label: "History", icon: "chart" },
+  { href: "/app/plan", label: "Optimization Plan", icon: "plan" },
+  { href: "/app/resources", label: "Resources", icon: "doc" },
+  { href: "/app/profile", label: "Profile", icon: "person" },
+];
+
+/** Same as patient but no Optimization Plan — admins manage plans in admin portal only. */
+const adminNavItems: { href: string; label: string; icon: NavIconType }[] = [
   { href: "/app", label: "Results", icon: "home" },
   { href: "/app/history", label: "History", icon: "chart" },
   { href: "/app/resources", label: "Resources", icon: "doc" },
@@ -29,12 +39,14 @@ function navItemsForRole(role: AppRole): { href: string; label: string; icon: Na
     ];
   }
 
-  const items: { href: string; label: string; icon: NavIconType }[] = [...baseNavItems];
   if (role === "admin") {
+    const items = [...adminNavItems];
     items.splice(2, 0, { href: "/app/patients", label: "Individuals", icon: "users" });
     items.push({ href: "/app/admin", label: "Admin", icon: "cog" });
+    return items;
   }
-  return items;
+
+  return [...patientNavItems];
 }
 
 function NavIcon({ type }: { type: NavIconType }) {
@@ -80,6 +92,17 @@ function NavIcon({ type }: { type: NavIconType }) {
       return (
         <svg className={base} fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg>
+      );
+    case "plan":
+      return (
+        <svg className={base} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+          />
         </svg>
       );
     default:
@@ -265,7 +288,8 @@ export function AppNav({ appName, role, logoUrl, lightPrimary }: AppNavProps) {
           {navItems.map(({ href, label, icon }) => {
             const active =
               pathname === href ||
-              (href !== "/app" && pathname.startsWith(`${href}/`));
+              (href === "/app/plan" && pathname.startsWith("/app/plan")) ||
+              (href !== "/app" && href !== "/app/plan" && pathname.startsWith(`${href}/`));
             return (
               <Link
                 key={href}

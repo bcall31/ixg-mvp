@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
+import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
 import { HistoryListClient } from "./HistoryListClient";
 
 export default async function HistoryPage() {
@@ -12,6 +13,9 @@ export default async function HistoryPage() {
 
   return (
     <div>
+      <PatientBreadcrumbs
+        items={[{ label: "Dashboard", href: "/app" }, { label: "History" }]}
+      />
       <h1 className="text-xl font-bold text-slate-900">History</h1>
       <p className="mt-1 text-sm text-slate-600">
         Your past panel results. Expand a report to see scores and open the full overview.

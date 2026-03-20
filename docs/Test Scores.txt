@@ -1,0 +1,319 @@
+﻿👤 User
+Name: Jason Polancich
+Timepoints:
+1. T1 — Baseline (High strain)
+
+2. T2 — Mid Intervention (Partial improvement)
+
+3. T3 — Follow-up (Strong improvement)
+
+________________
+
+
+🧪 TIMEPOINT 1 — BASELINE (High Stress / Plateau State)
+🔴 TAI Panel
+Marker Values (Fold Change vs Reference)
+Marker
+	Fold Change
+	Severity
+	IL6
+	3.2
+	Moderate
+	TNFA
+	2.8
+	Moderate
+	IL1B
+	2.5
+	Moderate
+	CRP
+	3.5
+	Moderate
+	MCP1
+	2.9
+	Moderate
+	IL17
+	2.4
+	Moderate
+	IFNG
+	2.2
+	Moderate
+	NLRP3
+	3.8
+	Moderate
+	CASP1
+	2.6
+	Moderate
+	HMOX1
+	2.3
+	Moderate
+	COX2
+	3.1
+	Moderate
+	NOS2
+	2.7
+	Moderate
+	Module Scores
+Module
+	Score
+	Immune Activation
+	72
+	Inflammation
+	75
+	Oxidative/Metabolic Stress
+	70
+	🔥 TAI Overall Score: 74 (Elevated/High)
+________________
+
+
+🔴 APX Panel
+Marker Values
+Marker
+	Fold Change
+	IL6
+	2.8
+	TNFA
+	2.6
+	CRP
+	3.2
+	TLR4
+	2.5
+	LDHA
+	2.4
+	LDHB
+	1.2
+	HMOX1
+	2.7
+	TGFB1
+	2.3
+	MMP9
+	2.6
+	TIMP1
+	2.2
+	NLRP3
+	3.1
+	COX2
+	2.9
+	Module Scores
+Module
+	Score
+	Inflammatory Control
+	70
+	Mitochondrial Efficiency
+	68
+	Tissue Remodeling
+	66
+	Oxidative/Immune Resilience
+	72
+	🔥 APX Overall Score: 69 (Elevated)
+________________
+
+
+🔴 WLR Panel
+Ratios + Markers
+Marker
+	Value
+	LDHA:LDHB Ratio
+	2.0 (High)
+	CRP
+	3.4
+	IL1RA
+	2.5
+	IL6
+	2.7
+	TNFA
+	2.6
+	NLRP3
+	3.2
+	HMOX1
+	2.8
+	Module Scores
+Module
+	Score
+	Metabolic Flexibility
+	78
+	Systemic Inflammation
+	72
+	Adipose Inflammation
+	70
+	Oxidative/Metabolic Stress
+	74
+	🔥 WLR Overall Score: 74 (High)
+________________
+
+
+🧠 Expected Signal Patterns Triggered
+   * SP-305 Weight-Loss Resistance Composite
+
+   * SP-402 Metabolic Inflammation Pattern
+
+   * SP-401 Recovery Debt Pattern
+
+   * SP-403 Oxidative Burden Pattern
+
+   * SP-205 High-Strain Inflammatory Pattern
+
+________________
+
+
+🧪 TIMEPOINT 2 — MID INTERVENTION (Improving, Still Elevated)
+🟡 TAI
+Module
+	Score
+	Immune Activation
+	60
+	Inflammation
+	62
+	Oxidative/Metabolic Stress
+	58
+	TAI Score: 60 (Elevated)
+Markers drop into 1.8–2.4 range
+________________
+
+
+🟡 APX
+Module
+	Score
+	Inflammatory Control
+	58
+	Mitochondrial Efficiency
+	55
+	Tissue Remodeling
+	60
+	Oxidative/Immune Resilience
+	57
+	APX Score: 57 (Moderate)
+________________
+
+
+🟡 WLR
+Module
+	Score
+	Metabolic Flexibility
+	62
+	Systemic Inflammation
+	58
+	Adipose Inflammation
+	60
+	Oxidative/Metabolic Stress
+	61
+	WLR Score: 60 (Elevated)
+LDHA:LDHB ratio → 1.6 (moderate)
+________________
+
+
+🧠 Expected Signal Patterns
+      * SP-402 Metabolic Inflammation Pattern (weaker)
+
+      * SP-401 Recovery Debt Pattern (moderate)
+
+      * SP-405 Plateau Risk Pattern
+
+      * SP-002 Mild Multi-Domain Drift
+
+________________
+
+
+🧪 TIMEPOINT 3 — FOLLOW-UP (Strong Improvement)
+🟢 TAI
+Module
+	Score
+	Immune Activation
+	38
+	Inflammation
+	40
+	Oxidative/Metabolic Stress
+	36
+	TAI Score: 38 (Mild)
+Markers now mostly 1.3–1.8 fold
+________________
+
+
+🟢 APX
+Module
+	Score
+	Inflammatory Control
+	42
+	Mitochondrial Efficiency
+	40
+	Tissue Remodeling
+	45
+	Oxidative/Immune Resilience
+	41
+	APX Score: 42 (Mild)
+________________
+
+
+🟢 WLR
+Module
+	Score
+	Metabolic Flexibility
+	45
+	Systemic Inflammation
+	42
+	Adipose Inflammation
+	44
+	Oxidative/Metabolic Stress
+	43
+	WLR Score: 44 (Mild)
+LDHA:LDHB ratio → 1.25 (near optimal)
+________________
+
+
+🧠 Expected Signal Patterns
+         * SP-002 Mild Multi-Domain Drift
+
+         * SP-001 Low Signal / Maintain Foundations (borderline)
+
+         * SP-105 Athletic/Adaptive Pattern (optional depending on logic)
+
+________________
+
+
+📈 Longitudinal Summary (What App Would Show)
+Overall Trend
+Panel
+	T1
+	T2
+	T3
+	TAI
+	74
+	60
+	38
+	APX
+	69
+	57
+	42
+	WLR
+	74
+	60
+	44
+	________________
+
+
+Narrative (App Output Example)
+Baseline → Elevated multi-system stress pattern
+↓
+Midpoint → Reduced inflammatory load, but metabolic and recovery strain persists
+↓
+Follow-up → Significant improvement across inflammatory, oxidative, and metabolic signaling
+________________
+
+
+💡 Why This Dataset Is Useful
+This mock set exercises:
+1. Multiple pattern tiers
+            * High strain (T1)
+
+            * Transitional (T2)
+
+            * Recovery (T3)
+
+2. Cross-panel interactions
+               * Metabolic + inflammatory overlap
+
+               * Oxidative burden + recovery
+
+               * Plateau → improvement
+
+3. Intervention validation loop
+                  * clearly shows biological response over time

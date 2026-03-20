@@ -36,12 +36,24 @@ interface PatientDashboardCardsProps {
   clickable?: boolean;
   /** Optional href to use for all cards (e.g. history detail for this result). */
   overrideHref?: string;
+  /** Optional headline shown inside the main panel card (below score + bar). */
+  headline?: string;
+  /** If provided, only show `headline` on this panel formType (e.g. main module). */
+  mainFormType?: number;
+  /** Per-panel headlines (e.g. from signal patterns). Overrides `headline`/`mainFormType` when set for that formType. */
+  headlinesByFormType?: Partial<Record<number, string>>;
+  /** When provided, panel links go to `/app/panel/{slug}?resultId=...` */
+  panelResultId?: string;
 }
 
 export function PatientDashboardCards({
   result,
   clickable = true,
   overrideHref,
+  headline,
+  mainFormType,
+  headlinesByFormType,
+  panelResultId,
 }: PatientDashboardCardsProps) {
   return (
     <div className="mt-6 space-y-4">
@@ -53,7 +65,11 @@ export function PatientDashboardCards({
           slug: String(panel.formType),
           description: "",
         };
-        const href = overrideHref ?? `/app/panel/${config.slug}`;
+        const baseHref = overrideHref ?? `/app/panel/${config.slug}`;
+        const href =
+          !overrideHref && panelResultId
+            ? `${baseHref}?resultId=${encodeURIComponent(panelResultId)}`
+            : baseHref;
 
         const content = (
           <>
@@ -90,6 +106,17 @@ export function PatientDashboardCards({
                 <span>High</span>
               </div>
             </div>
+            {(() => {
+              const perPanel = headlinesByFormType?.[panel.formType];
+              const legacy =
+                headline && (mainFormType == null || panel.formType === mainFormType)
+                  ? headline
+                  : undefined;
+              const text = perPanel ?? legacy;
+              return text ? (
+                <p className="mt-2 text-sm font-semibold text-brand">{text}</p>
+              ) : null;
+            })()}
             {clickable && <p className="mt-2 text-sm text-slate-500">View details →</p>}
           </>
         );

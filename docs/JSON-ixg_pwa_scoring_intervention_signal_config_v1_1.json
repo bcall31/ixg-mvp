@@ -1,0 +1,2570 @@
+{
+  "config_version": "1.1.0",
+  "name": "iXG PWA Scoring + Intervention Library + Signal Pattern Library (v1.1)",
+  "purpose": "Single configuration file that defines: (1) report-aligned numeric ranges, (2) normalized 0–100 score bands, (3) intervention taxonomy (categories/subcategories), (4) panel/module/marker mappings for APX, TAI, WLR, (5) which intervention buckets to show at each band (progressive disclosure), and (6) a rule-based signal pattern library for app-facing interpretation. Designed for LDT + educational guidance posture (no diagnosis, no prescribing, no dosing).",
+  "compliance": {
+    "interpretation_tier_default": "education_only",
+    "global_disclaimer_md": "For informational and educational purposes only. Not intended to diagnose, treat, cure, or prevent any disease. Consult a licensed healthcare professional before making medical decisions.",
+    "hard_blocks": [
+      "diagnosis",
+      "disease_labeling",
+      "medication_recommendations",
+      "supplement_dosing",
+      "treatment_plans",
+      "guaranteed_outcomes"
+    ],
+    "required_language_patterns": [
+      "commonly studied in relation to",
+      "some individuals explore",
+      "consider discussing with a licensed professional"
+    ],
+    "modalities_strong_disclaimer_md": "These options are described for general wellness education only. Appropriateness varies by individual health status, medications, and conditions. Discuss with a licensed clinician before starting new therapies or supplements."
+  },
+  "range_definitions": {
+    "fold_change": {
+      "unit_type": "fold_change",
+      "reference_range": {
+        "low": 0.0,
+        "high": 1.4
+      },
+      "bands": [
+        {
+          "band_id": "fc_in_range",
+          "label": "In Range",
+          "low_inclusive": 0.0,
+          "high_inclusive": 1.4,
+          "meaning_md": "Within the reference range used in iXG reports."
+        },
+        {
+          "band_id": "fc_mild",
+          "label": "Mild Elevation",
+          "low_exclusive": 1.4,
+          "high_inclusive": 2.0,
+          "meaning_md": "Slightly above the report reference range. Single results can vary; trends over time may be more informative."
+        },
+        {
+          "band_id": "fc_moderate",
+          "label": "Moderate Elevation",
+          "low_exclusive": 2.0,
+          "high_inclusive": 4.0,
+          "meaning_md": "Clearly above the report reference range. Many individuals prioritize fundamentals and consider a partner results review."
+        },
+        {
+          "band_id": "fc_high",
+          "label": "High Elevation",
+          "low_exclusive": 4.0,
+          "high_inclusive": 999999,
+          "meaning_md": "Strong elevation relative to the report reference range. Consider discussing with a licensed professional and planning follow-up measurement."
+        }
+      ],
+      "severity_points": {
+        "fc_in_range": 0,
+        "fc_mild": 1,
+        "fc_moderate": 2,
+        "fc_high": 3
+      }
+    },
+    "ratio_ldha_ldhb": {
+      "unit_type": "ratio",
+      "label": "LDHA:LDHB Ratio",
+      "reference_range": {
+        "low": 0.1,
+        "high": 1.2
+      },
+      "bands": [
+        {
+          "band_id": "ratio_in_range",
+          "label": "In Range",
+          "low_inclusive": 0.1,
+          "high_inclusive": 1.2,
+          "meaning_md": "Within reference range for this report indicator."
+        },
+        {
+          "band_id": "ratio_mild",
+          "label": "Mild Shift",
+          "low_exclusive": 1.2,
+          "high_inclusive": 1.4,
+          "meaning_md": "Mild shift in this indicator relative to reference. Consider focusing on foundational lifestyle domains and monitoring trends."
+        },
+        {
+          "band_id": "ratio_moderate",
+          "label": "Moderate Shift",
+          "low_exclusive": 1.4,
+          "high_inclusive": 1.7,
+          "meaning_md": "Moderate shift relative to reference. Many individuals prioritize sleep, training balance, nutrition patterns, and recovery."
+        },
+        {
+          "band_id": "ratio_high",
+          "label": "High Shift",
+          "low_exclusive": 1.7,
+          "high_inclusive": 999999,
+          "meaning_md": "Higher shift relative to reference. Consider a results review and follow-up measurement timing."
+        }
+      ],
+      "severity_points": {
+        "ratio_in_range": 0,
+        "ratio_mild": 1,
+        "ratio_moderate": 2,
+        "ratio_high": 3
+      }
+    }
+  },
+  "normalized_score_bands_0_100": {
+    "description": "App-facing 0–100 bands derived from marker severity aggregation. Used consistently across modules for a stable UX.",
+    "bands": [
+      {
+        "band_id": "s_in_range",
+        "label": "In Range / Low Signal",
+        "low_inclusive": 0,
+        "high_inclusive": 24,
+        "ui_badge": "In Range",
+        "meaning_md": "Overall pattern appears within typical variation relative to reference in this report format."
+      },
+      {
+        "band_id": "s_mild",
+        "label": "Mild Elevation",
+        "low_inclusive": 25,
+        "high_inclusive": 49,
+        "ui_badge": "Mild",
+        "meaning_md": "Some signals are above reference. Many individuals focus on foundational lifestyle domains and trend monitoring."
+      },
+      {
+        "band_id": "s_elevated",
+        "label": "Elevated Pattern",
+        "low_inclusive": 50,
+        "high_inclusive": 74,
+        "ui_badge": "Elevated",
+        "meaning_md": "More signals are above reference and/or by greater magnitude. Consider prioritizing fundamentals and a partner review if helpful."
+      },
+      {
+        "band_id": "s_high",
+        "label": "Highly Elevated Pattern",
+        "low_inclusive": 75,
+        "high_inclusive": 100,
+        "ui_badge": "High",
+        "meaning_md": "Strong pattern relative to reference. Consider discussing with a licensed professional and planning follow-up measurement."
+      }
+    ]
+  },
+  "scoring": {
+    "v1_method": {
+      "id": "severity_points_scaled",
+      "description": "For each module, classify each marker into a band (fold_change or ratio). Convert band to severity points (0–3). Sum points across markers in module. Scale to 0–100 using max_points = marker_count * 3. score = round(100 * sum_points / max_points).",
+      "inputs_required": [
+        "module.marker_ids",
+        "marker_values_by_id",
+        "range_definitions"
+      ],
+      "outputs": [
+        "module_score_0_100",
+        "band_id_0_100",
+        "top_contributing_markers"
+      ]
+    }
+  },
+  "intervention_taxonomy": {
+    "categories": [
+      {
+        "category_id": "sleep_circadian",
+        "label": "Sleep & Circadian",
+        "allowed_in_v1": true,
+        "subcategories": [
+          {
+            "sub_id": "sleep_schedule",
+            "label": "Sleep schedule consistency"
+          },
+          {
+            "sub_id": "sleep_duration",
+            "label": "Sleep duration basics"
+          },
+          {
+            "sub_id": "morning_light",
+            "label": "Morning light exposure"
+          },
+          {
+            "sub_id": "evening_light",
+            "label": "Evening light & screen hygiene"
+          },
+          {
+            "sub_id": "wind_down",
+            "label": "Wind-down routine"
+          },
+          {
+            "sub_id": "sleep_environment",
+            "label": "Sleep environment (cool/dark/quiet)"
+          }
+        ]
+      },
+      {
+        "category_id": "stress_regulation",
+        "label": "Stress Regulation / Autonomic Practices",
+        "allowed_in_v1": true,
+        "subcategories": [
+          {
+            "sub_id": "paced_breathing",
+            "label": "Paced breathing / breathwork"
+          },
+          {
+            "sub_id": "mindfulness",
+            "label": "Mindfulness / meditation"
+          },
+          {
+            "sub_id": "somatic",
+            "label": "Somatic downshift practices"
+          },
+          {
+            "sub_id": "journaling",
+            "label": "Journaling / decompression"
+          },
+          {
+            "sub_id": "nature_time",
+            "label": "Nature exposure"
+          },
+          {
+            "sub_id": "social_connection",
+            "label": "Social connection routines"
+          }
+        ]
+      },
+      {
+        "category_id": "nutrition_patterns",
+        "label": "Nutrition Patterns",
+        "allowed_in_v1": true,
+        "subcategories": [
+          {
+            "sub_id": "protein_adequacy",
+            "label": "Protein adequacy (food-first)"
+          },
+          {
+            "sub_id": "fiber",
+            "label": "Fiber emphasis"
+          },
+          {
+            "sub_id": "ultra_processed",
+            "label": "Ultra-processed food reduction"
+          },
+          {
+            "sub_id": "omega3_foods",
+            "label": "Omega-3-rich foods (food-first)"
+          },
+          {
+            "sub_id": "polyphenols",
+            "label": "Polyphenol-rich foods"
+          },
+          {
+            "sub_id": "meal_timing",
+            "label": "Meal timing consistency"
+          },
+          {
+            "sub_id": "alcohol_moderation",
+            "label": "Alcohol moderation"
+          },
+          {
+            "sub_id": "caffeine_timing",
+            "label": "Caffeine timing"
+          }
+        ]
+      },
+      {
+        "category_id": "hydration_electrolytes",
+        "label": "Hydration & Electrolytes",
+        "allowed_in_v1": true,
+        "subcategories": [
+          {
+            "sub_id": "daily_hydration",
+            "label": "Daily hydration habits"
+          },
+          {
+            "sub_id": "training_hydration",
+            "label": "Training-day hydration plan (education)"
+          },
+          {
+            "sub_id": "electrolytes",
+            "label": "Electrolyte support (education)"
+          }
+        ]
+      },
+      {
+        "category_id": "training_movement",
+        "label": "Training Load & Movement",
+        "allowed_in_v1": true,
+        "subcategories": [
+          {
+            "sub_id": "aerobic_base",
+            "label": "Easy aerobic base sessions"
+          },
+          {
+            "sub_id": "intervals",
+            "label": "Interval intensity management"
+          },
+          {
+            "sub_id": "resistance",
+            "label": "Resistance training consistency"
+          },
+          {
+            "sub_id": "mobility",
+            "label": "Mobility work"
+          },
+          {
+            "sub_id": "steps_neat",
+            "label": "Steps / NEAT"
+          },
+          {
+            "sub_id": "deload",
+            "label": "Deload & recovery weeks (education)"
+          }
+        ]
+      },
+      {
+        "category_id": "recovery_tissue",
+        "label": "Recovery & Tissue Support",
+        "allowed_in_v1": true,
+        "subcategories": [
+          {
+            "sub_id": "recovery_days",
+            "label": "Recovery day planning"
+          },
+          {
+            "sub_id": "sauna",
+            "label": "Heat exposure / sauna (general wellness)"
+          },
+          {
+            "sub_id": "cold",
+            "label": "Cold exposure (general wellness)"
+          },
+          {
+            "sub_id": "compression",
+            "label": "Compression (boots/sleeves)"
+          },
+          {
+            "sub_id": "contrast",
+            "label": "Contrast therapy"
+          },
+          {
+            "sub_id": "massage",
+            "label": "Massage / bodywork"
+          },
+          {
+            "sub_id": "restorative_yoga",
+            "label": "Restorative yoga / stretching"
+          }
+        ]
+      },
+      {
+        "category_id": "oxidative_balance",
+        "label": "Oxidative Balance (Education-Only)",
+        "allowed_in_v1": true,
+        "subcategories": [
+          {
+            "sub_id": "antioxidant_foods",
+            "label": "Food-based antioxidant patterns"
+          },
+          {
+            "sub_id": "reduce_load",
+            "label": "Reduce recovery debt (education)"
+          },
+          {
+            "sub_id": "environmental_stressors",
+            "label": "Environmental stressor reduction (education)"
+          }
+        ]
+      },
+      {
+        "category_id": "immune_balance",
+        "label": "Immune Balance (Education-Only)",
+        "allowed_in_v1": true,
+        "subcategories": [
+          {
+            "sub_id": "sleep_stress_foundation",
+            "label": "Sleep + stress fundamentals"
+          },
+          {
+            "sub_id": "training_balance",
+            "label": "Training load balance"
+          },
+          {
+            "sub_id": "nutrition_quality",
+            "label": "Nutrition quality basics"
+          }
+        ]
+      },
+      {
+        "category_id": "supplement_education",
+        "label": "Supplements & Nutrients (Education-Only; No Dosing)",
+        "allowed_in_v1": true,
+        "requires_modalities_disclaimer": true,
+        "subcategories": [
+          {
+            "sub_id": "omega3_category",
+            "label": "Omega-3 category"
+          },
+          {
+            "sub_id": "vitamin_d_category",
+            "label": "Vitamin D category"
+          },
+          {
+            "sub_id": "magnesium_category",
+            "label": "Magnesium category"
+          },
+          {
+            "sub_id": "zinc_category",
+            "label": "Zinc category"
+          },
+          {
+            "sub_id": "curcumin_category",
+            "label": "Curcumin category"
+          },
+          {
+            "sub_id": "sulforaphane_category",
+            "label": "Sulforaphane / broccoli sprout category"
+          },
+          {
+            "sub_id": "coq10_category",
+            "label": "CoQ10 category"
+          },
+          {
+            "sub_id": "collagen_category",
+            "label": "Collagen peptides category"
+          },
+          {
+            "sub_id": "nac_category",
+            "label": "NAC category"
+          }
+        ]
+      },
+      {
+        "category_id": "modalities_services",
+        "label": "Modalities & Wellness Services (Education-Only)",
+        "allowed_in_v1": true,
+        "requires_modalities_disclaimer": true,
+        "subcategories": [
+          {
+            "sub_id": "iv_hydration",
+            "label": "IV therapy / hydration (education)"
+          },
+          {
+            "sub_id": "light_therapy",
+            "label": "Light therapy / photobiomodulation (education)"
+          },
+          {
+            "sub_id": "cryotherapy",
+            "label": "Cryotherapy (education)"
+          },
+          {
+            "sub_id": "pemf",
+            "label": "PEMF (education)"
+          },
+          {
+            "sub_id": "sauna_modality",
+            "label": "Sauna / infrared (education)"
+          },
+          {
+            "sub_id": "vagal_devices",
+            "label": "Vagal stimulation devices (education)"
+          }
+        ]
+      },
+      {
+        "category_id": "partner_services",
+        "label": "Partner Services",
+        "allowed_in_v1": true,
+        "subcategories": [
+          {
+            "sub_id": "results_review",
+            "label": "Results review consult"
+          },
+          {
+            "sub_id": "coaching_session",
+            "label": "Coaching session"
+          },
+          {
+            "sub_id": "nutrition_coaching",
+            "label": "Nutrition coaching session"
+          },
+          {
+            "sub_id": "training_consult",
+            "label": "Training load consult"
+          },
+          {
+            "sub_id": "retest_planning",
+            "label": "Retest scheduling / membership"
+          }
+        ]
+      }
+    ]
+  },
+  "band_to_interventions_map": {
+    "description": "Progressive disclosure: what categories appear for a module depending on its 0–100 band. The UI should still prioritize top domains by module mapping.",
+    "s_in_range": {
+      "max_categories_to_show": 2,
+      "categories": [
+        "sleep_circadian",
+        "training_movement"
+      ],
+      "include_modalities": false,
+      "include_supplements": false,
+      "cta_strength": "light"
+    },
+    "s_mild": {
+      "max_categories_to_show": 3,
+      "categories": [
+        "sleep_circadian",
+        "nutrition_patterns",
+        "training_movement"
+      ],
+      "include_modalities": false,
+      "include_supplements": "education_only_limited",
+      "cta_strength": "light"
+    },
+    "s_elevated": {
+      "max_categories_to_show": 5,
+      "categories": [
+        "sleep_circadian",
+        "stress_regulation",
+        "nutrition_patterns",
+        "hydration_electrolytes",
+        "recovery_tissue"
+      ],
+      "include_modalities": "optional_section",
+      "include_supplements": "education_only",
+      "cta_strength": "medium"
+    },
+    "s_high": {
+      "max_categories_to_show": 6,
+      "categories": [
+        "sleep_circadian",
+        "stress_regulation",
+        "nutrition_patterns",
+        "hydration_electrolytes",
+        "training_movement",
+        "recovery_tissue"
+      ],
+      "include_modalities": true,
+      "include_supplements": "education_only",
+      "cta_strength": "strong"
+    }
+  },
+  "panel_module_map": {
+    "APX": {
+      "panel_label": "Athletic Performance & Recovery",
+      "modules": [
+        {
+          "module_id": "apx_inflammatory_control",
+          "label": "Inflammatory Control (Education-Only)",
+          "range_type": "fold_change",
+          "marker_ids": [
+            "IL6",
+            "TNFA",
+            "IL1B",
+            "IL10",
+            "IL18",
+            "CRP",
+            "IL8",
+            "CD163",
+            "TLR4"
+          ],
+          "primary_domains": [
+            "sleep_circadian",
+            "nutrition_patterns",
+            "hydration_electrolytes",
+            "training_movement",
+            "stress_regulation"
+          ],
+          "notes_md": "Groups common inflammatory signaling markers shown in APX report tables."
+        },
+        {
+          "module_id": "apx_mitochondrial_efficiency",
+          "label": "Mitochondrial Efficiency (Education-Only)",
+          "range_type": "fold_change",
+          "marker_ids": [
+            "LDHA",
+            "LDHB",
+            "HMOX1"
+          ],
+          "primary_domains": [
+            "training_movement",
+            "recovery_tissue",
+            "sleep_circadian",
+            "nutrition_patterns"
+          ],
+          "notes_md": "Mitochondrial/energy metabolism indicators shown in APX report tables."
+        },
+        {
+          "module_id": "apx_tissue_remodeling",
+          "label": "Tissue Remodeling & Structural Integrity (Education-Only)",
+          "range_type": "fold_change",
+          "marker_ids": [
+            "TGFB1",
+            "COL1A1",
+            "MMP9",
+            "TIMP1"
+          ],
+          "primary_domains": [
+            "recovery_tissue",
+            "training_movement",
+            "sleep_circadian",
+            "nutrition_patterns"
+          ],
+          "notes_md": "Connective tissue/repair markers listed in APX report."
+        },
+        {
+          "module_id": "apx_oxidative_immune_resilience",
+          "label": "Oxidative Stress & Immune Resilience (Education-Only)",
+          "range_type": "fold_change",
+          "marker_ids": [
+            "NLRP3",
+            "COX2",
+            "NOS2"
+          ],
+          "primary_domains": [
+            "sleep_circadian",
+            "stress_regulation",
+            "nutrition_patterns",
+            "oxidative_balance",
+            "recovery_tissue"
+          ],
+          "notes_md": "Markers referenced as oxidative/immune stress indicators in APX report."
+        }
+      ]
+    },
+    "TAI": {
+      "panel_label": "Trauma & Inflammation",
+      "modules": [
+        {
+          "module_id": "tai_immune_activation",
+          "label": "Immune System Activation (Education-Only)",
+          "range_type": "fold_change",
+          "marker_ids": [
+            "MCP1",
+            "CD163",
+            "IL8",
+            "IL17",
+            "IFNG",
+            "NLRP3",
+            "CASP1"
+          ],
+          "primary_domains": [
+            "sleep_circadian",
+            "stress_regulation",
+            "nutrition_patterns",
+            "immune_balance",
+            "recovery_tissue"
+          ],
+          "notes_md": "Immune activation markers shown in TAI report tables."
+        },
+        {
+          "module_id": "tai_inflammation",
+          "label": "Inflammation (Education-Only)",
+          "range_type": "fold_change",
+          "marker_ids": [
+            "IL1B",
+            "IL6",
+            "IL10",
+            "TNFA",
+            "TGFB1",
+            "CRP"
+          ],
+          "primary_domains": [
+            "sleep_circadian",
+            "stress_regulation",
+            "nutrition_patterns",
+            "hydration_electrolytes"
+          ],
+          "notes_md": "Inflammation markers shown in TAI report tables."
+        },
+        {
+          "module_id": "tai_oxidative_metabolic_stress",
+          "label": "Oxidative & Metabolic Stress (Education-Only)",
+          "range_type": "fold_change",
+          "marker_ids": [
+            "HMOX1",
+            "COX2",
+            "NOS2",
+            "LDHA",
+            "LDHB",
+            "CYCS"
+          ],
+          "primary_domains": [
+            "sleep_circadian",
+            "stress_regulation",
+            "oxidative_balance",
+            "nutrition_patterns",
+            "recovery_tissue"
+          ],
+          "notes_md": "Oxidative + metabolic stress markers shown in TAI report tables."
+        }
+      ]
+    },
+    "WLR": {
+      "panel_label": "Weight Loss & Resilience",
+      "modules": [
+        {
+          "module_id": "wlr_metabolic_flexibility",
+          "label": "Metabolic Flexibility (Education-Only)",
+          "range_type": "ratio_ldha_ldhb",
+          "marker_ids": [
+            "LDHA_LDHB_RATIO"
+          ],
+          "primary_domains": [
+            "training_movement",
+            "nutrition_patterns",
+            "sleep_circadian",
+            "recovery_tissue"
+          ],
+          "notes_md": "WLR report includes LDHA:LDHB ratio with reference 0.1–1.2."
+        },
+        {
+          "module_id": "wlr_systemic_inflammation",
+          "label": "Systemic Inflammation (Education-Only)",
+          "range_type": "fold_change",
+          "marker_ids": [
+            "CRP",
+            "IL1RA"
+          ],
+          "primary_domains": [
+            "sleep_circadian",
+            "nutrition_patterns",
+            "stress_regulation",
+            "hydration_electrolytes"
+          ],
+          "notes_md": "WLR report tables include CRP and IL-1Ra."
+        },
+        {
+          "module_id": "wlr_adipose_inflammation",
+          "label": "Adipose-Associated Inflammation (Education-Only)",
+          "range_type": "fold_change",
+          "marker_ids": [
+            "IL6",
+            "TNFA",
+            "NLRP3"
+          ],
+          "primary_domains": [
+            "nutrition_patterns",
+            "training_movement",
+            "sleep_circadian",
+            "stress_regulation"
+          ],
+          "notes_md": "WLR report includes IL-6, TNF-α, NLRP3."
+        },
+        {
+          "module_id": "wlr_oxidative_metabolic_stress",
+          "label": "Oxidative / Metabolic Stress (Education-Only)",
+          "range_type": "fold_change",
+          "marker_ids": [
+            "HMOX1"
+          ],
+          "primary_domains": [
+            "sleep_circadian",
+            "recovery_tissue",
+            "oxidative_balance",
+            "nutrition_patterns"
+          ],
+          "notes_md": "WLR report includes HMOX1."
+        }
+      ]
+    }
+  },
+  "content_templates": {
+    "module_observed_pattern_md": "This module summarizes molecular measurements from your iXG panel and compares them to a reference range used in the report. It is not a diagnosis.",
+    "module_education_prompt_md": "Research commonly studies these pathways in relation to recovery, training load, sleep, nutrition patterns, hydration, and stress regulation. Some individuals explore foundational lifestyle strategies and track trends over time.",
+    "trend_note_md": "Single results can vary. Repeat testing can help distinguish short-term shifts from sustained patterns.",
+    "supplement_note_md": "Supplement categories are provided for education only. Do not start or change supplements based on this app alone; consider discussing with a licensed professional.",
+    "modalities_note_md": "Wellness modalities are provided for education only. Appropriateness varies by individual health status and conditions; consider discussing with a licensed professional."
+  },
+  "cta_defaults": {
+    "cta_strength_to_display": {
+      "light": [
+        "partner_services.results_review"
+      ],
+      "medium": [
+        "partner_services.results_review",
+        "partner_services.coaching_session",
+        "partner_services.retest_planning"
+      ],
+      "strong": [
+        "partner_services.results_review",
+        "partner_services.retest_planning"
+      ]
+    }
+  },
+  "ui_rules": {
+    "max_domains_per_module": 3,
+    "max_interventions_per_domain": {
+      "s_in_range": 3,
+      "s_mild": 4,
+      "s_elevated": 6,
+      "s_high": 8
+    },
+    "show_modalities_only_when": [
+      "s_elevated",
+      "s_high"
+    ],
+    "show_supplements_only_when": [
+      "s_mild",
+      "s_elevated",
+      "s_high"
+    ],
+    "always_show": [
+      "global_disclaimer_md",
+      "trend_note_md"
+    ]
+  },
+  "signal_pattern_library": {
+    "library_version": "1.0.0",
+    "description": "Rule-based signal pattern interpretation layer aligned to the existing scoring rubric and intervention taxonomy. Uses module score bands, marker severity bands, and cross-panel combinations to generate app-friendly patterns.",
+    "schema": {
+      "pattern_id": "string",
+      "pattern_name": "string",
+      "panel_scope": [
+        "APX",
+        "TAI",
+        "WLR",
+        "cross_panel"
+      ],
+      "priority_tier": "foundational | important | advanced",
+      "trigger_logic": {
+        "module_score_rules": [],
+        "marker_rules": [],
+        "cross_module_rules": []
+      },
+      "summary_plain": "string",
+      "what_it_may_reflect": [
+        "string"
+      ],
+      "common_contexts": [
+        "string"
+      ],
+      "primary_domains": [
+        "category_id"
+      ],
+      "secondary_domains": [
+        "category_id"
+      ],
+      "education_only_categories": [
+        "category_id"
+      ],
+      "cta_strength": "light | medium | strong",
+      "retest_window": "8-12_weeks | 6-8_weeks | discuss_provider",
+      "ui_priority": 1,
+      "suppression_rules": [
+        "pattern_id"
+      ],
+      "tags": [
+        "string"
+      ]
+    },
+    "global_trigger_conventions": {
+      "module_band_shorthand": {
+        "mild": "s_mild",
+        "elevated": "s_elevated",
+        "high": "s_high"
+      },
+      "marker_band_shorthand": {
+        "fold_change_mild": "fc_mild",
+        "fold_change_moderate": "fc_moderate",
+        "fold_change_high": "fc_high",
+        "ratio_mild": "ratio_mild",
+        "ratio_moderate": "ratio_moderate",
+        "ratio_high": "ratio_high"
+      },
+      "pattern_display_logic": {
+        "headline_patterns_max": 1,
+        "secondary_patterns_max": 2,
+        "supporting_patterns_max": 2,
+        "suppress_weaker_overlaps": true,
+        "fallback_pattern_if_none": "SP-001"
+      }
+    },
+    "pattern_priority_rules": {
+      "headline_priority_order": [
+        "SP-003",
+        "SP-205",
+        "SP-305",
+        "SP-402",
+        "SP-401",
+        "SP-101",
+        "SP-201",
+        "SP-202",
+        "SP-204",
+        "SP-303",
+        "SP-405"
+      ],
+      "suppression_examples": [
+        {
+          "when_pattern_id": "SP-305",
+          "suppress_headline_patterns": [
+            "SP-301",
+            "SP-303"
+          ],
+          "keep_as_supporting_patterns": true
+        },
+        {
+          "when_pattern_id": "SP-205",
+          "suppress_headline_patterns": [
+            "SP-201",
+            "SP-202"
+          ],
+          "keep_as_supporting_patterns": true
+        },
+        {
+          "when_pattern_id": "SP-401",
+          "suppress_headline_patterns": [
+            "SP-101",
+            "SP-104",
+            "SP-102",
+            "SP-103"
+          ],
+          "keep_as_supporting_patterns": true
+        }
+      ]
+    },
+    "pattern_to_intervention_routing": [
+      {
+        "pattern_family": "recovery_debt",
+        "primary_categories": [
+          "sleep_circadian",
+          "recovery_tissue",
+          "hydration_electrolytes",
+          "stress_regulation"
+        ],
+        "secondary_categories": [
+          "training_movement",
+          "nutrition_patterns"
+        ],
+        "education_only_optional": [
+          "modalities_services",
+          "supplement_education"
+        ]
+      },
+      {
+        "pattern_family": "metabolic_inflammation",
+        "primary_categories": [
+          "nutrition_patterns",
+          "training_movement",
+          "sleep_circadian",
+          "stress_regulation"
+        ],
+        "secondary_categories": [
+          "hydration_electrolytes",
+          "recovery_tissue"
+        ],
+        "education_only_optional": [
+          "supplement_education"
+        ]
+      },
+      {
+        "pattern_family": "oxidative_burden",
+        "primary_categories": [
+          "sleep_circadian",
+          "stress_regulation",
+          "oxidative_balance"
+        ],
+        "secondary_categories": [
+          "nutrition_patterns",
+          "recovery_tissue"
+        ],
+        "education_only_optional": [
+          "supplement_education",
+          "modalities_services"
+        ]
+      },
+      {
+        "pattern_family": "stress_reactivity",
+        "primary_categories": [
+          "stress_regulation",
+          "sleep_circadian"
+        ],
+        "secondary_categories": [
+          "nutrition_patterns",
+          "recovery_tissue"
+        ],
+        "education_only_optional": [
+          "modalities_services"
+        ]
+      },
+      {
+        "pattern_family": "plateau_risk",
+        "primary_categories": [
+          "nutrition_patterns",
+          "training_movement",
+          "sleep_circadian",
+          "recovery_tissue"
+        ],
+        "secondary_categories": [
+          "stress_regulation"
+        ],
+        "education_only_optional": [
+          "supplement_education"
+        ]
+      },
+      {
+        "pattern_family": "tissue_remodeling_pressure",
+        "primary_categories": [
+          "recovery_tissue",
+          "training_movement",
+          "sleep_circadian"
+        ],
+        "secondary_categories": [
+          "hydration_electrolytes",
+          "nutrition_patterns"
+        ],
+        "education_only_optional": [
+          "modalities_services"
+        ]
+      },
+      {
+        "pattern_family": "immune_activation",
+        "primary_categories": [
+          "sleep_circadian",
+          "stress_regulation",
+          "immune_balance"
+        ],
+        "secondary_categories": [
+          "nutrition_patterns",
+          "recovery_tissue"
+        ],
+        "education_only_optional": [
+          "supplement_education"
+        ]
+      }
+    ],
+    "patterns": [
+      {
+        "pattern_id": "SP-001",
+        "pattern_name": "Low Signal / Maintain Foundations",
+        "panel_scope": [
+          "cross_panel"
+        ],
+        "priority_tier": "foundational",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "all_modules_max_band": "s_in_range"
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your current signal pattern is largely within the reference framework used in this report format.",
+        "what_it_may_reflect": [
+          "no major above-reference clustering",
+          "generally stable biology relative to this report style",
+          "a maintenance opportunity rather than a correction phase"
+        ],
+        "common_contexts": [
+          "routine monitoring",
+          "post-improvement maintenance"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "training_movement"
+        ],
+        "secondary_domains": [
+          "nutrition_patterns"
+        ],
+        "education_only_categories": [],
+        "cta_strength": "light",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 100,
+        "suppression_rules": [],
+        "tags": [
+          "maintenance",
+          "baseline"
+        ]
+      },
+      {
+        "pattern_id": "SP-002",
+        "pattern_name": "Mild Multi-Domain Drift",
+        "panel_scope": [
+          "cross_panel"
+        ],
+        "priority_tier": "foundational",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "min_modules_at_or_above_band": {
+                "band_id": "s_mild",
+                "count": 2
+              }
+            },
+            {
+              "max_modules_at_or_above_band": {
+                "band_id": "s_high",
+                "count": 0
+              }
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your results show mild above-reference signals across more than one area, suggesting a broad but still relatively early pattern.",
+        "what_it_may_reflect": [
+          "accumulated lifestyle strain",
+          "inconsistent recovery habits",
+          "sleep, stress, and nutrition mismatch"
+        ],
+        "common_contexts": [
+          "busy periods",
+          "recent routine drift"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "stress_regulation",
+          "nutrition_patterns"
+        ],
+        "secondary_domains": [
+          "training_movement"
+        ],
+        "education_only_categories": [],
+        "cta_strength": "light",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 95,
+        "suppression_rules": [],
+        "tags": [
+          "multi-domain",
+          "early-shift"
+        ]
+      },
+      {
+        "pattern_id": "SP-003",
+        "pattern_name": "Elevated Multi-System Stress Pattern",
+        "panel_scope": [
+          "cross_panel"
+        ],
+        "priority_tier": "foundational",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "min_modules_at_or_above_band": {
+                "band_id": "s_elevated",
+                "count": 2
+              }
+            },
+            {
+              "or": [
+                {
+                  "min_modules_at_or_above_band": {
+                    "band_id": "s_high",
+                    "count": 1
+                  }
+                },
+                {
+                  "min_modules_at_or_above_band": {
+                    "band_id": "s_mild",
+                    "count": 3
+                  }
+                }
+              ]
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your biology shows a broader pattern of above-reference activity across multiple systems.",
+        "what_it_may_reflect": [
+          "stacked recovery debt",
+          "metabolic and inflammatory strain occurring together",
+          "a stronger need to prioritize fundamentals consistently"
+        ],
+        "common_contexts": [
+          "sustained strain",
+          "high-load periods"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "stress_regulation",
+          "nutrition_patterns",
+          "recovery_tissue"
+        ],
+        "secondary_domains": [
+          "hydration_electrolytes",
+          "training_movement"
+        ],
+        "education_only_categories": [
+          "modalities_services",
+          "supplement_education"
+        ],
+        "cta_strength": "strong",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 10,
+        "suppression_rules": [
+          "SP-002"
+        ],
+        "tags": [
+          "multi-system",
+          "broad-strain"
+        ]
+      },
+      {
+        "pattern_id": "SP-101",
+        "pattern_name": "Recovery Load Accumulation",
+        "panel_scope": [
+          "APX"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "apx_inflammatory_control",
+              "min_band": "s_elevated"
+            },
+            {
+              "module_id": "apx_oxidative_immune_resilience",
+              "min_band": "s_mild"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "IL6",
+                "TNFA",
+                "IL1B",
+                "CRP",
+                "TLR4",
+                "NLRP3",
+                "COX2",
+                "NOS2"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "This pattern suggests accumulated recovery load with inflammatory and oxidative signaling occurring together.",
+        "what_it_may_reflect": [
+          "insufficient recovery between demanding periods",
+          "under-recovered training or life stress",
+          "dehydration, poor sleep, or excess intensity"
+        ],
+        "common_contexts": [
+          "hard training blocks",
+          "travel",
+          "compressed schedules"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "hydration_electrolytes",
+          "training_movement",
+          "recovery_tissue"
+        ],
+        "secondary_domains": [
+          "stress_regulation",
+          "nutrition_patterns"
+        ],
+        "education_only_categories": [
+          "oxidative_balance",
+          "supplement_education",
+          "modalities_services"
+        ],
+        "cta_strength": "medium",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 20,
+        "suppression_rules": [
+          "SP-104"
+        ],
+        "tags": [
+          "apx",
+          "recovery",
+          "oxidative"
+        ]
+      },
+      {
+        "pattern_id": "SP-102",
+        "pattern_name": "Mitochondrial Efficiency Strain",
+        "panel_scope": [
+          "APX"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "apx_mitochondrial_efficiency",
+              "min_band": "s_elevated"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "LDHA",
+                "LDHB",
+                "HMOX1"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your energy-production-related markers suggest a pattern consistent with higher biological strain around recovery and metabolic demand.",
+        "what_it_may_reflect": [
+          "energy inefficiency under load",
+          "inadequate recovery relative to output",
+          "sleep/nutrition mismatch around activity"
+        ],
+        "common_contexts": [
+          "performance blocks",
+          "fatigue",
+          "plateaued adaptation"
+        ],
+        "primary_domains": [
+          "training_movement",
+          "recovery_tissue",
+          "sleep_circadian",
+          "nutrition_patterns"
+        ],
+        "secondary_domains": [
+          "hydration_electrolytes"
+        ],
+        "education_only_categories": [],
+        "cta_strength": "medium",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 50,
+        "suppression_rules": [],
+        "tags": [
+          "apx",
+          "mitochondrial",
+          "energy"
+        ]
+      },
+      {
+        "pattern_id": "SP-103",
+        "pattern_name": "Tissue Remodeling Pressure",
+        "panel_scope": [
+          "APX"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "apx_tissue_remodeling",
+              "min_band": "s_elevated"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "TGFB1",
+                "COL1A1",
+                "MMP9",
+                "TIMP1"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "This pattern suggests the body may be allocating greater signaling activity toward tissue remodeling and repair processes.",
+        "what_it_may_reflect": [
+          "higher physical loading",
+          "incomplete tissue recovery",
+          "structural adaptation stress"
+        ],
+        "common_contexts": [
+          "heavy loading",
+          "re-entry to training"
+        ],
+        "primary_domains": [
+          "recovery_tissue",
+          "training_movement",
+          "sleep_circadian"
+        ],
+        "secondary_domains": [
+          "nutrition_patterns",
+          "hydration_electrolytes"
+        ],
+        "education_only_categories": [
+          "modalities_services"
+        ],
+        "cta_strength": "medium",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 55,
+        "suppression_rules": [],
+        "tags": [
+          "apx",
+          "tissue",
+          "repair"
+        ]
+      },
+      {
+        "pattern_id": "SP-104",
+        "pattern_name": "Oxidative Recovery Burden",
+        "panel_scope": [
+          "APX"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "apx_oxidative_immune_resilience",
+              "min_band": "s_elevated"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "NLRP3",
+                "COX2",
+                "NOS2",
+                "HMOX1"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "This pattern highlights oxidative and recovery-related stress signals more than broad inflammatory clustering.",
+        "what_it_may_reflect": [
+          "training load mismatch",
+          "poor sleep consistency",
+          "environmental or behavioral stress load"
+        ],
+        "common_contexts": [
+          "recovery imbalance",
+          "high life stress"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "stress_regulation",
+          "oxidative_balance",
+          "recovery_tissue"
+        ],
+        "secondary_domains": [
+          "nutrition_patterns"
+        ],
+        "education_only_categories": [
+          "supplement_education"
+        ],
+        "cta_strength": "medium",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 60,
+        "suppression_rules": [],
+        "tags": [
+          "apx",
+          "oxidative",
+          "recovery"
+        ]
+      },
+      {
+        "pattern_id": "SP-105",
+        "pattern_name": "Athletic Stress with Preserved Inflammatory Control",
+        "panel_scope": [
+          "APX"
+        ],
+        "priority_tier": "advanced",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "any_of": [
+                {
+                  "module_id": "apx_mitochondrial_efficiency",
+                  "min_band": "s_mild"
+                },
+                {
+                  "module_id": "apx_tissue_remodeling",
+                  "min_band": "s_mild"
+                }
+              ]
+            },
+            {
+              "module_id": "apx_inflammatory_control",
+              "max_band": "s_mild"
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Some performance/recovery markers are above reference without a strong broader inflammatory pattern.",
+        "what_it_may_reflect": [
+          "normal adaptation pressure",
+          "performance block stress",
+          "manageable load if recovery is supported"
+        ],
+        "common_contexts": [
+          "structured training",
+          "athletic adaptation"
+        ],
+        "primary_domains": [
+          "recovery_tissue",
+          "training_movement",
+          "hydration_electrolytes"
+        ],
+        "secondary_domains": [
+          "sleep_circadian"
+        ],
+        "education_only_categories": [],
+        "cta_strength": "light",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 80,
+        "suppression_rules": [],
+        "tags": [
+          "apx",
+          "athletic",
+          "adaptation"
+        ]
+      },
+      {
+        "pattern_id": "SP-201",
+        "pattern_name": "Immune Activation Pattern",
+        "panel_scope": [
+          "TAI"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "tai_immune_activation",
+              "min_band": "s_elevated"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "MCP1",
+                "CD163",
+                "IL8",
+                "IL17",
+                "IFNG",
+                "NLRP3",
+                "CASP1"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your results suggest a more activated immune-signaling pattern relative to reference in this report format.",
+        "what_it_may_reflect": [
+          "persistent inflammatory triggers",
+          "recovery imbalance",
+          "ongoing physiological stress"
+        ],
+        "common_contexts": [
+          "stress accumulation",
+          "recovery disruption"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "stress_regulation",
+          "nutrition_patterns",
+          "immune_balance"
+        ],
+        "secondary_domains": [
+          "recovery_tissue"
+        ],
+        "education_only_categories": [
+          "supplement_education"
+        ],
+        "cta_strength": "medium",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 25,
+        "suppression_rules": [],
+        "tags": [
+          "tai",
+          "immune"
+        ]
+      },
+      {
+        "pattern_id": "SP-202",
+        "pattern_name": "Broad Inflammatory Activation",
+        "panel_scope": [
+          "TAI"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "tai_inflammation",
+              "min_band": "s_elevated"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "IL1B",
+                "IL6",
+                "IL10",
+                "TNFA",
+                "TGFB1",
+                "CRP"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "This pattern indicates broader above-reference inflammatory signaling.",
+        "what_it_may_reflect": [
+          "chronic lifestyle strain",
+          "sleep/stress burden",
+          "ongoing metabolic pressure"
+        ],
+        "common_contexts": [
+          "poor recovery",
+          "longer-running imbalance"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "stress_regulation",
+          "nutrition_patterns",
+          "hydration_electrolytes"
+        ],
+        "secondary_domains": [],
+        "education_only_categories": [
+          "modalities_services"
+        ],
+        "cta_strength": "medium",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 26,
+        "suppression_rules": [],
+        "tags": [
+          "tai",
+          "inflammation"
+        ]
+      },
+      {
+        "pattern_id": "SP-203",
+        "pattern_name": "Stress-Linked Neuroimmune Pattern",
+        "panel_scope": [
+          "TAI"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "tai_immune_activation",
+              "min_band": "s_elevated"
+            },
+            {
+              "module_id": "tai_inflammation",
+              "min_band": "s_mild"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "IL17",
+                "IFNG",
+                "NLRP3",
+                "CASP1"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your signal pattern suggests a stronger stress-linked immune and inflammatory cluster.",
+        "what_it_may_reflect": [
+          "autonomic strain",
+          "persistent stress load",
+          "reduced recovery capacity"
+        ],
+        "common_contexts": [
+          "burnout-like periods",
+          "stress reactivity"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "stress_regulation"
+        ],
+        "secondary_domains": [
+          "nutrition_patterns",
+          "recovery_tissue",
+          "immune_balance"
+        ],
+        "education_only_categories": [
+          "modalities_services"
+        ],
+        "cta_strength": "strong",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 30,
+        "suppression_rules": [],
+        "tags": [
+          "tai",
+          "stress",
+          "neuroimmune"
+        ]
+      },
+      {
+        "pattern_id": "SP-204",
+        "pattern_name": "Oxidative and Metabolic Stress Pattern",
+        "panel_scope": [
+          "TAI"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "tai_oxidative_metabolic_stress",
+              "min_band": "s_elevated"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "HMOX1",
+                "COX2",
+                "NOS2",
+                "LDHA",
+                "LDHB",
+                "CYCS"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your results point to a stronger oxidative and metabolic stress signal pattern.",
+        "what_it_may_reflect": [
+          "poor recovery quality",
+          "stress-linked metabolic inefficiency",
+          "mismatch between demand and restoration"
+        ],
+        "common_contexts": [
+          "high-strain periods",
+          "reduced resilience"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "stress_regulation",
+          "oxidative_balance",
+          "nutrition_patterns"
+        ],
+        "secondary_domains": [
+          "recovery_tissue"
+        ],
+        "education_only_categories": [
+          "supplement_education"
+        ],
+        "cta_strength": "medium",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 27,
+        "suppression_rules": [],
+        "tags": [
+          "tai",
+          "oxidative",
+          "metabolic"
+        ]
+      },
+      {
+        "pattern_id": "SP-205",
+        "pattern_name": "High-Strain Trauma/Inflammation Pattern",
+        "panel_scope": [
+          "TAI"
+        ],
+        "priority_tier": "foundational",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "min_modules_at_or_above_band": {
+                "panel_scope": "TAI",
+                "band_id": "s_elevated",
+                "count": 2
+              }
+            },
+            {
+              "min_modules_at_or_above_band": {
+                "panel_scope": "TAI",
+                "band_id": "s_high",
+                "count": 1
+              }
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "This is a stronger clustered TAI pattern showing multiple above-reference pathways at once.",
+        "what_it_may_reflect": [
+          "sustained physiological stress",
+          "stacked inflammation and immune activation",
+          "stronger need for provider-supported review"
+        ],
+        "common_contexts": [
+          "high strain",
+          "multiple triggers"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "stress_regulation",
+          "nutrition_patterns",
+          "recovery_tissue"
+        ],
+        "secondary_domains": [
+          "hydration_electrolytes",
+          "immune_balance"
+        ],
+        "education_only_categories": [
+          "modalities_services",
+          "supplement_education"
+        ],
+        "cta_strength": "strong",
+        "retest_window": "discuss_provider",
+        "ui_priority": 11,
+        "suppression_rules": [
+          "SP-201",
+          "SP-202",
+          "SP-204"
+        ],
+        "tags": [
+          "tai",
+          "high-strain",
+          "clustered"
+        ]
+      },
+      {
+        "pattern_id": "SP-301",
+        "pattern_name": "Metabolic Flexibility Drift",
+        "panel_scope": [
+          "WLR"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "wlr_metabolic_flexibility",
+              "min_band": "s_mild"
+            }
+          ],
+          "marker_rules": [
+            {
+              "marker_id": "LDHA_LDHB_RATIO",
+              "min_band": "ratio_mild"
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your metabolic flexibility indicator is shifted relative to reference, suggesting the body may be under greater metabolic stress.",
+        "what_it_may_reflect": [
+          "inconsistent fueling patterns",
+          "low movement consistency",
+          "poor recovery or sleep disruption"
+        ],
+        "common_contexts": [
+          "early metabolic drift",
+          "weight-management context"
+        ],
+        "primary_domains": [
+          "nutrition_patterns",
+          "training_movement",
+          "sleep_circadian"
+        ],
+        "secondary_domains": [
+          "recovery_tissue",
+          "stress_regulation"
+        ],
+        "education_only_categories": [],
+        "cta_strength": "medium",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 40,
+        "suppression_rules": [],
+        "tags": [
+          "wlr",
+          "metabolic-flexibility"
+        ]
+      },
+      {
+        "pattern_id": "SP-302",
+        "pattern_name": "Systemic Inflammation in Weight-Loss Context",
+        "panel_scope": [
+          "WLR"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "wlr_systemic_inflammation",
+              "min_band": "s_elevated"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "CRP",
+                "IL1RA"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your results suggest a stronger whole-body inflammatory signal pattern within the WLR framework.",
+        "what_it_may_reflect": [
+          "lifestyle strain",
+          "excess recovery burden",
+          "adiposity-linked inflammation or metabolic pressure"
+        ],
+        "common_contexts": [
+          "weight-loss support",
+          "metabolic resilience work"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "nutrition_patterns",
+          "stress_regulation",
+          "hydration_electrolytes"
+        ],
+        "secondary_domains": [],
+        "education_only_categories": [
+          "supplement_education"
+        ],
+        "cta_strength": "medium",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 41,
+        "suppression_rules": [],
+        "tags": [
+          "wlr",
+          "systemic-inflammation"
+        ]
+      },
+      {
+        "pattern_id": "SP-303",
+        "pattern_name": "Adipose-Associated Inflammation Pattern",
+        "panel_scope": [
+          "WLR"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "wlr_adipose_inflammation",
+              "min_band": "s_elevated"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "IL6",
+                "TNFA",
+                "NLRP3"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "This pattern suggests above-reference inflammatory signaling often associated with metabolic and adipose-related stress.",
+        "what_it_may_reflect": [
+          "weight-loss resistance context",
+          "low metabolic resilience",
+          "systemic stress linked to body composition pressures"
+        ],
+        "common_contexts": [
+          "plateau risk",
+          "weight-loss programs"
+        ],
+        "primary_domains": [
+          "nutrition_patterns",
+          "training_movement",
+          "sleep_circadian",
+          "stress_regulation"
+        ],
+        "secondary_domains": [],
+        "education_only_categories": [
+          "supplement_education"
+        ],
+        "cta_strength": "medium",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 28,
+        "suppression_rules": [],
+        "tags": [
+          "wlr",
+          "adipose",
+          "inflammation"
+        ]
+      },
+      {
+        "pattern_id": "SP-304",
+        "pattern_name": "Oxidative Weight-Loss Resistance Pattern",
+        "panel_scope": [
+          "WLR"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "wlr_oxidative_metabolic_stress",
+              "min_band": "s_elevated"
+            },
+            {
+              "module_id": "wlr_metabolic_flexibility",
+              "min_band": "s_mild"
+            }
+          ],
+          "marker_rules": [
+            {
+              "any_marker_ids": [
+                "HMOX1",
+                "LDHA_LDHB_RATIO"
+              ],
+              "min_band_any": "fc_moderate",
+              "min_count": 1
+            }
+          ],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your results suggest that oxidative and metabolic stress may be contributing to difficulty improving metabolic resilience.",
+        "what_it_may_reflect": [
+          "plateau risk",
+          "inconsistent recovery",
+          "accumulated strain interfering with progress"
+        ],
+        "common_contexts": [
+          "plateau",
+          "weight-loss resistance"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "nutrition_patterns",
+          "recovery_tissue",
+          "oxidative_balance"
+        ],
+        "secondary_domains": [
+          "training_movement"
+        ],
+        "education_only_categories": [
+          "supplement_education"
+        ],
+        "cta_strength": "medium",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 42,
+        "suppression_rules": [],
+        "tags": [
+          "wlr",
+          "oxidative",
+          "plateau"
+        ]
+      },
+      {
+        "pattern_id": "SP-305",
+        "pattern_name": "Weight-Loss Resistance Composite",
+        "panel_scope": [
+          "WLR",
+          "cross_panel"
+        ],
+        "priority_tier": "foundational",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "wlr_metabolic_flexibility",
+              "min_band": "s_elevated"
+            },
+            {
+              "any_of": [
+                {
+                  "module_id": "wlr_adipose_inflammation",
+                  "min_band": "s_elevated"
+                },
+                {
+                  "module_id": "wlr_systemic_inflammation",
+                  "min_band": "s_elevated"
+                }
+              ]
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "This is the core WLR resistance pattern: metabolic flexibility is impaired while inflammatory signals remain elevated.",
+        "what_it_may_reflect": [
+          "fat-loss resistance context",
+          "metabolic inefficiency under stress",
+          "need for foundational consistency before more intensity"
+        ],
+        "common_contexts": [
+          "stalled progress",
+          "metabolic health coaching"
+        ],
+        "primary_domains": [
+          "nutrition_patterns",
+          "training_movement",
+          "sleep_circadian",
+          "stress_regulation"
+        ],
+        "secondary_domains": [
+          "hydration_electrolytes",
+          "recovery_tissue"
+        ],
+        "education_only_categories": [
+          "supplement_education"
+        ],
+        "cta_strength": "strong",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 12,
+        "suppression_rules": [
+          "SP-301",
+          "SP-302",
+          "SP-303",
+          "SP-304"
+        ],
+        "tags": [
+          "wlr",
+          "weight-loss",
+          "metabolic-inflammation"
+        ]
+      },
+      {
+        "pattern_id": "SP-401",
+        "pattern_name": "Recovery Debt Pattern",
+        "panel_scope": [
+          "cross_panel"
+        ],
+        "priority_tier": "foundational",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "any_of": [
+                {
+                  "module_id": "apx_inflammatory_control",
+                  "min_band": "s_elevated"
+                },
+                {
+                  "module_id": "apx_oxidative_immune_resilience",
+                  "min_band": "s_elevated"
+                },
+                {
+                  "module_id": "apx_mitochondrial_efficiency",
+                  "min_band": "s_elevated"
+                }
+              ]
+            },
+            {
+              "or": [
+                {
+                  "module_id": "tai_inflammation",
+                  "min_band": "s_mild"
+                },
+                {
+                  "module_id": "tai_oxidative_metabolic_stress",
+                  "min_band": "s_mild"
+                },
+                {
+                  "module_id": "wlr_systemic_inflammation",
+                  "min_band": "s_mild"
+                },
+                {
+                  "module_id": "wlr_oxidative_metabolic_stress",
+                  "min_band": "s_mild"
+                }
+              ]
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your combined results suggest that cumulative recovery debt may be affecting multiple biological systems.",
+        "what_it_may_reflect": [
+          "chronic under-recovery",
+          "poor sleep consistency",
+          "excessive demand relative to restoration"
+        ],
+        "common_contexts": [
+          "chronic load",
+          "fatigue",
+          "high-output schedules"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "recovery_tissue",
+          "stress_regulation",
+          "hydration_electrolytes"
+        ],
+        "secondary_domains": [
+          "training_movement",
+          "nutrition_patterns"
+        ],
+        "education_only_categories": [
+          "modalities_services",
+          "supplement_education"
+        ],
+        "cta_strength": "strong",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 13,
+        "suppression_rules": [
+          "SP-101",
+          "SP-102",
+          "SP-103",
+          "SP-104"
+        ],
+        "tags": [
+          "cross-panel",
+          "recovery-debt"
+        ]
+      },
+      {
+        "pattern_id": "SP-402",
+        "pattern_name": "Metabolic Inflammation Pattern",
+        "panel_scope": [
+          "cross_panel"
+        ],
+        "priority_tier": "foundational",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "any_of": [
+                {
+                  "module_id": "wlr_adipose_inflammation",
+                  "min_band": "s_elevated"
+                },
+                {
+                  "module_id": "wlr_systemic_inflammation",
+                  "min_band": "s_elevated"
+                }
+              ]
+            },
+            {
+              "any_of": [
+                {
+                  "module_id": "tai_inflammation",
+                  "min_band": "s_elevated"
+                },
+                {
+                  "module_id": "tai_oxidative_metabolic_stress",
+                  "min_band": "s_elevated"
+                }
+              ]
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your combined results suggest a stronger metabolic-inflammation pattern rather than an isolated signal.",
+        "what_it_may_reflect": [
+          "chronic metabolic strain",
+          "inflammatory interference with fat loss and energy regulation",
+          "need for broad lifestyle consistency"
+        ],
+        "common_contexts": [
+          "metabolic health",
+          "weight-loss resistance",
+          "reduced resilience"
+        ],
+        "primary_domains": [
+          "nutrition_patterns",
+          "sleep_circadian",
+          "stress_regulation",
+          "training_movement"
+        ],
+        "secondary_domains": [
+          "hydration_electrolytes",
+          "recovery_tissue"
+        ],
+        "education_only_categories": [
+          "supplement_education"
+        ],
+        "cta_strength": "strong",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 14,
+        "suppression_rules": [
+          "SP-302",
+          "SP-303",
+          "SP-304"
+        ],
+        "tags": [
+          "cross-panel",
+          "metabolic-inflammation"
+        ]
+      },
+      {
+        "pattern_id": "SP-403",
+        "pattern_name": "Oxidative Burden Pattern",
+        "panel_scope": [
+          "cross_panel"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "min_modules_at_or_above_band": {
+                "module_ids": [
+                  "apx_oxidative_immune_resilience",
+                  "tai_oxidative_metabolic_stress",
+                  "wlr_oxidative_metabolic_stress"
+                ],
+                "band_id": "s_elevated",
+                "count": 1
+              }
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Oxidative stress-related pathways appear to be a meaningful contributor across your results.",
+        "what_it_may_reflect": [
+          "high cumulative strain",
+          "poor recovery quality",
+          "environmental and behavioral stressors"
+        ],
+        "common_contexts": [
+          "recovery mismatch",
+          "high demand"
+        ],
+        "primary_domains": [
+          "sleep_circadian",
+          "stress_regulation",
+          "oxidative_balance",
+          "recovery_tissue"
+        ],
+        "secondary_domains": [
+          "nutrition_patterns"
+        ],
+        "education_only_categories": [
+          "supplement_education",
+          "modalities_services"
+        ],
+        "cta_strength": "medium",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 32,
+        "suppression_rules": [],
+        "tags": [
+          "cross-panel",
+          "oxidative"
+        ]
+      },
+      {
+        "pattern_id": "SP-404",
+        "pattern_name": "Stress-Reactivity Pattern",
+        "panel_scope": [
+          "cross_panel"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "any_of": [
+                {
+                  "module_id": "tai_immune_activation",
+                  "min_band": "s_elevated"
+                },
+                {
+                  "module_id": "tai_inflammation",
+                  "min_band": "s_elevated"
+                }
+              ]
+            },
+            {
+              "or": [
+                {
+                  "module_id": "apx_inflammatory_control",
+                  "min_band": "s_mild"
+                },
+                {
+                  "module_id": "wlr_systemic_inflammation",
+                  "min_band": "s_mild"
+                }
+              ]
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": [
+            {
+              "min_stress_regulation_weighted_modules": 2
+            }
+          ]
+        },
+        "summary_plain": "Your results suggest that stress-regulation and autonomic balance may be a major leverage point.",
+        "what_it_may_reflect": [
+          "persistent physiological stress signaling",
+          "reduced resilience capacity",
+          "disrupted recovery cycles"
+        ],
+        "common_contexts": [
+          "stress-reactive patterns",
+          "high autonomic load"
+        ],
+        "primary_domains": [
+          "stress_regulation",
+          "sleep_circadian"
+        ],
+        "secondary_domains": [
+          "nutrition_patterns",
+          "recovery_tissue"
+        ],
+        "education_only_categories": [
+          "modalities_services"
+        ],
+        "cta_strength": "strong",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 33,
+        "suppression_rules": [],
+        "tags": [
+          "cross-panel",
+          "stress-reactivity"
+        ]
+      },
+      {
+        "pattern_id": "SP-405",
+        "pattern_name": "Plateau Risk Pattern",
+        "panel_scope": [
+          "cross_panel"
+        ],
+        "priority_tier": "important",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "module_id": "wlr_metabolic_flexibility",
+              "min_band": "s_mild"
+            },
+            {
+              "or": [
+                {
+                  "module_id": "apx_mitochondrial_efficiency",
+                  "min_band": "s_elevated"
+                },
+                {
+                  "module_id": "tai_oxidative_metabolic_stress",
+                  "min_band": "s_elevated"
+                }
+              ]
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "This combined pattern may reflect a biology state associated with plateaued progress despite effort.",
+        "what_it_may_reflect": [
+          "difficulty adapting to nutrition or exercise efforts",
+          "energy inefficiency under load",
+          "mismatch between output and restoration"
+        ],
+        "common_contexts": [
+          "fat-loss plateau",
+          "stalled adaptation"
+        ],
+        "primary_domains": [
+          "nutrition_patterns",
+          "training_movement",
+          "sleep_circadian",
+          "recovery_tissue"
+        ],
+        "secondary_domains": [
+          "stress_regulation"
+        ],
+        "education_only_categories": [
+          "supplement_education"
+        ],
+        "cta_strength": "strong",
+        "retest_window": "6-8_weeks",
+        "ui_priority": 29,
+        "suppression_rules": [],
+        "tags": [
+          "cross-panel",
+          "plateau",
+          "adaptation"
+        ]
+      },
+      {
+        "pattern_id": "SP-406",
+        "pattern_name": "High-Load / High-Demand Pattern",
+        "panel_scope": [
+          "cross_panel"
+        ],
+        "priority_tier": "advanced",
+        "trigger_logic": {
+          "module_score_rules": [
+            {
+              "any_of": [
+                {
+                  "module_id": "apx_tissue_remodeling",
+                  "min_band": "s_elevated"
+                },
+                {
+                  "module_id": "apx_mitochondrial_efficiency",
+                  "min_band": "s_elevated"
+                }
+              ]
+            },
+            {
+              "max_modules_at_or_above_band": {
+                "module_ids": [
+                  "tai_inflammation",
+                  "tai_immune_activation",
+                  "wlr_systemic_inflammation",
+                  "wlr_adipose_inflammation"
+                ],
+                "band_id": "s_elevated",
+                "count": 0
+              }
+            }
+          ],
+          "marker_rules": [],
+          "cross_module_rules": []
+        },
+        "summary_plain": "Your biology may be under higher physical or performance demand without yet showing equally broad inflammatory spillover.",
+        "what_it_may_reflect": [
+          "high training demand",
+          "adaptation pressure",
+          "opportunity to recover proactively before load accumulates"
+        ],
+        "common_contexts": [
+          "athletic blocks",
+          "high-output periods"
+        ],
+        "primary_domains": [
+          "recovery_tissue",
+          "training_movement",
+          "hydration_electrolytes",
+          "sleep_circadian"
+        ],
+        "secondary_domains": [],
+        "education_only_categories": [],
+        "cta_strength": "light",
+        "retest_window": "8-12_weeks",
+        "ui_priority": 70,
+        "suppression_rules": [],
+        "tags": [
+          "cross-panel",
+          "high-demand",
+          "athletic"
+        ]
+      }
+    ],
+    "app_output_template": {
+      "title": "Signal Pattern",
+      "sections": [
+        {
+          "id": "pattern_name",
+          "label": "Pattern Name"
+        },
+        {
+          "id": "what_this_pattern_suggests",
+          "label": "What this pattern suggests"
+        },
+        {
+          "id": "what_may_be_contributing",
+          "label": "What may be contributing"
+        },
+        {
+          "id": "best_focus_areas_now",
+          "label": "Best focus areas now"
+        },
+        {
+          "id": "why_these_focus_areas",
+          "label": "Why these focus areas were prioritized"
+        },
+        {
+          "id": "recommended_next_step",
+          "label": "Recommended next step"
+        },
+        {
+          "id": "trend_note",
+          "label": "Trend note"
+        }
+      ]
+    },
+    "storage_objects": [
+      "signal_patterns",
+      "signal_pattern_triggers",
+      "signal_pattern_intervention_map",
+      "signal_pattern_ui_rules",
+      "signal_pattern_copy"
+    ]
+  }
+}

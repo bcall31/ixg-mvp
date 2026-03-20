@@ -1,0 +1,1227 @@
+﻿Here is a complete v1 Signal Pattern Library designed to sit on top of the uploaded scoring rubric and intervention taxonomy. I built it to stay aligned with the existing framework’s marker ranges, 0–100 normalized score bands, APX/TAI/WLR module structure, progressive disclosure logic, and education-only compliance posture.
+What this library does
+It adds a layer the current rubric does not fully define yet:
+* converts marker and module combinations into named, app-friendly signal patterns
+
+* maps each pattern to:
+
+   * plain-language interpretation
+
+   * likely contributing domains
+
+   * primary intervention categories
+
+   * CTA intensity
+
+   * retest emphasis
+
+      * keeps everything non-diagnostic, educational, and compatible with the PWA’s current scoring logic and intervention library.
+
+Design principles used
+This Signal Pattern Library is built around the structure already in the PDF:
+         * marker severity is based on the fold-change and ratio banding already defined
+
+         * module scores remain derived from the severity-point scaling model
+
+         * the app still uses the existing score bands:
+
+            * In Range / Low Signal
+
+            * Mild Elevation
+
+            * Elevated Pattern
+
+            * Highly Elevated Pattern
+
+               * interventions are routed through the existing top-level taxonomy:
+sleep, stress regulation, nutrition, hydration, training, recovery, oxidative balance, immune balance, supplements education, modalities education, and partner services.
+
+________________
+
+
+Complete Signal Pattern Library
+1) Core schema for every pattern
+Use this structure for storage:
+{
+ "pattern_id": "string",
+ "pattern_name": "string",
+ "panel_scope": ["APX", "TAI", "WLR", "cross_panel"],
+ "priority_tier": "foundational | important | advanced",
+ "trigger_logic": {
+   "module_score_rules": [],
+   "marker_rules": [],
+   "cross_module_rules": []
+ },
+ "summary_plain": "string",
+ "what_it_may_reflect": ["string"],
+ "common_contexts": ["string"],
+ "primary_domains": ["category_id"],
+ "secondary_domains": ["category_id"],
+ "education_only_categories": ["category_id"],
+ "cta_strength": "light | medium | strong",
+ "retest_window": "8-12_weeks | 6-8_weeks | discuss_provider",
+ "ui_priority": 1,
+ "suppression_rules": [],
+ "tags": ["metabolic", "recovery", "inflammation"]
+}
+________________
+
+
+2) Global trigger conventions
+Use these rule conventions consistently:
+Module score shorthand
+                  * mild = 25–49
+
+                  * elevated = 50–74
+
+                  * high = 75–100
+
+Marker shorthand
+                     * mild marker = 1.41–2.0 fold change
+
+                     * moderate marker = 2.01–4.0
+
+                     * high marker = >4.0
+
+                     * ratio mild = 1.21–1.40
+
+                     * ratio moderate = 1.41–1.70
+
+                     * ratio high = >1.70
+
+Pattern display logic
+                        * show max 1 primary pattern, 2 secondary patterns, 2 supporting subpatterns
+
+                        * suppress weaker overlapping patterns when a stronger parent pattern is triggered
+
+                        * if no meaningful pattern is triggered, display a maintenance pattern only
+
+________________
+
+
+3) Pattern families
+A. Foundational global patterns
+These are cross-panel UX patterns that should exist no matter which panel is present.
+SP-001 Low Signal / Maintain Foundations
+Trigger
+                           * all module scores < 25
+
+Plain-language summary
+                              * Your current signal pattern is largely within the reference framework used in this report format.
+
+May reflect
+                                 * no major above-reference clustering
+
+                                 * generally stable biology relative to this report style
+
+                                 * a maintenance opportunity rather than a correction phase
+
+Primary domains
+                                    * sleep_circadian
+
+                                    * training_movement
+
+Secondary domains
+                                       * nutrition_patterns
+
+CTA
+                                          * light
+
+Retest
+                                             * 8–12 weeks if monitoring progress
+
+________________
+
+
+SP-002 Mild Multi-Domain Drift
+Trigger
+                                                * at least 2 modules in mild range
+
+                                                * no module in high range
+
+Summary
+                                                   * Your results show mild above-reference signals across more than one area, suggesting a broad but still relatively early pattern.
+
+May reflect
+                                                      * accumulated lifestyle strain
+
+                                                      * inconsistent recovery habits
+
+                                                      * sleep, stress, and nutrition mismatch
+
+Primary domains
+                                                         * sleep_circadian
+
+                                                         * stress_regulation
+
+                                                         * nutrition_patterns
+
+CTA
+                                                            * light
+
+Retest
+                                                               * 8–12 weeks
+
+________________
+
+
+SP-003 Elevated Multi-System Stress Pattern
+Trigger
+                                                                  * at least 2 modules elevated or high across any panel
+
+                                                                  * or 1 high module plus at least 2 mild/elevated supporting modules
+
+Summary
+                                                                     * Your biology shows a broader pattern of above-reference activity across multiple systems.
+
+May reflect
+                                                                        * stacked recovery debt
+
+                                                                        * metabolic and inflammatory strain occurring together
+
+                                                                        * a stronger need to prioritize fundamentals consistently
+
+Primary domains
+                                                                           * sleep_circadian
+
+                                                                           * stress_regulation
+
+                                                                           * nutrition_patterns
+
+                                                                           * recovery_tissue
+
+Secondary
+                                                                              * hydration_electrolytes
+
+                                                                              * training_movement
+
+CTA
+                                                                                 * medium or strong depending on severity
+
+Retest
+                                                                                    * 6–8 weeks or provider-guided
+
+________________
+
+
+B. APX signal patterns
+Based on APX modules already defined in the rubric:
+inflammatory control, mitochondrial efficiency, tissue remodeling, oxidative stress/immune resilience.
+SP-101 Recovery Load Accumulation
+Trigger
+                                                                                       * APX inflammatory control elevated/high
+
+                                                                                       * plus APX oxidative/immune resilience mild or higher
+
+Marker boosts
+                                                                                          * IL6, TNFA, IL1B, CRP, TLR4, NLRP3, COX2, NOS2 moderate/high
+
+Summary
+                                                                                             * This pattern suggests accumulated recovery load with inflammatory and oxidative signaling occurring together.
+
+May reflect
+                                                                                                * insufficient recovery between demanding periods
+
+                                                                                                * under-recovered training or life stress
+
+                                                                                                * dehydration, poor sleep, or excess intensity
+
+Primary domains
+                                                                                                   * sleep_circadian
+
+                                                                                                   * hydration_electrolytes
+
+                                                                                                   * training_movement
+
+                                                                                                   * recovery_tissue
+
+Secondary
+                                                                                                      * stress_regulation
+
+                                                                                                      * nutrition_patterns
+
+Education-only
+                                                                                                         * oxidative_balance
+
+                                                                                                         * supplement_education
+
+                                                                                                         * modalities_services
+
+CTA
+                                                                                                            * medium
+
+Retest
+                                                                                                               * 6–8 weeks
+
+Suppress
+                                                                                                                  * suppress SP-104 if this pattern is stronger and broader
+
+________________
+
+
+SP-102 Mitochondrial Efficiency Strain
+Trigger
+                                                                                                                     * APX mitochondrial efficiency elevated/high
+
+Marker boosts
+                                                                                                                        * LDHA, LDHB, HMOX1 moderate/high
+
+Summary
+                                                                                                                           * Your energy-production-related markers suggest a pattern consistent with higher biological strain around recovery and metabolic demand.
+
+May reflect
+                                                                                                                              * energy inefficiency under load
+
+                                                                                                                              * inadequate recovery relative to output
+
+                                                                                                                              * sleep/nutrition mismatch around activity
+
+Primary domains
+                                                                                                                                 * training_movement
+
+                                                                                                                                 * recovery_tissue
+
+                                                                                                                                 * sleep_circadian
+
+                                                                                                                                 * nutrition_patterns
+
+Secondary
+                                                                                                                                    * hydration_electrolytes
+
+CTA
+                                                                                                                                       * medium
+
+Retest
+                                                                                                                                          * 8–12 weeks
+
+________________
+
+
+SP-103 Tissue Remodeling Pressure
+Trigger
+                                                                                                                                             * APX tissue remodeling elevated/high
+
+Marker boosts
+                                                                                                                                                * TGFB1, COL1A1, MMP9, TIMP1 moderate/high
+
+Summary
+                                                                                                                                                   * This pattern suggests the body may be allocating greater signaling activity toward tissue remodeling and repair processes.
+
+May reflect
+                                                                                                                                                      * higher physical loading
+
+                                                                                                                                                      * incomplete tissue recovery
+
+                                                                                                                                                      * structural adaptation stress
+
+Primary domains
+                                                                                                                                                         * recovery_tissue
+
+                                                                                                                                                         * training_movement
+
+                                                                                                                                                         * sleep_circadian
+
+Secondary
+                                                                                                                                                            * nutrition_patterns
+
+                                                                                                                                                            * hydration_electrolytes
+
+CTA
+                                                                                                                                                               * medium
+
+Retest
+                                                                                                                                                                  * 6–8 weeks if training changes are made
+
+________________
+
+
+SP-104 Oxidative Recovery Burden
+Trigger
+                                                                                                                                                                     * APX oxidative/immune resilience elevated/high
+
+                                                                                                                                                                     * APX inflammatory control not necessarily elevated
+
+Marker boosts
+                                                                                                                                                                        * NLRP3, COX2, NOS2, HMOX1 moderate/high
+
+Summary
+                                                                                                                                                                           * This pattern highlights oxidative and recovery-related stress signals more than broad inflammatory clustering.
+
+May reflect
+                                                                                                                                                                              * training load mismatch
+
+                                                                                                                                                                              * poor sleep consistency
+
+                                                                                                                                                                              * environmental or behavioral stress load
+
+Primary domains
+                                                                                                                                                                                 * sleep_circadian
+
+                                                                                                                                                                                 * stress_regulation
+
+                                                                                                                                                                                 * oxidative_balance
+
+                                                                                                                                                                                 * recovery_tissue
+
+Secondary
+                                                                                                                                                                                    * nutrition_patterns
+
+CTA
+                                                                                                                                                                                       * medium
+
+Retest
+                                                                                                                                                                                          * 8–12 weeks
+
+________________
+
+
+SP-105 Athletic Stress with Preserved Inflammatory Control
+Trigger
+                                                                                                                                                                                             * APX mitochondrial efficiency or tissue remodeling mild/elevated
+
+                                                                                                                                                                                             * APX inflammatory control < 50
+
+Summary
+                                                                                                                                                                                                * Some performance/recovery markers are above reference without a strong broader inflammatory pattern.
+
+May reflect
+                                                                                                                                                                                                   * normal adaptation pressure
+
+                                                                                                                                                                                                   * performance block stress
+
+                                                                                                                                                                                                   * manageable load if recovery is supported
+
+Primary domains
+                                                                                                                                                                                                      * recovery_tissue
+
+                                                                                                                                                                                                      * training_movement
+
+                                                                                                                                                                                                      * hydration_electrolytes
+
+CTA
+                                                                                                                                                                                                         * light
+
+Retest
+                                                                                                                                                                                                            * 8–12 weeks
+
+________________
+
+
+C. TAI signal patterns
+Based on TAI modules:
+immune activation, inflammation, oxidative/metabolic stress.
+SP-201 Immune Activation Pattern
+Trigger
+                                                                                                                                                                                                               * TAI immune activation elevated/high
+
+Marker boosts
+                                                                                                                                                                                                                  * MCP1, CD163, IL8, IL17, IFNG, NLRP3, CASP1 moderate/high
+
+Summary
+                                                                                                                                                                                                                     * Your results suggest a more activated immune-signaling pattern relative to reference in this report format.
+
+May reflect
+                                                                                                                                                                                                                        * persistent inflammatory triggers
+
+                                                                                                                                                                                                                        * recovery imbalance
+
+                                                                                                                                                                                                                        * ongoing physiological stress
+
+Primary domains
+                                                                                                                                                                                                                           * sleep_circadian
+
+                                                                                                                                                                                                                           * stress_regulation
+
+                                                                                                                                                                                                                           * nutrition_patterns
+
+                                                                                                                                                                                                                           * immune_balance
+
+Secondary
+                                                                                                                                                                                                                              * recovery_tissue
+
+CTA
+                                                                                                                                                                                                                                 * medium
+
+Retest
+                                                                                                                                                                                                                                    * 6–8 weeks
+
+________________
+
+
+SP-202 Broad Inflammatory Activation
+Trigger
+                                                                                                                                                                                                                                       * TAI inflammation elevated/high
+
+Marker boosts
+                                                                                                                                                                                                                                          * IL1B, IL6, IL10, TNFA, TGFB1, CRP moderate/high
+
+Summary
+                                                                                                                                                                                                                                             * This pattern indicates broader above-reference inflammatory signaling.
+
+May reflect
+                                                                                                                                                                                                                                                * chronic lifestyle strain
+
+                                                                                                                                                                                                                                                * sleep/stress burden
+
+                                                                                                                                                                                                                                                * ongoing metabolic pressure
+
+Primary domains
+                                                                                                                                                                                                                                                   * sleep_circadian
+
+                                                                                                                                                                                                                                                   * stress_regulation
+
+                                                                                                                                                                                                                                                   * nutrition_patterns
+
+                                                                                                                                                                                                                                                   * hydration_electrolytes
+
+CTA
+                                                                                                                                                                                                                                                      * medium or strong
+
+Retest
+                                                                                                                                                                                                                                                         * 6–8 weeks
+
+________________
+
+
+SP-203 Stress-Linked Neuroimmune Pattern
+Trigger
+                                                                                                                                                                                                                                                            * TAI immune activation elevated/high
+
+                                                                                                                                                                                                                                                            * plus TAI inflammation mild or higher
+
+                                                                                                                                                                                                                                                            * with IL17 and IFNG and/or NLRP3/CASP1 contributing
+
+Summary
+                                                                                                                                                                                                                                                               * Your signal pattern suggests a stronger stress-linked immune and inflammatory cluster.
+
+May reflect
+                                                                                                                                                                                                                                                                  * autonomic strain
+
+                                                                                                                                                                                                                                                                  * persistent stress load
+
+                                                                                                                                                                                                                                                                  * reduced recovery capacity
+
+Primary domains
+                                                                                                                                                                                                                                                                     * sleep_circadian
+
+                                                                                                                                                                                                                                                                     * stress_regulation
+
+Secondary
+                                                                                                                                                                                                                                                                        * nutrition_patterns
+
+                                                                                                                                                                                                                                                                        * recovery_tissue
+
+                                                                                                                                                                                                                                                                        * immune_balance
+
+CTA
+                                                                                                                                                                                                                                                                           * strong
+
+Retest
+                                                                                                                                                                                                                                                                              * 6–8 weeks
+
+Notes
+                                                                                                                                                                                                                                                                                 * useful for prioritizing mind-body and recovery actions in the app, while keeping language non-clinical
+
+________________
+
+
+SP-204 Oxidative and Metabolic Stress Pattern
+Trigger
+                                                                                                                                                                                                                                                                                    * TAI oxidative/metabolic stress elevated/high
+
+Marker boosts
+                                                                                                                                                                                                                                                                                       * HMOX1, COX2, NOS2, LDHA, LDHB, CYCS moderate/high
+
+Summary
+                                                                                                                                                                                                                                                                                          * Your results point to a stronger oxidative and metabolic stress signal pattern.
+
+May reflect
+                                                                                                                                                                                                                                                                                             * poor recovery quality
+
+                                                                                                                                                                                                                                                                                             * stress-linked metabolic inefficiency
+
+                                                                                                                                                                                                                                                                                             * mismatch between demand and restoration
+
+Primary domains
+                                                                                                                                                                                                                                                                                                * sleep_circadian
+
+                                                                                                                                                                                                                                                                                                * stress_regulation
+
+                                                                                                                                                                                                                                                                                                * oxidative_balance
+
+                                                                                                                                                                                                                                                                                                * nutrition_patterns
+
+Secondary
+                                                                                                                                                                                                                                                                                                   * recovery_tissue
+
+CTA
+                                                                                                                                                                                                                                                                                                      * medium
+
+Retest
+                                                                                                                                                                                                                                                                                                         * 8–12 weeks
+
+________________
+
+
+SP-205 High-Strain Trauma/Inflammation Pattern
+Trigger
+                                                                                                                                                                                                                                                                                                            * at least 2 TAI modules elevated/high
+
+                                                                                                                                                                                                                                                                                                            * one of them high
+
+Summary
+                                                                                                                                                                                                                                                                                                               * This is a stronger clustered TAI pattern showing multiple above-reference pathways at once.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                  * sustained physiological stress
+
+                                                                                                                                                                                                                                                                                                                  * stacked inflammation and immune activation
+
+                                                                                                                                                                                                                                                                                                                  * stronger need for provider-supported review
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                     * sleep_circadian
+
+                                                                                                                                                                                                                                                                                                                     * stress_regulation
+
+                                                                                                                                                                                                                                                                                                                     * nutrition_patterns
+
+                                                                                                                                                                                                                                                                                                                     * recovery_tissue
+
+Secondary
+                                                                                                                                                                                                                                                                                                                        * hydration_electrolytes
+
+                                                                                                                                                                                                                                                                                                                        * immune_balance
+
+Education-only
+                                                                                                                                                                                                                                                                                                                           * modalities_services
+
+                                                                                                                                                                                                                                                                                                                           * supplement_education
+
+CTA
+                                                                                                                                                                                                                                                                                                                              * strong
+
+Retest
+                                                                                                                                                                                                                                                                                                                                 * discuss_provider
+
+________________
+
+
+D. WLR signal patterns
+Based on WLR modules:
+metabolic flexibility, systemic inflammation, adipose-associated inflammation, oxidative/metabolic stress.
+SP-301 Metabolic Flexibility Drift
+Trigger
+                                                                                                                                                                                                                                                                                                                                    * WLR metabolic flexibility mild/elevated/high
+
+Marker boosts
+                                                                                                                                                                                                                                                                                                                                       * LDHA:LDHB ratio mild/moderate/high
+
+Summary
+                                                                                                                                                                                                                                                                                                                                          * Your metabolic flexibility indicator is shifted relative to reference, suggesting the body may be under greater metabolic stress.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                             * inconsistent fueling patterns
+
+                                                                                                                                                                                                                                                                                                                                             * low movement consistency
+
+                                                                                                                                                                                                                                                                                                                                             * poor recovery or sleep disruption
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                * nutrition_patterns
+
+                                                                                                                                                                                                                                                                                                                                                * training_movement
+
+                                                                                                                                                                                                                                                                                                                                                * sleep_circadian
+
+Secondary
+                                                                                                                                                                                                                                                                                                                                                   * recovery_tissue
+
+                                                                                                                                                                                                                                                                                                                                                   * stress_regulation
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                      * medium
+
+Retest
+                                                                                                                                                                                                                                                                                                                                                         * 8–12 weeks
+
+________________
+
+
+SP-302 Systemic Inflammation in Weight-Loss Context
+Trigger
+                                                                                                                                                                                                                                                                                                                                                            * WLR systemic inflammation elevated/high
+
+Marker boosts
+                                                                                                                                                                                                                                                                                                                                                               * CRP, IL1RA moderate/high
+
+Summary
+                                                                                                                                                                                                                                                                                                                                                                  * Your results suggest a stronger whole-body inflammatory signal pattern within the WLR framework.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                                                     * lifestyle strain
+
+                                                                                                                                                                                                                                                                                                                                                                     * excess recovery burden
+
+                                                                                                                                                                                                                                                                                                                                                                     * adiposity-linked inflammation or metabolic pressure
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                                        * sleep_circadian
+
+                                                                                                                                                                                                                                                                                                                                                                        * nutrition_patterns
+
+                                                                                                                                                                                                                                                                                                                                                                        * stress_regulation
+
+                                                                                                                                                                                                                                                                                                                                                                        * hydration_electrolytes
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                                           * medium
+
+Retest
+                                                                                                                                                                                                                                                                                                                                                                              * 6–8 weeks
+
+________________
+
+
+SP-303 Adipose-Associated Inflammation Pattern
+Trigger
+                                                                                                                                                                                                                                                                                                                                                                                 * WLR adipose inflammation elevated/high
+
+Marker boosts
+                                                                                                                                                                                                                                                                                                                                                                                    * IL6, TNFA, NLRP3 moderate/high
+
+Summary
+                                                                                                                                                                                                                                                                                                                                                                                       * This pattern suggests above-reference inflammatory signaling often associated with metabolic and adipose-related stress.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                                                                          * weight-loss resistance context
+
+                                                                                                                                                                                                                                                                                                                                                                                          * low metabolic resilience
+
+                                                                                                                                                                                                                                                                                                                                                                                          * systemic stress linked to body composition pressures
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                                                             * nutrition_patterns
+
+                                                                                                                                                                                                                                                                                                                                                                                             * training_movement
+
+                                                                                                                                                                                                                                                                                                                                                                                             * sleep_circadian
+
+                                                                                                                                                                                                                                                                                                                                                                                             * stress_regulation
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                                                                * medium
+
+Retest
+                                                                                                                                                                                                                                                                                                                                                                                                   * 8–12 weeks
+
+________________
+
+
+SP-304 Oxidative Weight-Loss Resistance Pattern
+Trigger
+                                                                                                                                                                                                                                                                                                                                                                                                      * WLR oxidative/metabolic stress elevated/high
+
+                                                                                                                                                                                                                                                                                                                                                                                                      * with WLR metabolic flexibility mild or higher
+
+Marker boosts
+                                                                                                                                                                                                                                                                                                                                                                                                         * HMOX1 plus ratio shift
+
+Summary
+                                                                                                                                                                                                                                                                                                                                                                                                            * Your results suggest that oxidative and metabolic stress may be contributing to difficulty improving metabolic resilience.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                                                                                               * plateau risk
+
+                                                                                                                                                                                                                                                                                                                                                                                                               * inconsistent recovery
+
+                                                                                                                                                                                                                                                                                                                                                                                                               * accumulated strain interfering with progress
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                                                                                  * sleep_circadian
+
+                                                                                                                                                                                                                                                                                                                                                                                                                  * nutrition_patterns
+
+                                                                                                                                                                                                                                                                                                                                                                                                                  * recovery_tissue
+
+                                                                                                                                                                                                                                                                                                                                                                                                                  * oxidative_balance
+
+Secondary
+                                                                                                                                                                                                                                                                                                                                                                                                                     * training_movement
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                                                                                        * medium
+
+Retest
+                                                                                                                                                                                                                                                                                                                                                                                                                           * 8–12 weeks
+
+________________
+
+
+SP-305 Weight-Loss Resistance Composite
+Trigger
+                                                                                                                                                                                                                                                                                                                                                                                                                              * WLR metabolic flexibility elevated/high
+
+                                                                                                                                                                                                                                                                                                                                                                                                                              * plus WLR adipose inflammation elevated/high
+
+                                                                                                                                                                                                                                                                                                                                                                                                                              * or WLR systemic inflammation elevated/high
+
+Summary
+                                                                                                                                                                                                                                                                                                                                                                                                                                 * This is the core WLR “resistance” pattern: metabolic flexibility is impaired while inflammatory signals remain elevated.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                                                                                                                    * fat-loss resistance context
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                    * metabolic inefficiency under stress
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                    * need for foundational consistency before more intensity
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                                                                                                       * nutrition_patterns
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                       * training_movement
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                       * sleep_circadian
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                       * stress_regulation
+
+Secondary
+                                                                                                                                                                                                                                                                                                                                                                                                                                          * hydration_electrolytes
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                          * recovery_tissue
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                                                                                                             * strong
+
+Retest
+                                                                                                                                                                                                                                                                                                                                                                                                                                                * 6–8 weeks
+
+________________
+
+
+E. Cross-panel high-value patterns
+These are the most commercially and clinically useful patterns because they unify APX, TAI, and WLR.
+SP-401 Recovery Debt Pattern
+Trigger
+                                                                                                                                                                                                                                                                                                                                                                                                                                                   * APX recovery-related pattern present
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                   * and TAI or WLR has mild/elevated inflammation or oxidative stress
+
+Summary
+                                                                                                                                                                                                                                                                                                                                                                                                                                                      * Your combined results suggest that cumulative recovery debt may be affecting multiple biological systems.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                                                                                                                                         * chronic under-recovery
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                         * poor sleep consistency
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                         * excessive demand relative to restoration
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                                                                                                                            * sleep_circadian
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                            * recovery_tissue
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                            * stress_regulation
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                            * hydration_electrolytes
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                                                                                                                               * strong if two panels elevated/high
+
+________________
+
+
+SP-402 Metabolic Inflammation Pattern
+Trigger
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                  * WLR adipose inflammation or systemic inflammation elevated/high
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                  * plus TAI inflammation or oxidative/metabolic stress elevated/high
+
+Summary
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                     * Your combined results suggest a stronger metabolic-inflammation pattern rather than an isolated signal.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                        * chronic metabolic strain
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                        * inflammatory interference with fat loss and energy regulation
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                        * need for broad lifestyle consistency
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                           * nutrition_patterns
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                           * sleep_circadian
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                           * stress_regulation
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                           * training_movement
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                              * strong
+
+________________
+
+
+SP-403 Oxidative Burden Pattern
+Trigger
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 * APX oxidative/immune resilience elevated/high
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 * and/or TAI oxidative/metabolic stress elevated/high
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 * and/or WLR oxidative/metabolic stress elevated/high
+
+Summary
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    * Oxidative stress-related pathways appear to be a meaningful contributor across your results.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       * high cumulative strain
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       * poor recovery quality
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       * environmental and behavioral stressors
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          * sleep_circadian
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          * stress_regulation
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          * oxidative_balance
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          * recovery_tissue
+
+Secondary
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             * nutrition_patterns
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                * medium/strong
+
+________________
+
+
+SP-404 Stress-Reactivity Pattern
+Trigger
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   * TAI immune activation or inflammation elevated/high
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   * plus APX inflammatory control or WLR systemic inflammation mild or higher
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   * with stress_regulation among primary domains in at least 2 triggered modules
+
+Summary
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      * Your results suggest that stress-regulation and autonomic balance may be a major leverage point.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         * persistent physiological stress signaling
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         * reduced resilience capacity
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         * disrupted recovery cycles
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            * stress_regulation
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            * sleep_circadian
+
+Secondary
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               * nutrition_patterns
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               * recovery_tissue
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  * strong
+
+________________
+
+
+SP-405 Plateau Risk Pattern
+Trigger
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     * WLR metabolic flexibility drift present
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     * plus APX mitochondrial efficiency strain or TAI oxidative/metabolic stress
+
+Summary
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        * This combined pattern may reflect a biology state associated with plateaued progress despite effort.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           * difficulty adapting to nutrition or exercise efforts
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           * energy inefficiency under load
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           * mismatch between output and restoration
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              * nutrition_patterns
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              * training_movement
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              * sleep_circadian
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              * recovery_tissue
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 * strong
+
+________________
+
+
+SP-406 High-Load / High-Demand Pattern
+Trigger
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    * APX tissue remodeling or mitochondrial strain elevated/high
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    * with only mild TAI/WLR inflammatory burden
+
+Summary
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       * Your biology may be under higher physical or performance demand without yet showing equally broad inflammatory spillover.
+
+May reflect
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          * high training demand
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          * adaptation pressure
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          * opportunity to recover proactively before load accumulates
+
+Primary domains
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             * recovery_tissue
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             * training_movement
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             * hydration_electrolytes
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             * sleep_circadian
+
+CTA
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                * light/medium
+
+________________
+
+
+4) Pattern-to-intervention routing matrix
+Use this routing layer so each pattern automatically selects the best categories from the existing library.
+Pattern family
+	Primary categories
+	Secondary categories
+	Education-only optional
+	Recovery debt
+	Sleep, recovery, hydration, stress
+	training, nutrition
+	modalities, supplements
+	Metabolic inflammation
+	Nutrition, movement, sleep, stress
+	hydration, recovery
+	supplements
+	Oxidative burden
+	Sleep, stress, oxidative balance
+	nutrition, recovery
+	supplements, modalities
+	Stress-reactivity
+	Stress regulation, sleep
+	nutrition, recovery
+	mind-body education
+	Plateau risk
+	Nutrition, movement, sleep, recovery
+	stress
+	supplements
+	Tissue remodeling pressure
+	Recovery, movement, sleep
+	hydration, nutrition
+	modalities
+	Immune activation
+	Sleep, stress, immune balance
+	nutrition, recovery
+	supplements
+	________________
+
+
+5) Pattern priority rules
+When multiple patterns trigger, use this order:
+Priority 1 - show first
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   * SP-003 Elevated Multi-System Stress Pattern
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   * SP-205 High-Strain Trauma/Inflammation Pattern
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   * SP-305 Weight-Loss Resistance Composite
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   * SP-402 Metabolic Inflammation Pattern
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   * SP-401 Recovery Debt Pattern
+
+Priority 2
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      * SP-101 Recovery Load Accumulation
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      * SP-201 Immune Activation Pattern
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      * SP-202 Broad Inflammatory Activation
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      * SP-204 Oxidative and Metabolic Stress Pattern
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      * SP-303 Adipose-Associated Inflammation Pattern
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      * SP-405 Plateau Risk Pattern
+
+Priority 3
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         * all single-module and maintenance patterns
+
+Suppression examples
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            * if SP-305 fires, suppress SP-301 and SP-303 as headline cards and keep them as “contributing patterns”
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            * if SP-205 fires, suppress SP-201 and SP-202 as separate headline cards
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            * if SP-401 fires, suppress APX-only recovery patterns unless user drills into panel details
+
+________________
+
+
+6) App output template for each triggered pattern
+For every pattern card in the BioSignals Companion App, use this exact structure:
+Signal Pattern
+[Pattern Name]
+What this pattern suggests
+[1–2 sentence plain-language summary]
+What may be contributing
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               * [factor 1]
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               * [factor 2]
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               * [factor 3]
+
+Best focus areas now
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  * [top domain/intervention category]
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  * [top domain/intervention category]
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  * [top domain/intervention category]
+
+Why these focus areas were prioritized
+[1 short paragraph referencing module/marker clustering in plain language]
+Recommended next step
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     * maintain foundations / consider partner review / book results review / retest in 8–12 weeks
+
+Trend note
+Single results can vary. Repeat testing can help distinguish short-term shifts from sustained patterns.
+________________
+
+
+7) Recommended minimum content objects to add to the database
+To operationalize this, add these new tables or JSON objects:
+signal_patterns
+Stores pattern definitions.
+signal_pattern_triggers
+Stores module-score and marker-level trigger logic.
+signal_pattern_intervention_map
+Maps each pattern to ranked categories and subcategories.
+signal_pattern_ui_rules
+Stores suppression, priority, CTA intensity, and retest messaging.
+signal_pattern_copy
+Stores approved user-facing educational copy by tenant/version.
+________________
+
+
+8) Deliverable-ready JSON starter example
+{
+ "signal_pattern_library_version": "1.0.0",
+ "patterns": [
+   {
+     "pattern_id": "SP-305",
+     "pattern_name": "Weight-Loss Resistance Composite",
+     "panel_scope": ["WLR", "cross_panel"],
+     "priority_tier": "foundational",
+     "trigger_logic": {
+       "module_score_rules": [
+         { "module_id": "wlr_metabolic_flexibility", "min_band": "s_elevated" },
+         {
+           "any_of": [
+             { "module_id": "wlr_adipose_inflammation", "min_band": "s_elevated" },
+             { "module_id": "wlr_systemic_inflammation", "min_band": "s_elevated" }
+           ]
+         }
+       ],
+       "marker_rules": [],
+       "cross_module_rules": []
+     },
+     "summary_plain": "Your results suggest a combination of metabolic flexibility strain and elevated inflammatory signaling that may interfere with metabolic resilience.",
+     "what_it_may_reflect": [
+       "fat-loss resistance context",
+       "metabolic inefficiency under stress",
+       "need for stronger foundational consistency"
+     ],
+     "common_contexts": [
+       "plateaued progress",
+       "difficulty responding to lifestyle efforts",
+       "recovery mismatch"
+     ],
+     "primary_domains": [
+       "nutrition_patterns",
+       "training_movement",
+       "sleep_circadian",
+       "stress_regulation"
+     ],
+     "secondary_domains": [
+       "hydration_electrolytes",
+       "recovery_tissue"
+     ],
+     "education_only_categories": [
+       "supplement_education"
+     ],
+     "cta_strength": "strong",
+     "retest_window": "6-8_weeks",
+     "ui_priority": 10,
+     "suppression_rules": ["SP-301", "SP-303"],
+     "tags": ["metabolic", "weight-loss", "inflammation"]
+   }
+ ]
+}
+________________
+
+
+9) Best way to use this in the PWA
+My recommendation is:
+At the dashboard level
+Show:
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        * 1 headline pattern
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        * 2 supporting patterns
+
+At the module level
+Show:
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           * the local pattern attached to that module
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           * 3 prioritized intervention domains
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           * optional education-only categories based on the score band rules already defined in the PDF.
+
+At the provider/partner level
+Expose:
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              * triggered patterns
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              * contributing markers
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              * contributing modules
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              * suggested consult CTA strength
+
+________________
+
+
+10) Most important implementation note
+For v1, keep the pattern logic:
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 * rule-based
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 * transparent
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 * auditable
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 * non-diagnostic
+
+That is the safest and cleanest extension of the rubric you already have. The uploaded PDF already gives the right foundation for:
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    * severity banding
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    * normalized module scores
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    * intervention categories
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    * panel/module mapping
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    * progressive disclosure
+
+This Signal Pattern Library is the missing interpretation layer that turns that framework into a true app-facing guidance system.
+I can turn this next into a fully structured JSON config file that matches your existing PWA rubric format exactly.

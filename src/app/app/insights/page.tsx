@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
 import { getInterventionsForResult } from "@/lib/interventions";
+import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
 import { ResultInterventionsSection } from "@/components/ResultInterventionsSection";
 
 export default async function InsightsPage() {
@@ -31,6 +32,9 @@ export default async function InsightsPage() {
 
   return (
     <div>
+      <PatientBreadcrumbs
+        items={[{ label: "Dashboard", href: "/app" }, { label: "Insights" }]}
+      />
       <h1 className="text-xl font-bold text-slate-900">What This May Mean For You</h1>
       <p className="mt-1 text-sm text-slate-600">
         Interpretations and behavioral factors to consider based on your latest results.

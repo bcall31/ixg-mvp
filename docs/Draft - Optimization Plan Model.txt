@@ -1,0 +1,383 @@
+﻿This is a good feature—but you need to be careful, because your current design docs explicitly warn against drifting into “treatment plans” or anything that looks like clinical decision-making.
+So the way you model this matters a lot. The right framing is:
+“Provider-authored educational guidance mapped to intervention categories per test”
+ NOT “plans,” NOT “prescriptions.”
+________________
+
+
+1) Recommended Conceptual Model
+You already have:
+* tests (per user, per panel)
+
+* results (canonical JSON)
+
+* intervention taxonomy (categories/subcategories)
+
+👉 So this feature should attach to those—not reinvent structure
+________________
+
+
+Core idea
+An optimization Plan = provider-authored overlay on top of intervention taxonomy for a specific test
+________________
+
+
+Entity Relationships
+users
+ └── tests (panel instance)
+       └── optimization_plans (1 per test per provider)
+             └── optimization_plan_items (per intervention category)
+________________
+
+
+Key design principles (aligned with your system)
+1. Attach to TEST (not user)
+   * Because guidance is panel-specific + time-specific
+
+   * Matches your “canonical JSON per test” model
+
+________________
+
+
+2. Reference intervention taxonomy (don’t duplicate)
+You already have categories like:
+      * Sleep & Circadian
+
+      * Nutrition Patterns
+
+      * Training Load
+
+
+👉 Store intervention_category_id, NOT free text category names
+________________
+
+
+3. Free text = allowed, but constrained
+Docs say:
+         * “templated guidance” preferred
+
+         * avoid open-ended personalization
+
+👉 So:
+            * allow free text
+
+            * but support optional templates later
+
+________________
+
+
+4. Versioning is REQUIRED
+Providers will edit plans over time → must not overwrite history
+________________
+
+
+2) Supabase Schema (SQL Artifacts)
+Here’s a clean, production-ready schema.
+________________
+
+
+2.1 optimization_plans
+create table optimization_plans (
+ id uuid primary key default gen_random_uuid(),
+
+
+ partner_id uuid not null,
+ user_id uuid not null,
+ test_id uuid not null,
+
+
+ provider_user_id uuid not null, -- who created it
+
+
+ status text default 'active', -- active, archived
+
+
+ title text, -- optional: "Post-WLR Plan"
+
+
+ created_at timestamptz default now(),
+ updated_at timestamptz default now()
+);
+________________
+
+
+2.2 optimization_plan_items
+create table optimization_plan_items (
+ id uuid primary key default gen_random_uuid(),
+
+
+ optimization_plan_id uuid references optimization_plans(id) on delete cascade,
+
+
+ intervention_category_key text not null,
+ -- e.g. "sleep_circadian", "nutrition_patterns"
+
+
+ intervention_subcategory_key text, -- optional
+
+
+ content_md text not null, -- provider free text (markdown)
+
+
+ sort_order int default 0,
+
+
+ created_at timestamptz default now(),
+ updated_at timestamptz default now()
+);
+________________
+
+
+2.3 Optional: templates (highly recommended)
+create table intervention_templates (
+ id uuid primary key default gen_random_uuid(),
+
+
+ partner_id uuid,
+
+
+ intervention_category_key text not null,
+
+
+ title text,
+ content_md text,
+
+
+ created_by uuid,
+ created_at timestamptz default now()
+);
+________________
+
+
+2.4 Indexes
+create index idx_optimization_plans_user on optimization_plans(user_id);
+create index idx_optimization_plans_test on optimization_plans(test_id);
+create index idx_optimization_plan_items_plan on optimization_plan_items(optimization_plan_id);
+________________
+
+
+2.5 RLS (important)
+-- Providers can access their partner’s plans
+-- Users can only see their own
+
+
+-- Example:
+policy "user can read own plans"
+on optimization_plans
+for select
+using (auth.uid() = user_id);
+
+
+policy "provider can manage partner plans"
+on optimization_plans
+for all
+using (partner_id = current_setting('app.partner_id')::uuid);
+________________
+
+
+3) API Shape
+________________
+
+
+Create plan
+POST /api/optimization-plans
+
+
+{
+ test_id,
+ user_id,
+ items: [
+   {
+     intervention_category_key,
+     content_md
+   }
+ ]
+}
+________________
+
+
+Update plan
+PUT /api/optimization-plans/:id
+               * Replace items (simplest v1)
+
+               * Or patch (v2)
+
+________________
+
+
+Fetch for user app
+GET /api/tests/:test_id/optimization-plan
+Returns:
+{
+ "plan": {
+   "id": "...",
+   "title": "...",
+   "items": [
+     {
+       "category_key": "sleep_circadian",
+       "label": "Sleep & Circadian",
+       "content_md": "..."
+     }
+   ]
+ }
+}
+________________
+
+
+4) UI / Screen Artifacts
+________________
+
+
+4.1 Provider Side (Admin)
+Screen: “Create optimization Plan”
+Route:
+/admin/users/:user_id/tests/:test_id/plan
+________________
+
+
+Layout
+Header
+                  * User name
+
+                  * Test type (WLR/APX/TAI)
+
+                  * Date
+
+________________
+
+
+Section: Intervention Categories (auto-loaded)
+Pull from your config JSON:
+                     * intervention_taxonomy
+
+Render:
+[ Sleep & Circadian ]
+[ textarea ]
+
+
+[ Nutrition Patterns ]
+[ textarea ]
+
+
+[ Training Load ]
+[ textarea ]
+________________
+
+
+Features
+                        * Toggle category on/off
+
+                        * Markdown support
+
+                        * “Insert template” button
+
+                        * Save draft / publish
+
+________________
+________________
+
+
+4.2 User App (PWA)
+Placement (important)
+Do NOT make this feel like a prescription plan.
+👉 Put it under:
+“Your Provider’s Guidance”
+NOT “Your Plan”
+________________
+
+
+Screen
+Results → Test → Provider Guidance
+________________
+
+
+UI
+Provider Guidance (from [Provider Name])
+
+
+Sleep & Circadian
+------------------
+[ content ]
+
+
+Nutrition Patterns
+------------------
+[ content ]
+________________
+
+
+Enhancements
+                           * Collapsible sections
+
+                           * “Mark as followed” (future)
+
+                           * Link to CTA (“Book consult”)
+
+________________
+
+
+5) Critical Compliance Guardrails
+From your docs:
+                              * No diagnosis
+
+                              * No dosing
+
+                              * No treatment plans
+
+________________
+
+
+Enforce at system level
+Add validation layer:
+Reject content containing:
+                                 * dosage patterns (mg, IU, etc.)
+
+                                 * disease claims
+
+                                 * “treat/cure/prevent”
+
+________________
+
+
+Add automatic disclaimer
+Store at plan level:
+disclaimer_md text default 'Educational guidance only...'
+________________
+________________
+
+
+6) Future-Proofing (Important)
+This model sets you up for:
+v2 capabilities
+                                    * AI-assisted drafting (constrained)
+
+                                    * Templates per partner
+
+                                    * Outcome tracking (“did user follow?”)
+
+                                    * Plan vs results delta correlation
+
+________________
+
+
+v3 (agent layer)
+Because you anchored to:
+canonical JSON + intervention taxonomy
+You can later generate plans programmatically without breaking schema.
+________________
+
+
+7) TL;DR (Best Architecture)
+                                       * Entity: optimization_plan (per test)
+
+                                       * Children: optimization_plan_items (per intervention category)
+
+                                       * Reference: intervention taxonomy (NOT free-form)
+
+                                       * Storage: markdown content (provider-authored)
+
+                                       * UI: “Provider Guidance,” not “Plan”
+
+                                       * Compliance: strict filters + disclaimers
+
+________________

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
-import { PatientDashboardCards } from "@/components/PatientDashboardCards";
+import { PatientDashboardTestRow } from "@/components/PatientDashboardTestRow";
+import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
 import { CTABlock } from "@/components/CTABlock";
 import type { ResultCTA } from "@/lib/types";
 
@@ -25,12 +26,6 @@ function greeting(): string {
   return "Good Evening";
 }
 
-function formatCollectedDate(dateStr: string | null): string {
-  if (!dateStr) return "";
-  const d = new Date(dateStr);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
-
 export default async function AppDashboardPage() {
   const appUser = await getAppUser();
   if (!appUser) return null;
@@ -46,6 +41,7 @@ export default async function AppDashboardPage() {
 
   return (
     <>
+      <PatientBreadcrumbs items={[{ label: "Dashboard" }]} />
       <div>
         <h1 className="text-2xl font-bold text-slate-900">
           {greeting()}, {firstName}
@@ -54,11 +50,6 @@ export default async function AppDashboardPage() {
           <>
             <p className="mt-1 text-slate-600">
               Your latest results are ready
-            </p>
-            <p className="text-sm text-slate-500">
-              Collected:{" "}
-              {formatCollectedDate(latestTwo[0].report_date) ||
-                formatCollectedDate(latestTwo[0].created_at)}
             </p>
           </>
         ) : (
@@ -71,16 +62,11 @@ export default async function AppDashboardPage() {
       {latestTwo.length > 0 ? (
         <div className="mt-6 space-y-6">
           {latestTwo.map((result, idx) => (
-            <section key={result.id}>
-              <h2 className="text-sm font-semibold text-slate-800">
-                {idx === 0 ? "Most recent panel" : "Previous panel"}
-              </h2>
-              <PatientDashboardCards
-                result={result}
-                clickable
-                overrideHref={idx === 0 ? undefined : `/app/history/${result.id}`}
-              />
-            </section>
+            <PatientDashboardTestRow
+              key={result.id}
+              result={result}
+              sectionLabel={idx === 0 ? "Most recent panel" : "Previous panel"}
+            />
           ))}
         </div>
       ) : (

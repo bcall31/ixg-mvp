@@ -165,7 +165,7 @@ export interface PanelResultView {
   panels: {
     formType: number;
     formName: string;
-    markers: { name: string; foldValue: number | null; referenceRange: string | null }[];
+    markers: { id: string; name: string; foldValue: number | null; referenceRange: string | null }[];
   }[];
 }
 
@@ -218,9 +218,16 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
     .in("id", markerIds);
 
   const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
-  const markerMap = new Map((markerRows ?? []).map((m) => [m.id, { name: m.name, reference_range: m.reference_range }]));
+  const markerMap = new Map((markerRows ?? []).map((m) => [m.id, { id: m.id, name: m.name, reference_range: m.reference_range }]));
 
-  const byForm = new Map<string, { formType: number; formName: string; markers: { name: string; foldValue: number | null; referenceRange: string | null }[] }>();
+  const byForm = new Map<
+    string,
+    {
+      formType: number;
+      formName: string;
+      markers: { id: string; name: string; foldValue: number | null; referenceRange: string | null }[];
+    }
+  >();
 
   for (const row of prmRows) {
     const form = formMap.get(row.report_form_id);
@@ -231,6 +238,7 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
     }
     const entry = byForm.get(form.id)!;
     entry.markers.push({
+      id: row.marker_id,
       name: marker.name,
       foldValue: row.fold_value != null ? Number(row.fold_value) : null,
       referenceRange: marker.reference_range ?? null,
@@ -310,9 +318,16 @@ export async function getPanelResultByIdForUser(
     .in("id", markerIds);
 
   const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
-  const markerMap = new Map((markerRows ?? []).map((m) => [m.id, { name: m.name, reference_range: m.reference_range }]));
+  const markerMap = new Map((markerRows ?? []).map((m) => [m.id, { id: m.id, name: m.name, reference_range: m.reference_range }]));
 
-  const byForm = new Map<string, { formType: number; formName: string; markers: { name: string; foldValue: number | null; referenceRange: string | null }[] }>();
+  const byForm = new Map<
+    string,
+    {
+      formType: number;
+      formName: string;
+      markers: { id: string; name: string; foldValue: number | null; referenceRange: string | null }[];
+    }
+  >();
 
   for (const row of prmRows) {
     const form = formMap.get(row.report_form_id);
@@ -323,6 +338,7 @@ export async function getPanelResultByIdForUser(
     }
     const entry = byForm.get(form.id)!;
     entry.markers.push({
+      id: row.marker_id,
       name: marker.name,
       foldValue: row.fold_value != null ? Number(row.fold_value) : null,
       referenceRange: marker.reference_range ?? null,
@@ -389,13 +405,17 @@ export async function getPanelResultsHistoryForUser(
 
   const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
   const markerMap = new Map(
-    (markerRows ?? []).map((m) => [m.id, { name: m.name, reference_range: m.reference_range }])
+    (markerRows ?? []).map((m) => [m.id, { id: m.id, name: m.name, reference_range: m.reference_range }])
   );
 
   const panelOrder = [1, 2, 3];
   const byResultId = new Map<
     string,
-    { formType: number; formName: string; markers: { name: string; foldValue: number | null; referenceRange: string | null }[] }[]
+    {
+      formType: number;
+      formName: string;
+      markers: { id: string; name: string; foldValue: number | null; referenceRange: string | null }[];
+    }[]
   >();
 
   for (const pr of prList) {
@@ -413,6 +433,7 @@ export async function getPanelResultsHistoryForUser(
       panels.push(entry);
     }
     entry.markers.push({
+      id: row.marker_id,
       name: marker.name,
       foldValue: row.fold_value != null ? Number(row.fold_value) : null,
       referenceRange: marker.reference_range ?? null,
@@ -425,6 +446,125 @@ export async function getPanelResultsHistoryForUser(
       .filter((t) => formValues.some((p) => p.formType === t))
       .map((t) => formValues.find((p) => p.formType === t)!)
       .filter(Boolean);
+    return {
+      id: pr.id,
+      report_date: pr.report_date,
+      accession_number: pr.accession_number,
+      sample_type: pr.sample_type,
+      test_performed: pr.test_performed,
+      methodology: pr.methodology,
+      provider_name: pr.provider_name,
+      report_published_by: pr.report_published_by,
+      comments: pr.comments,
+      notes: pr.notes,
+      created_at: pr.created_at,
+      panels,
+    };
+  });
+}
+
+/**
+ * Provider/admin helper: get full panel results history for a patient,
+ * constrained to the provider's partner via explicit partner check.
+ *
+ * Uses the admin client so providers can view patient history reliably even
+ * if RLS would normally block "read other user" access. This function
+ * enforces access by verifying the patient's profile partner_id matches.
+ */
+export async function getProviderPanelResultsHistoryForPatient(
+  patientUserId: string,
+  partnerId: string | null
+): Promise<PanelResultView[]> {
+  if (!partnerId) return [];
+
+  const admin = createAdminClient();
+
+  // Verify patient belongs to this partner before reading panel results.
+  const { data: patientProfile } = await admin
+    .from("profiles")
+    .select("id, role, partner_id")
+    .eq("id", patientUserId)
+    .single();
+
+  if (!patientProfile || patientProfile.role !== "patient" || patientProfile.partner_id !== partnerId) {
+    return [];
+  }
+
+  const { data: prList } = await admin
+    .from("panel_results")
+    .select("id, user_id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .eq("user_id", patientUserId)
+    .order("created_at", { ascending: true });
+
+  if (!prList?.length) return [];
+
+  const ids = prList.map((p) => p.id);
+  const { data: prmRows } = await admin
+    .from("panel_result_markers")
+    .select("panel_result_id, report_form_id, marker_id, fold_value")
+    .in("panel_result_id", ids);
+
+  const formIds = Array.from(new Set((prmRows ?? []).map((r) => r.report_form_id)));
+  const markerIds = Array.from(new Set((prmRows ?? []).map((r) => r.marker_id)));
+
+  const { data: forms } = await admin
+    .from("report_forms")
+    .select("id, name, type")
+    .in("id", formIds);
+
+  const { data: markerRows } = await admin
+    .from("markers")
+    .select("id, name, reference_range")
+    .in("id", markerIds);
+
+  const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
+  const markerMap = new Map(
+    (markerRows ?? []).map((m) => [m.id, { id: m.id, name: m.name, reference_range: m.reference_range }])
+  );
+
+  const panelOrder = [1, 2, 3];
+  const byResultId = new Map<
+    string,
+    {
+      formType: number;
+      formName: string;
+      markers: { id: string; name: string; foldValue: number | null; referenceRange: string | null }[];
+    }[]
+  >();
+
+  for (const pr of prList) {
+    byResultId.set(pr.id, []);
+  }
+
+  for (const row of prmRows ?? []) {
+    const form = formMap.get(row.report_form_id);
+    const marker = markerMap.get(row.marker_id);
+    if (!form || !marker) continue;
+
+    const panels = byResultId.get(row.panel_result_id);
+    if (!panels) continue;
+
+    let entry = panels.find((p) => p.formType === form.type);
+    if (!entry) {
+      entry = { formType: form.type, formName: form.name, markers: [] };
+      panels.push(entry);
+    }
+
+    entry.markers.push({
+      id: row.marker_id,
+      name: marker.name,
+      foldValue: row.fold_value != null ? Number(row.fold_value) : null,
+      referenceRange: marker.reference_range ?? null,
+    });
+  }
+
+  return prList.map((pr) => {
+    const formValues = byResultId.get(pr.id) ?? [];
+    const panels = panelOrder
+      .filter((t) => formValues.some((p) => p.formType === t))
+      .map((t) => formValues.find((p) => p.formType === t)!)
+      .filter(Boolean);
+
     return {
       id: pr.id,
       report_date: pr.report_date,

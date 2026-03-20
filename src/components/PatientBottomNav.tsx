@@ -51,7 +51,7 @@ function TabIcon({ type, active }: { type: string; active: boolean }) {
   }
 }
 
-/** Bottom tab bar for patient app (mock: Dashboard, Trends, Insights, Plan, Profile). */
+/** Bottom tab bar for patient app (Dashboard, Trends, Insights, Plan, Profile). */
 export function PatientBottomNav() {
   const pathname = usePathname();
 
@@ -62,7 +62,10 @@ export function PatientBottomNav() {
     >
       <div className="mx-auto flex max-w-4xl items-center justify-around px-2 py-2">
         {tabs.map(({ href, label, icon }) => {
-          const active = pathname === href || (href === "/app" && pathname === "/app");
+          const active =
+            pathname === href ||
+            (href === "/app" && pathname === "/app") ||
+            (href === "/app/plan" && pathname.startsWith("/app/plan"));
           return (
             <Link
               key={href}
