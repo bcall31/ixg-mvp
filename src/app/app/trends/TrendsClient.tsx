@@ -14,7 +14,7 @@ import {
   Filler,
 } from "chart.js";
 import type { PanelResultView } from "@/lib/data";
-import { panelScoreFromMarkers, severityFromScore, severityLabel } from "@/lib/panelScore";
+import { aggregateScoreFromPanels, severityFromScore, severityLabel } from "@/lib/panelScore";
 
 const LineChartJs = dynamic(
   () => import("react-chartjs-2").then((m) => m.Line as any),
@@ -31,27 +31,17 @@ ChartJS.register(
   Filler
 );
 
-const PANEL_ORDER = [
-  { formType: 2, title: "TAI Score", subtitle: "Total Inflammatory Activity" },
-  { formType: 3, title: "WLR Score", subtitle: "Metabolic Efficiency" },
-  { formType: 1, title: "APX Score", subtitle: "Oxidative Stress Response" },
-];
-
 function formatTrendDate(dateStr: string): string {
   const d = new Date(dateStr);
-  return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-function buildSeries(
-  history: PanelResultView[],
-  formType: number
-): { date: string; score: number; fullDate: string }[] {
+function buildSeries(history: PanelResultView[]): { date: string; score: number; fullDate: string }[] {
   return history
     .map((r) => {
-      const panel = r.panels.find((p) => p.formType === formType);
-      if (!panel) return null;
+      if (!r.panels.length) return null;
       const date = r.report_date || r.created_at;
-      const score = panelScoreFromMarkers(panel.markers);
+      const score = aggregateScoreFromPanels(r.panels);
       return {
         date: formatTrendDate(date),
         fullDate: date,
@@ -61,10 +51,7 @@ function buildSeries(
     .filter((x): x is { date: string; score: number; fullDate: string } => x != null);
 }
 
-function summarySentence(
-  series: { date: string; score: number }[],
-  formType: number
-): string {
+function summarySentence(series: { date: string; score: number }[]): string {
   if (series.length === 0) return "No data yet.";
   if (series.length === 1) {
     const s = series[0];
@@ -91,20 +78,10 @@ export function TrendsClient({
   history: PanelResultView[];
   ctaRetestUrl?: string;
 }) {
-  const [openIndex, setOpenIndex] = useState(0);
-
-  const panels = useMemo(() => {
-    const enriched = PANEL_ORDER.map((config) => {
-      const series = buildSeries(history, config.formType);
-      const summary = summarySentence(series, config.formType);
-      return { ...config, series, summary };
-    });
-    const withData = enriched.filter((p) => p.series.length > 0);
-    const withoutData = enriched.filter((p) => p.series.length === 0);
-    return [...withData, ...withoutData];
-  }, [history]);
-
-  const hasAnyData = panels.some((p) => p.series.length > 0);
+  const [open, setOpen] = useState(true);
+  const series = useMemo(() => buildSeries(history), [history]);
+  const summary = useMemo(() => summarySentence(series), [series]);
+  const hasAnyData = series.length > 0;
 
   if (!hasAnyData) {
     return (
@@ -122,107 +99,94 @@ export function TrendsClient({
 
   return (
     <div className="mt-6 space-y-2">
-      {panels.map((panel, index) => {
-        const isOpen = openIndex === index;
-        return (
-          <div
-            key={panel.formType}
-            className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
-          >
-            <button
-              type="button"
-              onClick={() => setOpenIndex(isOpen ? -1 : index)}
-              className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-slate-50"
-            >
-              <div>
-                <span className="font-semibold text-slate-900">{panel.title}</span>
-                <p className="mt-0.5 text-sm text-slate-600">{panel.summary}</p>
-              </div>
-              <span
-                className={`ml-2 shrink-0 text-lg text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
-                aria-hidden
-              >
-                ▼
-              </span>
-            </button>
-            {isOpen && panel.series.length > 0 && (
-              <div className="border-t border-slate-100 px-4 pb-4 pt-2">
-                <div className="h-48">
-                  <LineChartJs
-                    data={{
-                      labels: panel.series.map((p) => p.date),
-                      datasets: [
-                        {
-                          label: "Score",
-                          data: panel.series.map((p) => p.score),
-                          borderColor: "rgba(37, 99, 235, 1)",
-                          backgroundColor: "rgba(37, 99, 235, 0.15)",
-                          fill: true,
-                          tension: 0.35,
-                          pointRadius: 4,
-                          pointHoverRadius: 5,
-                        },
-                      ],
-                    }}
-                    options={{
-                      responsive: true,
-                      maintainAspectRatio: false,
-                      animation: {
-                        duration: 700,
-                        easing: "easeOutQuart",
-                      },
-                      scales: {
-                        x: {
-                          grid: {
-                            display: false,
-                          },
-                          ticks: {
-                            font: { size: 11 },
-                          },
-                        },
-                        y: {
-                          min: -5,
-                          max: 100,
-                          grid: {
-                            color: "#e2e8f0",
-                          },
-                          ticks: {
-                            font: { size: 11 },
-                            stepSize: 25,
-                            callback: (value: any) => (value < 0 ? "" : value),
-                          },
-                        },
-                      },
-                      plugins: {
-                        legend: {
-                          display: false,
-                        },
-                        tooltip: {
-                          callbacks: {
-                            label: (ctx: any) => `Score: ${ctx.parsed.y}`,
-                            title: (items: any[]) => {
-                              const fullDate = panel.series[items[0].dataIndex]?.fullDate;
-                              return fullDate ? formatTrendDate(fullDate) : items[0].label ?? "";
-                            },
-                          },
-                        },
-                      },
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-            {isOpen && panel.series.length === 0 && (
-              <div className="border-t border-slate-100 px-4 py-3 text-sm text-slate-600">
-                No tests for &quot;{panel.title}&quot;!
-              </div>
-            )}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-slate-50"
+        >
+          <div>
+            <span className="font-semibold text-slate-900">Overall score trend</span>
+            <p className="mt-0.5 text-sm text-slate-600">{summary}</p>
           </div>
-        );
-      })}
+          <span
+            className={`ml-2 shrink-0 text-lg text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
+            aria-hidden
+          >
+            ▼
+          </span>
+        </button>
+        {open && (
+          <div className="border-t border-slate-100 px-4 pb-4 pt-2">
+            <div className="h-48">
+              <LineChartJs
+                data={{
+                  labels: series.map((p) => p.date),
+                  datasets: [
+                    {
+                      label: "Overall score",
+                      data: series.map((p) => p.score),
+                      borderColor: "rgba(37, 99, 235, 1)",
+                      backgroundColor: "rgba(37, 99, 235, 0.15)",
+                      fill: true,
+                      tension: 0.35,
+                      pointRadius: 4,
+                      pointHoverRadius: 5,
+                    },
+                  ],
+                }}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  animation: {
+                    duration: 700,
+                    easing: "easeOutQuart",
+                  },
+                  scales: {
+                    x: {
+                      grid: {
+                        display: false,
+                      },
+                      ticks: {
+                        font: { size: 11 },
+                      },
+                    },
+                    y: {
+                      min: -5,
+                      max: 100,
+                      grid: {
+                        color: "#e2e8f0",
+                      },
+                      ticks: {
+                        font: { size: 11 },
+                        stepSize: 25,
+                        callback: (value: any) => (value < 0 ? "" : value),
+                      },
+                    },
+                  },
+                  plugins: {
+                    legend: {
+                      display: false,
+                    },
+                    tooltip: {
+                      callbacks: {
+                        label: (ctx: any) => `Score: ${ctx.parsed.y}`,
+                        title: (items: any[]) => {
+                          const fullDate = series[items[0].dataIndex]?.fullDate;
+                          return fullDate ? formatTrendDate(fullDate) : items[0].label ?? "";
+                        },
+                      },
+                    },
+                  },
+                }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
 
       <p className="mt-6 text-center text-sm text-slate-500">
-        Your inflammatory activity and other scores over time. Retest periodically to see trends.
+        Your integrated biomarker score over time. Retest periodically to track trend direction.
       </p>
 
       <Link

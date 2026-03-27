@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -8,34 +9,75 @@ type NotificationRow = {
   title: string | null;
   body: string;
   created_at: string;
+  read_at: string | null;
+  kind: string | null;
+  panel_result_id: string | null;
+  actor_id: string | null;
 };
 
 interface NotificationsPanelProps {
   open: boolean;
   onClose: () => void;
+  onUnreadCountChange?: (count: number) => void;
+  role?: "patient" | "provider" | "admin";
 }
 
-export function NotificationsPanel({ open, onClose }: NotificationsPanelProps) {
+export function NotificationsPanel({ open, onClose, onUnreadCountChange, role }: NotificationsPanelProps) {
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<NotificationRow[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [loadedOnce, setLoadedOnce] = useState(false);
+  const [refreshToken, setRefreshToken] = useState(0);
 
   useEffect(() => {
-    if (!open || loadedOnce || loading) return;
+    if (!open) return;
+    let cancelled = false;
     const supabase = createClient();
+
     setLoading(true);
-    supabase
-      .from("notifications")
-      .select("id, title, body, created_at")
-      .order("created_at", { ascending: false })
-      .limit(10)
-      .then(({ data }) => {
-        setItems((data as NotificationRow[]) ?? []);
-        setLoadedOnce(true);
+    void supabase.auth
+      .getUser()
+      .then(async ({ data: authData }) => {
+        const userId = authData.user?.id;
+        if (!userId) return [] as NotificationRow[];
+        const { data } = await supabase
+          .from("notifications")
+          .select("id, title, body, created_at, read_at, kind, panel_result_id, actor_id")
+          .eq("recipient_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(10);
+        return (data as NotificationRow[]) ?? [];
       })
-      .then(() => setLoading(false), () => setLoading(false));
-  }, [open, loadedOnce, loading]);
+      .then((rows) => {
+        if (cancelled) return;
+        setItems(rows);
+        onUnreadCountChange?.(rows.filter((r) => !r.read_at).length);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, refreshToken, onUnreadCountChange]);
+
+  async function markRead(id: string) {
+    const row = items.find((n) => n.id === id);
+    if (!row || row.read_at) return;
+    const now = new Date().toISOString();
+    setItems((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, read_at: now } : n));
+      onUnreadCountChange?.(next.filter((n) => !n.read_at).length);
+      return next;
+    });
+
+    const supabase = createClient();
+    const { error } = await supabase.from("notifications").update({ read_at: now }).eq("id", id);
+    if (error) {
+      // Re-sync if update fails.
+      setRefreshToken((v) => v + 1);
+    }
+  }
 
   if (!open) return null;
 
@@ -83,12 +125,15 @@ export function NotificationsPanel({ open, onClose }: NotificationsPanelProps) {
               n.body.length > 80 ? n.body.slice(0, 77).trimEnd() + "…" : n.body;
             return (
               <li key={n.id}>
-                <button
-                  type="button"
-                  onClick={() => setExpandedId((prev) => (prev === n.id ? null : n.id))}
-                  className="w-full text-left"
-                >
-                  <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm hover:border-brand/30">
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm hover:border-brand/30">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExpandedId((prev) => (prev === n.id ? null : n.id));
+                      void markRead(n.id);
+                    }}
+                    className="w-full text-left"
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-wide text-brand">
@@ -98,17 +143,43 @@ export function NotificationsPanel({ open, onClose }: NotificationsPanelProps) {
                           {isExpanded ? n.body : shortBody}
                         </p>
                       </div>
-                      <span className="shrink-0 text-[10px] text-slate-500">
-                        {timeLabel}
-                      </span>
+                      <div className="shrink-0 flex items-center gap-2">
+                        {!n.read_at ? (
+                          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                            !
+                          </span>
+                        ) : null}
+                        <span className="text-[10px] text-slate-500">{timeLabel}</span>
+                      </div>
                     </div>
-                    {isExpanded && (
-                      <p className="mt-2 text-xs text-slate-500">
-                        Click again to collapse.
-                      </p>
-                    )}
-                  </div>
-                </button>
+                  </button>
+                  {isExpanded && (
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <p className="text-xs text-slate-500">Click again to collapse.</p>
+                      {n.kind === "optimization_plan_published" && n.panel_result_id ? (
+                        <Link
+                          href={`/app/plan?openResultId=${encodeURIComponent(n.panel_result_id)}`}
+                          className="inline-flex items-center rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                          onClick={onClose}
+                        >
+                          Open plan
+                        </Link>
+                      ) : null}
+                      {(role === "provider" || role === "admin") &&
+                      n.kind === "optimization_plan_requested" &&
+                      n.panel_result_id &&
+                      n.actor_id ? (
+                        <Link
+                          href={`/app/patients/${encodeURIComponent(n.actor_id)}?openResultId=${encodeURIComponent(n.panel_result_id)}`}
+                          className="inline-flex items-center rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                          onClick={onClose}
+                        >
+                          Open upload
+                        </Link>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
               </li>
             );
           })}

@@ -6,6 +6,7 @@ import { PatientDashboardCards } from "@/components/PatientDashboardCards";
 import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
 import { ResultInterventionsSection } from "@/components/ResultInterventionsSection";
 import { getSignalHeadlineForPanelOrInterventionsFallback } from "@/lib/signalPatterns";
+import { getUnifiedV2LensReportForPanelResult } from "@/lib/unifiedInflammation";
 
 function formatDate(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -19,10 +20,18 @@ function formatDate(dateStr: string | null): string {
 
 export default async function HistoryReportPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ testId: string }>;
+  searchParams?: { lens?: string | string[] };
 }) {
   const { testId: resultId } = await params;
+  const lensParam =
+    typeof searchParams?.lens === "string"
+      ? searchParams.lens
+      : Array.isArray(searchParams?.lens)
+        ? searchParams.lens[0]
+        : undefined;
   const appUser = await getAppUser();
   if (!appUser) redirect(`/sign-in?next=/app/history/${resultId}`);
   if (appUser.profile.role !== "patient") redirect("/app");
@@ -52,6 +61,12 @@ export default async function HistoryReportPage({
   const dateLabel =
     formatDate(result.report_date) || formatDate(result.created_at);
 
+  const unifiedUiEnabled = process.env.NEXT_PUBLIC_UNIFIED_INFLAMMATION_UI === "true";
+  const unifiedLensReport =
+    unifiedUiEnabled && appUser.profile.role === "patient"
+      ? await getUnifiedV2LensReportForPanelResult(appUser.id, appUser.profile.partner_id, result.id)
+      : null;
+
   return (
     <div className="space-y-8">
       <PatientBreadcrumbs
@@ -77,6 +92,8 @@ export default async function HistoryReportPage({
           result={result}
           headlinesByFormType={headlinesByFormType}
           panelResultId={result.id}
+          lensReport={unifiedLensReport}
+          initialLensCode={lensParam ?? null}
         />
       </section>
 

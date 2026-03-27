@@ -1,66 +1,112 @@
-# iXG BioSignals Companion PWA
+# iXG BioSignals Companion
 
-Partner-branded Progressive Web App for molecular (biomarker) results: dashboard, trends, deep-dive modules, and compliant CTAs. Built from the design docs in this repo.
+Partner-branded web app for patient-facing biomarker results, provider workflows, and admin operations.
 
-## Stack
+## What The App Does
 
-- **Next.js 14** (App Router), TypeScript, Tailwind CSS
-- **Multi-tenant** by partner slug: `/p/[partnerSlug]/...`
-- **Canonical results JSON** as the app data contract (see `src/data/sample-result.json` and `src/lib/types.ts`)
-- **Recharts** for trend over time
+- **Patient experience**
+  - Dashboard with latest result summary and integrated score.
+  - History and trend tracking across test dates.
+  - Per-test optimization plan view.
+  - “Request plan” action when guidance is not yet available.
+- **Provider experience**
+  - Partner dashboard and patient list.
+  - Patient detail view with per-test optimization-plan creation.
+  - Two plan creation modes: manual entry or AI draft generation.
+- **Admin experience**
+  - Data entry for unified marker panel values.
+  - Marker management, provider management, and unified inflammation model tools.
+- **Notifications**
+  - In-app notification panel for workflow events (including patient plan requests).
+- **Branding**
+  - Partner theme colors and dynamic brand-driven text styling across the app.
 
-## Run locally
+## Tech Stack
+
+- `Next.js 14` (App Router), TypeScript, Tailwind CSS
+- Supabase Auth + Postgres (RLS policies)
+- Chart.js / react-chartjs-2 for trends
+
+## Core App Areas
+
+- `src/app/app/*` - patient app routes
+- `src/app/admin-portal/*` - admin/provider portal
+- `src/app/api/*` - server routes (provider/admin/patient actions)
+- `src/lib/*` - data access, scoring, auth/session helpers
+- `supabase/migrations/*` - canonical DB evolution
+- `supabase/scripts/*` - manual utility SQL
+
+## Development Setup (Run In Order)
+
+### 1) Prerequisites
+
+- Node.js 18+ and npm
+- Supabase project (cloud or local) with API keys
+
+### 2) Install dependencies
 
 ```bash
 npm install
+```
+
+### 3) Configure environment
+
+Create/update `.env.local` with at least:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+SUPABASE_SERVICE_ROLE_KEY=...
+```
+
+Optional (AI optimization draft):
+
+```bash
+IXG_OPTIMIZATION_PLAN_OPENAI_API_KEY=...
+# optional override
+IXG_OPTIMIZATION_PLAN_OPENAI_MODEL=gpt-4o-mini
+```
+
+### 4) Apply database migrations (required)
+
+Run migrations in sequence through your normal Supabase migration flow.
+Current required baseline in this repo:
+
+1. `001_initial.sql`
+2. `002_provider_update_partners.sql`
+3. `003_optimization_plans.sql`
+4. `004_unified_inflammation_v2.sql` (unified inflammation schema, seed, partner map, service_role grants, ingest index)
+5. `005_provider_portal_rls_and_notifications.sql` (provider panel/plan access, non-recursive `profiles` policies, notification columns and policies)
+6. `006_notifications_recipient_only.sql` (hardens notifications read access to recipients only)
+
+If your database already recorded the older split migrations (`004_unified_inflammation_v2_schema` through `012_notifications_read_policy`), keep that history; do not re-apply the combined files as new versions without using Supabase migration repair or a fresh database.
+
+If using Supabase CLI:
+
+```bash
+npx supabase db push
+```
+
+### 5) Start the app
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000); you’ll be redirected to `/app` (unauthenticated users go to `/sign-in`).
+Open `http://localhost:3000`.
 
-## Routes
+## Useful Routes
 
-| Route | Description |
-|-------|-------------|
-| `/p/demo` | Partner welcome (demo partner) |
-| `/p/demo/consent` | Disclaimer + consent gate before results |
-| `/p/demo/dashboard` | Results dashboard: delta summary, module scores, trend chart, CTAs |
-| `/p/demo/dashboard?focus=wlr_systemic_inflammation,wlr_adipose_inflammation` | Focus mode: reorders scores so selected modules appear first |
-| `/p/demo/module/[moduleId]` | Deep dive: observed pattern, education, lifestyle domains, CTAs |
+- `/sign-in` - auth entry
+- `/app` - patient dashboard
+- `/app/history` - patient history
+- `/app/plan` - patient optimization plan list
+- `/admin-portal/dashboard` - admin/provider dashboard
+- `/admin-portal/data-entry` - unified marker data entry
+- `/admin-portal/optimization-plans` - provider optimization workflows
 
-## Partners
+## SQL Script Notes
 
-- **demo** – Blue theme, sample WLR result
-- **hydroiv** – Teal theme (`/p/hydroiv`); same sample result for now
-
-Partner config: `src/lib/partners.ts`. White-label: primary/accent colors, app name, CTA URLs.
-
-## Data
-
-- **Sample result**: `src/data/sample-result.json` (canonical JSON; WLR panel).
-- **Types**: `src/lib/types.ts` (CanonicalResult, scores, modules, CTAs, compliance).
-- Design docs (Word/PNG) and extracted `.txt` files remain in the repo for reference.
-
-## Compliance
-
-- Disclaimers on consent and in-app.
-- No diagnosis, medication, or dosing; education-only framing.
-- Partner CTAs: “Book a results review”, “Order next test” (configurable URLs).
-
-## Supabase schema (summary)
-
-- **partners** – slug, name, logo_url, primary_color, cta_consult_url, cta_retest_url, etc.
-- **profiles** – id (auth.users), role, partner_id, full_name; RLS so users see/update own row.
-- **tests** – user_id, partner_id, panel_type, collection_date, status; RLS by role (patient own, provider/admin same partner).
-- **results** – test_id, canonical_result (JSONB); RLS same as tests.
-- **consents** – user_id, partner_id, version, accepted_at.
-
-See `supabase/migrations/001_initial.sql`. Optional: trigger to create profile on sign-up (commented in migration); app creates profile on first load if missing.
-
-## Next steps (not in MVP)
-
-- PDF upload + parsing → canonical JSON
-- Partner admin UI for branding/CTAs
-- Real trend data from multiple tests per user
-- Notifications (bell icon)
-- Magic link / OAuth in addition to email+password
+- Prefer `supabase/migrations/*` for reproducible changes.
+- Use `supabase/scripts/README.md` for manual utility SQL guidance.
+- Do not re-run legacy bootstrap scripts in active environments unless intentionally repairing data.

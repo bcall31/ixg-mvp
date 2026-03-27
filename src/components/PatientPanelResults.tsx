@@ -1,17 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import type { PanelResultView } from "@/lib/data";
-import { cn } from "@/lib/cn";
-
-const PANEL_LABELS: Record<number, string> = {
-  1: "APX Panel",
-  2: "TAI Panel",
-  3: "WLR Panel",
-};
 
 export function PatientPanelResults({ result }: { result: PanelResultView }) {
-  const [openPanel, setOpenPanel] = useState<number | null>(result.panels[0]?.formType ?? null);
+  const unifiedMarkers = result.panels.flatMap((panel) => panel.markers);
 
   const formatDate = (d: string | null) => (d ? new Date(d).toLocaleDateString() : "—");
 
@@ -69,61 +61,30 @@ export function PatientPanelResults({ result }: { result: PanelResultView }) {
         <section className="space-y-4">
           <h2 className="text-sm font-semibold text-slate-800">Blood test results</h2>
           <p className="text-xs text-slate-600">
-            Biomarker fold values and reference ranges from your panel.
+            Biomarker fold values and reference ranges from your integrated marker panel.
           </p>
-          <div className="space-y-3">
-            {result.panels.map((panel) => {
-              const label = PANEL_LABELS[panel.formType] ?? panel.formName;
-              const isOpen = openPanel === panel.formType;
-              return (
-                <div
-                  key={panel.formType}
-                  className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenPanel(isOpen ? null : panel.formType)}
-                    className="flex w-full items-center justify-between bg-brand px-4 py-2.5 text-left text-sm font-semibold text-white hover:opacity-90 transition-opacity"
-                  >
-                    <span>{label}</span>
-                    <span
-                      className={cn(
-                        "text-white text-xs transition-transform",
-                        isOpen ? "rotate-90" : "rotate-0"
-                      )}
-                    >
-                      ▸
-                    </span>
-                  </button>
-                  {isOpen && (
-                    <div className="border-t border-slate-200">
-                      <table className="min-w-full text-left text-sm text-slate-700">
-                        <thead className="bg-slate-50">
-                          <tr>
-                            <th className="px-3 py-2 font-semibold">Biomarker</th>
-                            <th className="px-3 py-2 font-semibold">Fold</th>
-                            <th className="px-3 py-2 font-semibold">Reference range</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {panel.markers.map((m, i) => (
-                            <tr key={i} className="border-t border-slate-100">
-                              <td className="px-3 py-2 font-medium text-slate-900">{m.name}</td>
-                              <td className="px-3 py-2">
-                                {m.foldValue != null ? String(m.foldValue) : "—"}
-                              </td>
-                              <td className="px-3 py-2 text-slate-600">
-                                {m.referenceRange || "—"}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="bg-brand px-4 py-2.5 text-left text-sm font-semibold text-white">Marker values</div>
+            <div className="border-t border-slate-200">
+              <table className="min-w-full text-left text-sm text-slate-700">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="px-3 py-2 font-semibold">Biomarker</th>
+                    <th className="px-3 py-2 font-semibold">Fold</th>
+                    <th className="px-3 py-2 font-semibold">Reference range</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {unifiedMarkers.map((m, i) => (
+                    <tr key={`${m.id}-${i}`} className="border-t border-slate-100">
+                      <td className="px-3 py-2 font-medium text-slate-900">{m.name}</td>
+                      <td className="px-3 py-2">{m.foldValue != null ? String(m.foldValue) : "—"}</td>
+                      <td className="px-3 py-2 text-slate-600">{m.referenceRange || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
       </div>

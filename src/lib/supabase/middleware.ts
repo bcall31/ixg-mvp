@@ -34,8 +34,20 @@ export async function updateSession(request: NextRequest) {
     pathname === "/sign-up" ||
     pathname === "/forgot-password"
   ) {
-    // Let /auth/next run so it can do role-based redirect; don't redirect logged-in users back to it
-    if (user && pathname !== "/auth/next") {
+    // Let /auth/next run so it can do role-based redirect; don't redirect logged-in users back to it.
+    // Do not redirect away from /sign-in: sign-out navigates here and cookies must clear without
+    // immediately bouncing back to /auth/next (otherwise users cannot sign out).
+    // Do not redirect these /auth/* routes — otherwise: account-issue ↔ auth/next loops; sign-out
+    // never runs; OAuth callback can break.
+    const skipLoggedInBounceToAuthNext =
+      pathname === "/auth/next" ||
+      pathname === "/sign-in" ||
+      pathname === "/auth/account-issue" ||
+      pathname === "/auth/sign-out" ||
+      pathname.startsWith("/auth/callback") ||
+      pathname.startsWith("/auth/confirm");
+
+    if (user && !skipLoggedInBounceToAuthNext) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = "/auth/next";
       const next = pathname === "/sign-in" ? request.nextUrl.searchParams.get("next") : null;

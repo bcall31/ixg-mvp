@@ -2,7 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
 import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
-import { getGuidanceFlagsForResults, sortPanelResultsByTestDateDesc } from "@/lib/optimizationPlans";
+import {
+  getGuidanceFlagsForResults,
+  getPlanRequestFlagsForResults,
+  sortPanelResultsByTestDateDesc,
+} from "@/lib/optimizationPlans";
+import { RequestPlanButton } from "./RequestPlanButton";
+import { AutoOpenPlanLink } from "./AutoOpenPlanLink";
 
 function formatTestDate(reportDate: string | null, createdAt: string): string {
   const raw = reportDate || createdAt;
@@ -14,7 +20,12 @@ function formatTestDate(reportDate: string | null, createdAt: string): string {
   });
 }
 
-export default async function PlanPage() {
+export default async function PlanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ openResultId?: string }>;
+}) {
+  const { openResultId } = await searchParams;
   const appUser = await getAppUser();
   if (!appUser) redirect("/sign-in?next=/app/plan");
   if (appUser.profile.role !== "patient") redirect("/app");
@@ -22,9 +33,11 @@ export default async function PlanPage() {
   const history = await getPanelResultsHistoryForUser(appUser.id);
   const sorted = sortPanelResultsByTestDateDesc(history);
   const flags = await getGuidanceFlagsForResults(sorted.map((r) => r.id));
+  const requestFlags = await getPlanRequestFlagsForResults(appUser.id, sorted.map((r) => r.id));
 
   return (
     <div>
+      {openResultId ? <AutoOpenPlanLink resultId={openResultId} /> : null}
       <PatientBreadcrumbs
         items={[{ label: "Dashboard", href: "/app" }, { label: "Optimization plan" }]}
       />
@@ -59,6 +72,7 @@ export default async function PlanPage() {
             <tbody className="divide-y divide-slate-100">
               {sorted.map((row) => {
                 const has = flags.get(row.id) ?? false;
+                const requested = requestFlags.get(row.id) ?? false;
                 return (
                   <tr key={row.id} className="hover:bg-slate-50/80">
                     <td className="px-4 py-3 font-medium text-slate-900">
@@ -67,6 +81,8 @@ export default async function PlanPage() {
                     <td className="px-4 py-3 text-slate-600">
                       {has ? (
                         <span className="text-green-700">Available</span>
+                      ) : requested ? (
+                        <span className="text-amber-700">Requested</span>
                       ) : (
                         <span className="text-slate-400">Not yet added</span>
                       )}
@@ -75,12 +91,15 @@ export default async function PlanPage() {
                       {has ? (
                         <Link
                           href={`/app/plan/${row.id}`}
+                          data-plan-result-id={row.id}
                           className="font-medium text-brand hover:underline"
                         >
                           Open
                         </Link>
+                      ) : requested ? (
+                        <span className="text-slate-400">Pending</span>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <RequestPlanButton panelResultId={row.id} />
                       )}
                     </td>
                   </tr>

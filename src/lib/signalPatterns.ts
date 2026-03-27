@@ -461,7 +461,7 @@ export async function getSignalHeadlineForPanelOrInterventionsFallback(
   return interventions.items[0]?.label ?? interventions.items[0]?.category_label ?? undefined;
 }
 
-export async function getTriggeredSignalPatternsForResult(result: PanelResultView) {
+async function getTriggeredSignalPatternsForResult(result: PanelResultView) {
   const supabase = await createClient();
 
   const {
@@ -552,7 +552,7 @@ export async function getSignalPatternHeadlineForResult(
 }
 
 /** Convenience: headline with interventions fallback so the UI doesn't go blank. */
-export async function getSignalHeadlineOrInterventionsFallback(result: PanelResultView, partnerId: string | null) {
+async function getSignalHeadlineOrInterventionsFallback(result: PanelResultView, partnerId: string | null) {
   const headline = await getSignalPatternHeadlineForResult(result, partnerId);
   if (headline) return headline;
 

@@ -1,5 +1,10 @@
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
+import { getUnifiedV2BridgeForPanelResults } from "@/lib/unifiedInflammation";
+import {
+  getGuidanceFlagsForResults,
+  getPlanRequestFlagsForResults,
+} from "@/lib/optimizationPlans";
 import { PatientDashboardTestRow } from "@/components/PatientDashboardTestRow";
 import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
 import { CTABlock } from "@/components/CTABlock";
@@ -39,6 +44,26 @@ export default async function AppDashboardPage() {
     appUser.profile.role === "patient" ? await getPanelResultsHistoryForUser(appUser.id) : [];
   const latestTwo = recentResults.slice(-2).reverse();
 
+  const unifiedUiEnabled = process.env.NEXT_PUBLIC_UNIFIED_INFLAMMATION_UI === "true";
+  const unifiedByPanel =
+    unifiedUiEnabled && appUser.profile.role === "patient" && latestTwo.length > 0
+      ? await getUnifiedV2BridgeForPanelResults(
+          appUser.id,
+          appUser.profile.partner_id,
+          latestTwo.map((r) => r.id)
+        )
+      : new Map();
+
+  const planResultIds = latestTwo.map((r) => r.id);
+  const guidanceFlags =
+    appUser.profile.role === "patient" && planResultIds.length > 0
+      ? await getGuidanceFlagsForResults(planResultIds)
+      : new Map<string, boolean>();
+  const planRequestFlags =
+    appUser.profile.role === "patient" && planResultIds.length > 0
+      ? await getPlanRequestFlagsForResults(appUser.id, planResultIds)
+      : new Map<string, boolean>();
+
   return (
     <>
       <PatientBreadcrumbs items={[{ label: "Dashboard" }]} />
@@ -66,6 +91,9 @@ export default async function AppDashboardPage() {
               key={result.id}
               result={result}
               sectionLabel={idx === 0 ? "Most recent panel" : "Previous panel"}
+              unifiedV2={unifiedByPanel.get(result.id)}
+              hasPlan={guidanceFlags.get(result.id) ?? false}
+              planRequested={planRequestFlags.get(result.id) ?? false}
             />
           ))}
         </div>

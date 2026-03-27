@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { DEFAULT_GUIDANCE_DISCLAIMER } from "@/lib/optimizationPlans";
+import {
+  DEFAULT_GUIDANCE_DISCLAIMER,
+  PROVIDER_OPTIMIZATION_PLAN_CATEGORY_ID,
+} from "@/lib/optimizationPlans";
 
 type ItemInput = {
   category_id: string;
@@ -17,19 +21,21 @@ type ItemInput = {
  */
 export async function POST(request: Request) {
   const appUser = await getAppUser();
-  // Optimization plans are managed by providers.
-  if (!appUser || appUser.profile.role !== "provider") {
+  const role = appUser?.profile.role;
+  if (!appUser || (role !== "provider" && role !== "admin")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
   const partnerId = appUser.profile.partner_id;
   if (!partnerId) {
-    return NextResponse.json({ error: "Admin must belong to a partner" }, { status: 400 });
+    return NextResponse.json({ error: "Account must belong to a partner organization" }, { status: 400 });
   }
 
   let body: {
     panel_result_id?: string;
     title?: string | null;
     disclaimer_md?: string | null;
+    /** Single free-text plan (provider portal); stored as one intervention category row. */
+    content_md?: string | null;
     items?: ItemInput[];
   };
   try {
@@ -47,7 +53,7 @@ export async function POST(request: Request) {
 
   const { data: pr, error: prErr } = await supabase
     .from("panel_results")
-    .select("id, user_id")
+    .select("id, user_id, report_date, created_at")
     .eq("id", panelResultId)
     .single();
 
@@ -68,10 +74,22 @@ export async function POST(request: Request) {
     );
   }
 
+  let filteredItems: ItemInput[] = [];
   const items = Array.isArray(body.items) ? body.items : [];
-  const filteredItems = items.filter(
+  const fromGrid = items.filter(
     (i) => i.category_id && typeof i.category_id === "string" && (i.content_md ?? "").trim().length > 0
   );
+  if (fromGrid.length) {
+    filteredItems = fromGrid;
+  } else if (typeof body.content_md === "string" && body.content_md.trim().length > 0) {
+    filteredItems = [
+      {
+        category_id: PROVIDER_OPTIMIZATION_PLAN_CATEGORY_ID,
+        content_md: body.content_md.trim(),
+        sort_order: 0,
+      },
+    ];
+  }
 
   if (!filteredItems.length) {
     return NextResponse.json(
@@ -122,6 +140,28 @@ export async function POST(request: Request) {
   if (itemsErr) {
     await supabase.from("optimization_plans").delete().eq("id", plan.id);
     return NextResponse.json({ error: itemsErr.message }, { status: 500 });
+  }
+
+  // Best-effort patient notification for newly published guidance.
+  try {
+    const admin = createAdminClient();
+    const dateLabel = new Date(pr.report_date || pr.created_at).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    const title = "New optimization plan available";
+    const bodyText = `Your provider published a new optimization plan for your ${dateLabel} test report.`;
+    await admin.from("notifications").insert({
+      recipient_id: pr.user_id,
+      actor_id: appUser.id,
+      kind: "optimization_plan_published",
+      title,
+      body: bodyText,
+      panel_result_id: panelResultId,
+    });
+  } catch (e) {
+    console.warn("Failed to create optimization plan notification", e);
   }
 
   return NextResponse.json({ id: plan.id });

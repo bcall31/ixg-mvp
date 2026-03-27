@@ -3,13 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { PanelResultView } from "@/lib/data";
-import { panelScoreFromMarkers, severityFromScore, severityLabel, severityColors } from "@/lib/panelScore";
-
-const PANEL_LABELS: Record<number, string> = {
-  1: "APX",
-  2: "TAI",
-  3: "WLR",
-};
+import { aggregateScoreFromPanels, severityFromScore, severityLabel, severityColors } from "@/lib/panelScore";
 
 function formatDate(dateStr: string | null): string {
   if (!dateStr) return "—";
@@ -30,10 +24,7 @@ export function HistoryListClient({ history }: { history: PanelResultView[] }) {
     <div className="mt-6 space-y-2">
       {list.map((result) => {
         const dateLabel = formatDate(result.report_date) || formatDate(result.created_at);
-        const testNames = result.panels
-          .map((p) => PANEL_LABELS[p.formType] ?? p.formName)
-          .filter(Boolean);
-        const testsLabel = testNames.length ? testNames.join(", ") : "Panel";
+        const testsLabel = "Integrated marker panel";
         const isOpen = openId === result.id;
 
         return (
@@ -61,19 +52,17 @@ export function HistoryListClient({ history }: { history: PanelResultView[] }) {
             {isOpen && (
               <div className="border-t border-slate-100 px-4 pb-4 pt-2">
                 <div className="mb-3 flex flex-wrap gap-2">
-                  {result.panels.map((panel) => {
-                    const score = panelScoreFromMarkers(panel.markers);
+                  {(() => {
+                    const score = aggregateScoreFromPanels(result.panels);
                     const severity = severityFromScore(score);
-                    const label = PANEL_LABELS[panel.formType] ?? panel.formName;
                     return (
                       <span
-                        key={panel.formType}
                         className={`rounded-full border px-2.5 py-1 text-xs font-medium ${severityColors[severity]}`}
                       >
-                        {label}: {score} ({severityLabel(severity)})
+                        Overall: {score} ({severityLabel(severity)})
                       </span>
                     );
-                  })}
+                  })()}
                 </div>
                 <Link
                   href={`/app/history/${result.id}`}

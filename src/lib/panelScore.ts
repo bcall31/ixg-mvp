@@ -64,3 +64,15 @@ export const severityBarColors = {
   elevated: "bg-orange-500",
   high: "bg-red-500",
 } as const;
+
+export type MarkerLike = { foldValue: number | null };
+
+export function aggregateScoreFromPanels(
+  panels: { markers: MarkerLike[] }[]
+): number {
+  const allMarkers: MarkerLike[] = [];
+  for (const panel of panels) {
+    allMarkers.push(...panel.markers);
+  }
+  return panelScoreFromMarkers(allMarkers);
+}

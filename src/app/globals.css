@@ -15,9 +15,22 @@
   --brand-primary: var(--partner-primary);
   --brand-accent: var(--partner-accent, var(--partner-primary));
   --brand-muted: 148 163 184;
+  /* Dynamic text tones derived from partner primary. */
+  --brand-heading-color: color-mix(in srgb, rgb(var(--brand-primary)) 78%, black);
+  --brand-copy-color: color-mix(in srgb, rgb(var(--brand-primary)) 24%, rgb(var(--foreground)));
   /* Soft tint of the partner primary for the app background */
   background:
     radial-gradient(circle at top, rgb(var(--brand-primary) / 0.12), rgb(var(--brand-primary) / 0.04) 45%, rgb(var(--background)) 100%);
+}
+
+.app-theme h1,
+.app-theme h2,
+.app-theme h3 {
+  color: var(--brand-heading-color);
+}
+
+.app-theme .text-theme-body {
+  color: var(--brand-copy-color);
 }
 
 body {

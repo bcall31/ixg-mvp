@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { PanelResultView } from "@/lib/data";
+import type { UnifiedV2LensReport } from "@/lib/unifiedInflammation";
+import { PatientLensExplorer } from "@/components/PatientLensExplorer";
 import {
   panelScoreFromMarkers,
   severityFromScore,
@@ -44,6 +46,9 @@ interface PatientDashboardCardsProps {
   headlinesByFormType?: Partial<Record<number, string>>;
   /** When provided, panel links go to `/app/panel/{slug}?resultId=...` */
   panelResultId?: string;
+  /** Unified inflammation lens report (same panel; nested under scores when present). */
+  lensReport?: UnifiedV2LensReport | null;
+  initialLensCode?: string | null;
 }
 
 export function PatientDashboardCards({
@@ -54,6 +59,8 @@ export function PatientDashboardCards({
   mainFormType,
   headlinesByFormType,
   panelResultId,
+  lensReport,
+  initialLensCode,
 }: PatientDashboardCardsProps) {
   return (
     <div className="mt-6 space-y-4">
@@ -140,6 +147,14 @@ export function PatientDashboardCards({
           )
         );
       })}
+
+      {lensReport && lensReport.lenses.length > 0 && (
+        <PatientLensExplorer
+          report={lensReport}
+          initialLensCode={initialLensCode}
+          integrated
+        />
+      )}
     </div>
   );
 }

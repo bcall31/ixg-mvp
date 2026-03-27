@@ -1,8 +1,49 @@
-# Supabase scripts
+# Supabase SQL Runbook
 
-Run these in the **Supabase Dashboard → SQL Editor** (or via `supabase db execute` if using the CLI).
+Use this folder for **manual / utility SQL only**.  
+For schema/state changes, prefer numbered files in `supabase/migrations`.
 
-- **create-admin.sql** — Promote an existing Auth user to admin (no partner by default). See comments in the file.
-- **assign-admin-partner.sql** — Assign an admin to a partner so they can create providers. Use this if "Create provider" returns "Admin has no partner assigned".
-- **report-forms-and-markers.sql** — Create `report_forms`, `markers`, and `marker_map` tables and policies, then seed APX/TAI/WLR forms.
-- **ixg_markers_reference.csv** — Canonical marker list (IDs, names, descriptions, panel membership) used by the admin “Import markers” feature.
+## Recommended Order (fresh environment)
+
+1. Run migrations in sequence:
+   - `001_initial.sql`
+   - `002_provider_update_partners.sql`
+   - `003_optimization_plans.sql`
+   - `004_unified_inflammation_v2.sql`
+   - `005_provider_portal_rls_and_notifications.sql`
+   - `006_notifications_recipient_only.sql`
+
+2. Run utility scripts from this folder only when needed (see below).
+
+## Utility Scripts (manual / operational)
+
+- `create-admin.sql`  
+  Promote an existing auth user to app admin.
+
+- `assign-admin-partner.sql`  
+  Attach an admin to a partner when provider/admin creation flows require partner ownership.
+
+- `expose-unified-inflammation-api.sql`  
+  Expose `unified_inflammation` schema to PostgREST API (if not already configured in dashboard).
+
+- `image-bucket.sql`  
+  Storage bucket setup.
+
+- `notifications.sql`  
+  Legacy notification bootstrap (table + base policies). Keep for reference in existing environments.
+
+## Legacy Setup Scripts (reference only)
+
+These are retained for historical compatibility and one-off recovery:
+
+- `report-forms-and-markers.sql`
+- `intervention-library.sql`
+- `signal-pattern-library.sql`
+- `signal-pattern-library-seed.sql`
+
+Prefer migrations and app APIs over re-running these in active environments.
+
+## Reference Assets
+
+- `ixg_markers_reference.csv` — marker import source used by admin marker import.
+- `intervention-library-seed.json` — intervention seed payload reference.

@@ -3,11 +3,12 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import type { AppRole } from "@/lib/types";
-import { createClient } from "@/lib/supabase/client";
+import { signOutAndRedirect } from "@/lib/auth/signOutAndRedirect";
 import { NotificationsPanel } from "@/components/notifications/NotificationsPanel";
+import { createClient } from "@/lib/supabase/client";
 import IxgLogo from "@/img/IXG BSC app logo.png";
 
 type NavIconType = "home" | "chart" | "doc" | "person" | "users" | "cog" | "plan";
@@ -145,23 +146,37 @@ interface AppNavProps {
 /** Top header with hamburger menu; drawer contains Results, History, Resources, Profile, etc. */
 export function AppNav({ appName, role, logoUrl, lightPrimary }: AppNavProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const navItems = navItemsForRole(role);
 
-  async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+  function handleSignOut() {
     setMenuOpen(false);
-    router.push("/sign-in");
-    router.refresh();
+    signOutAndRedirect();
   }
 
   // Close drawers on route change (e.g. after clicking a link)
   useEffect(() => {
     setMenuOpen(false);
     setNotificationsOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const supabase = createClient();
+    void supabase.auth.getUser().then(async ({ data: authData }) => {
+      const userId = authData.user?.id;
+      if (!userId) {
+        setUnreadCount(0);
+        return;
+      }
+      const { count } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("recipient_id", userId)
+        .is("read_at", null);
+      setUnreadCount(count ?? 0);
+    });
   }, [pathname]);
 
   // Prevent body scroll when drawer is open on mobile
@@ -208,7 +223,7 @@ export function AppNav({ appName, role, logoUrl, lightPrimary }: AppNavProps) {
                 setMenuOpen(false);
               }}
               className={cn(
-                "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-brand",
+                "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-brand",
                 lightPrimary
                   ? "text-slate-800 hover:bg-black/5 hover:text-slate-900"
                   : "text-white/90 hover:bg-white/10 hover:text-white"
@@ -228,6 +243,11 @@ export function AppNav({ appName, role, logoUrl, lightPrimary }: AppNavProps) {
                   d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
                 />
               </svg>
+              {unreadCount > 0 ? (
+                <span className="absolute -mt-6 ml-5 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              ) : null}
             </button>
             <button
               type="button"
@@ -321,6 +341,8 @@ export function AppNav({ appName, role, logoUrl, lightPrimary }: AppNavProps) {
       <NotificationsPanel
         open={notificationsOpen}
         onClose={() => setNotificationsOpen(false)}
+        onUnreadCountChange={setUnreadCount}
+        role={role}
       />
     </>
   );

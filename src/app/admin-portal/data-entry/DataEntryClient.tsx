@@ -3,12 +3,6 @@
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type FormRow = {
-  id: string;
-  name: string;
-  type: number;
-};
-
 type MarkerRow = {
   id: string;
   name: string;
@@ -24,12 +18,11 @@ type MappingRow = {
 };
 
 interface DataEntryClientProps {
-  forms: FormRow[];
   markers: MarkerRow[];
   mappings: MappingRow[];
 }
 
-export function DataEntryClient({ forms, markers, mappings }: DataEntryClientProps) {
+export function DataEntryClient({ markers, mappings }: DataEntryClientProps) {
   const supabase = useMemo(() => createClient(), []);
 
   const [patientName, setPatientName] = useState("");
@@ -51,7 +44,6 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
-  const [openPanels, setOpenPanels] = useState<Record<string, boolean>>({});
 
   const RATIO_MARKER_NAME = "LDHA : LDHB Ratio";
   const ratioMarker = useMemo(
@@ -83,6 +75,42 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
     return result;
   }, [markers, mappings]);
 
+  const unifiedMarkers = useMemo(() => {
+    const sortByMappingId = new Map(mappings.map((m) => [m.id, m.sort_order]));
+    const rows: {
+      marker: MarkerRow;
+      markerId: string;
+      reportFormId: string;
+      sortOrder: number;
+    }[] = [];
+
+    for (const group of Object.values(markersByFormId)) {
+      for (const item of group) {
+        const existing = rows.find((r) => r.markerId === item.marker.id);
+        const sortOrder = sortByMappingId.get(item.mappingId) ?? 0;
+        const reportFormId =
+          mappings.find((m) => m.id === item.mappingId)?.report_form_id ?? "";
+        if (!existing) {
+          rows.push({
+            marker: item.marker,
+            markerId: item.marker.id,
+            reportFormId,
+            sortOrder,
+          });
+          continue;
+        }
+        if (sortOrder < existing.sortOrder) {
+          existing.sortOrder = sortOrder;
+          existing.reportFormId = reportFormId;
+        }
+      }
+    }
+
+    rows.sort((a, b) => a.sortOrder - b.sortOrder || a.marker.name.localeCompare(b.marker.name));
+    return rows;
+  }, [markersByFormId, mappings]);
+  const defaultReportFormId = unifiedMarkers[0]?.reportFormId ?? "";
+
   function keyForValue(reportFormId: string, markerId: string) {
     return `${reportFormId}:${markerId}`;
   }
@@ -90,10 +118,6 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
   function handleChangeFold(reportFormId: string, markerId: string, value: string) {
     const key = keyForValue(reportFormId, markerId);
     setFoldValues((prev) => ({ ...prev, [key]: value }));
-  }
-
-  function togglePanel(formId: string) {
-    setOpenPanels((prev) => ({ ...prev, [formId]: !prev[formId] }));
   }
 
   /** Returns user_id if name and email match an existing user; otherwise sets saveError and returns null. */
@@ -159,16 +183,16 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
         fold_value: number;
       }[] = [];
 
-      for (const map of mappings) {
-        const key = keyForValue(map.report_form_id, map.marker_id);
+      for (const row of unifiedMarkers) {
+        const key = keyForValue(row.reportFormId, row.markerId);
         const raw = foldValues[key];
         if (!raw) continue;
         const num = Number(raw);
         if (!Number.isFinite(num)) continue;
         rows.push({
           panel_result_id: panelResultId,
-          report_form_id: map.report_form_id,
-          marker_id: map.marker_id,
+          report_form_id: row.reportFormId,
+          marker_id: row.markerId,
           fold_value: num,
         });
       }
@@ -180,7 +204,21 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
         }
       }
 
-      setSaveSuccess("Panel results saved.");
+      const ingestRes = await fetch("/api/admin/ingest-unified-panel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ panel_result_id: panelResultId }),
+      });
+      const ingestJson = (await ingestRes.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+
+      if (ingestRes.ok && ingestJson.ok) {
+        setSaveSuccess("Panel results saved. Unified model (v2) scoring updated.");
+      } else {
+        if (ingestJson.error) {
+          console.warn("[data-entry] unified v2 ingest:", ingestJson.error);
+        }
+        setSaveSuccess("Panel results saved.");
+      }
       setFoldValues({});
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Failed to save results.");
@@ -219,22 +257,17 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
     lines.push(`${escapeCsv("Notes")},${escapeCsv(notes)}`);
     lines.push("");
 
-    lines.push("Panel,Biomarker,Fold,Reference range");
-    for (const form of formsSorted) {
-      const panelLabel = form.type === 1 ? "APX" : form.type === 2 ? "TAI" : "WLR";
-      const rows = markersByFormId[form.id] ?? [];
-      for (const { marker } of rows) {
-        const key = keyForValue(form.id, marker.id);
-        const fold = foldValues[key] ?? "";
-        const ref = marker.reference_range ?? "";
-        lines.push(`${escapeCsv(panelLabel)},${escapeCsv(marker.name)},${escapeCsv(fold)},${escapeCsv(ref)}`);
-      }
-      if (ratioMarker) {
-        const key = keyForValue(form.id, ratioMarker.id);
-        const fold = foldValues[key] ?? "";
-        const ref = ratioMarker.reference_range ?? "0.1 - 1.2";
-        lines.push(`${escapeCsv(panelLabel)},${escapeCsv(ratioMarker.name)},${escapeCsv(fold)},${escapeCsv(ref)}`);
-      }
+    lines.push("Biomarker,Fold,Reference range");
+    for (const row of unifiedMarkers) {
+      const key = keyForValue(row.reportFormId, row.markerId);
+      const fold = foldValues[key] ?? "";
+      const ref = row.marker.reference_range ?? "";
+      lines.push(`${escapeCsv(row.marker.name)},${escapeCsv(fold)},${escapeCsv(ref)}`);
+    }
+    if (ratioMarker && !unifiedMarkers.some((r) => r.markerId === ratioMarker.id)) {
+      lines.push(
+        `${escapeCsv(ratioMarker.name)},${escapeCsv("")},${escapeCsv(ratioMarker.reference_range ?? "0.1 - 1.2")}`
+      );
     }
 
     const csv = lines.join("\r\n");
@@ -248,8 +281,6 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
     win.print();
     win.close();
   }
-
-  const formsSorted = [...forms].sort((a, b) => a.type - b.type);
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
@@ -405,109 +436,77 @@ export function DataEntryClient({ forms, markers, mappings }: DataEntryClientPro
         <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-sm font-semibold text-slate-800">Blood test results</h2>
           <p className="mt-1 text-xs text-slate-600">
-            Each panel section shows the markers currently mapped to that report form. Enter fold values per biomarker;
-            reference ranges are configured on the marker definitions.
+            Enter fold values for the unified marker set. Reference ranges are configured on marker definitions.
           </p>
 
-          <div className="space-y-4">
-            {formsSorted.map((form) => {
-              const rows = markersByFormId[form.id] ?? [];
-              const panelLabel = form.type === 1 ? "APX Panel" : form.type === 2 ? "TAI Panel" : "WLR Panel";
-              const isOpen = openPanels[form.id] ?? false;
-              return (
-                <div
-                  key={form.id}
-                  className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
-                >
-                  <button
-                    type="button"
-                    onClick={() => togglePanel(form.id)}
-                    className="flex w-full items-center justify-between bg-[#3066CC] px-4 py-2.5 text-left text-sm font-semibold text-white hover:bg-[#2855b3] transition-colors"
-                  >
-                    <span>{panelLabel}</span>
-                    <span
-                      className={`ml-2 text-white text-xs transition-transform ${
-                        isOpen ? "rotate-90" : "rotate-0"
-                      }`}
-                    >
-                      ▸
-                    </span>
-                  </button>
-                  {isOpen && (
-                    <div className="border-t border-slate-200 bg-white">
-                      <table className="min-w-full text-left text-xs text-slate-700">
-                        <thead className="bg-slate-50">
-                          <tr>
-                            <th className="px-3 py-2 font-semibold">Biomarker</th>
-                            <th className="px-3 py-2 font-semibold">Fold</th>
-                            <th className="px-3 py-2 font-semibold">Reference range</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rows.length === 0 && !ratioMarker ? (
-                            <tr className="border-t border-slate-100">
-                              <td className="px-3 py-3 text-[12px] text-slate-500" colSpan={3}>
-                                No markers mapped to this panel yet. Use Result Forms → Edit to attach markers.
-                              </td>
-                            </tr>
-                          ) : (
-                            <>
-                              {rows
-                                .filter((r) => r.marker.name !== RATIO_MARKER_NAME)
-                                .map(({ marker }) => (
-                                  <tr key={marker.id} className="border-t border-slate-100">
-                                    <td className="px-3 py-2 align-top text-[13px] font-medium text-slate-900">
-                                      {marker.name}
-                                    </td>
-                                    <td className="px-3 py-1.5 align-top">
-                                      <input
-                                        type="number"
-                                        step="0.1"
-                                        inputMode="decimal"
-                                        value={foldValues[keyForValue(form.id, marker.id)] ?? ""}
-                                        onChange={(e) => handleChangeFold(form.id, marker.id, e.target.value)}
-                                        className="mt-0.5 block w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-900"
-                                      />
-                                    </td>
-                                    <td className="px-3 py-2 align-top text-[11px] text-slate-600">
-                                      {marker.reference_range || "—"}
-                                    </td>
-                                  </tr>
-                                ))}
-                              {ratioMarker && (
-                                <>
-                                  <tr className="border-t-2 border-slate-300 bg-slate-100">
-                                    <td colSpan={3} className="py-2" aria-hidden />
-                                  </tr>
-                                  <tr className="border-t border-slate-100 bg-slate-50/50">
-                                    <td className="px-3 py-2 align-top text-[13px] font-medium text-slate-900">
-                                      {RATIO_MARKER_NAME}
-                                    </td>
-                                    <td className="px-3 py-1.5 align-top">
-                                      <input
-                                        type="number"
-                                        step="0.1"
-                                        inputMode="decimal"
-                                        value={foldValues[keyForValue(form.id, ratioMarker.id)] ?? ""}
-                                        onChange={(e) => handleChangeFold(form.id, ratioMarker.id, e.target.value)}
-                                        className="mt-0.5 block w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-900"
-                                      />
-                                    </td>
-                                    <td className="px-3 py-2 align-top text-[11px] text-slate-600">
-                                      {ratioMarker.reference_range || "0.1 - 1.2"}
-                                    </td>
-                                  </tr>
-                                </>
-                              )}
-                            </>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="bg-brand px-4 py-2.5 text-sm font-semibold text-white">Unified marker panel</div>
+            <div className="border-t border-slate-200 bg-white">
+              <table className="min-w-full text-left text-xs text-slate-700">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="px-3 py-2 font-semibold">Biomarker</th>
+                    <th className="px-3 py-2 font-semibold">Fold</th>
+                    <th className="px-3 py-2 font-semibold">Reference range</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {unifiedMarkers.length === 0 ? (
+                    <tr className="border-t border-slate-100">
+                      <td className="px-3 py-3 text-[12px] text-slate-500" colSpan={3}>
+                        No marker mappings available yet. Configure marker mappings in admin settings.
+                      </td>
+                    </tr>
+                  ) : (
+                    unifiedMarkers
+                      .filter((r) => r.marker.name !== RATIO_MARKER_NAME)
+                      .map((row) => (
+                        <tr key={row.markerId} className="border-t border-slate-100">
+                          <td className="px-3 py-2 align-top text-[13px] font-medium text-slate-900">
+                            {row.marker.name}
+                          </td>
+                          <td className="px-3 py-1.5 align-top">
+                            <input
+                              type="number"
+                              step="0.1"
+                              inputMode="decimal"
+                              value={foldValues[keyForValue(row.reportFormId, row.markerId)] ?? ""}
+                              onChange={(e) => handleChangeFold(row.reportFormId, row.markerId, e.target.value)}
+                              className="mt-0.5 block w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-900"
+                            />
+                          </td>
+                          <td className="px-3 py-2 align-top text-[11px] text-slate-600">
+                            {row.marker.reference_range || "—"}
+                          </td>
+                        </tr>
+                      ))
                   )}
-                </div>
-              );
-            })}
+                  {ratioMarker && !unifiedMarkers.some((r) => r.markerId === ratioMarker.id) && (
+                    <tr className="border-t border-slate-100 bg-slate-50/50">
+                      <td className="px-3 py-2 align-top text-[13px] font-medium text-slate-900">
+                        {RATIO_MARKER_NAME}
+                      </td>
+                      <td className="px-3 py-1.5 align-top">
+                        <input
+                          type="number"
+                          step="0.1"
+                          inputMode="decimal"
+                          value={foldValues[keyForValue(defaultReportFormId, ratioMarker.id)] ?? ""}
+                          onChange={(e) =>
+                            handleChangeFold(defaultReportFormId, ratioMarker.id, e.target.value)
+                          }
+                          disabled={!defaultReportFormId}
+                          className="mt-0.5 block w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-900"
+                        />
+                      </td>
+                      <td className="px-3 py-2 align-top text-[11px] text-slate-600">
+                        {ratioMarker.reference_range || "0.1 - 1.2"}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div className="space-y-2 pt-2">

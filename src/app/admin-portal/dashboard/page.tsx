@@ -56,7 +56,7 @@ export default async function AdminPortalDashboardPage() {
         >
           <h2 className="text-sm font-semibold text-slate-800">Data Entry</h2>
           <p className="mt-1 text-xs text-slate-600">
-            Enter panel results for individuals: APX, TAI, and WLR markers with fold values and sample info.
+            Enter one unified marker panel for each test date, with fold values and sample metadata.
           </p>
           <p className="mt-3 text-xs font-medium text-brand">Go to Data Entry →</p>
         </Link>
@@ -70,17 +70,6 @@ export default async function AdminPortalDashboardPage() {
             Create and view provider accounts. Share the admin portal URL and credentials.
           </p>
           <p className="mt-3 text-xs font-medium text-brand">Go to Providers →</p>
-        </Link>
-
-        <Link
-          href="/admin-portal/result-forms"
-          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
-        >
-          <h2 className="text-sm font-semibold text-slate-800">Result forms</h2>
-          <p className="mt-1 text-xs text-slate-600">
-            Review the APX, TAI, and WLR report forms and manage how markers attach to each.
-          </p>
-          <p className="mt-3 text-xs font-medium text-brand">Go to Result Forms →</p>
         </Link>
 
         <Link
@@ -103,6 +92,17 @@ export default async function AdminPortalDashboardPage() {
             Edit signal patterns: triggers, panel scope, summaries, and UI priority for patient headlines.
           </p>
           <p className="mt-3 text-xs font-medium text-brand">Go to Signals →</p>
+        </Link>
+
+        <Link
+          href="/admin-portal/unified-inflammation"
+          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
+        >
+          <h2 className="text-sm font-semibold text-slate-800">Unified Inflammation (v2)</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            View the multi-lens scoring config and library counts in the unified_inflammation schema (read-only).
+          </p>
+          <p className="mt-3 text-xs font-medium text-brand">Open unified model →</p>
         </Link>
 
         <Link

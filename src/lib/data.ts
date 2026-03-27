@@ -1,6 +1,8 @@
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPartnerBySlug } from "@/lib/partners";
+import { ensureUnifiedInflammationSubjectForPatient } from "@/lib/unifiedInflammation";
 import type { CanonicalResult, PartnerTheme } from "@/lib/types";
 
 export type PatientStatus = "invited" | "active";
@@ -39,21 +41,28 @@ export interface AppUser {
   partnerTheme: PartnerTheme;
 }
 
-/** Get current user, profile, and partner. Creates profile if missing. */
-export async function getAppUser(): Promise<AppUser | null> {
-  const supabase = await createClient();
+/**
+ * Build AppUser using the same Supabase client that already ran getUser() (important in Route Handlers:
+ * a second createClient() can miss refreshed session cookies when cookie writes fail silently).
+ */
+export async function getAppUserForAuthUser(supabase: SupabaseClient, authUser: User): Promise<AppUser | null> {
+  // maybeSingle: 0 rows returns null without treating it as a hard error (cleaner than .single() + PGRST116).
   const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser();
-  if (!authUser) return null;
-
-  let { data: profile } = await supabase
+    data: profile,
+    error: profileSelectError,
+  } = await supabase
     .from("profiles")
     .select("id, role, partner_id, full_name")
     .eq("id", authUser.id)
-    .single();
+    .maybeSingle();
 
-  if (!profile) {
+  if (profileSelectError) {
+    console.warn("[getAppUser] profiles select error:", profileSelectError.message, profileSelectError.code);
+  }
+
+  let resolvedProfile = profile ?? null;
+
+  if (!resolvedProfile) {
     const role = (authUser.user_metadata?.role as string) || "patient";
     const validRole = role === "provider" || role === "admin" ? role : "patient";
     const { data: inserted, error: insertError } = await supabase
@@ -64,30 +73,47 @@ export async function getAppUser(): Promise<AppUser | null> {
         role: validRole,
       })
       .select("id, role, partner_id, full_name")
-      .single();
-    profile = inserted;
-    // If insert failed (e.g. RLS or conflict), try reading again (another request may have created it)
-    if (!profile && insertError) {
+      .maybeSingle();
+    resolvedProfile = inserted ?? null;
+
+    // Race: trigger or parallel request may have inserted the row; duplicate key → read again.
+    if (!resolvedProfile) {
       const { data: retry } = await supabase
         .from("profiles")
         .select("id, role, partner_id, full_name")
         .eq("id", authUser.id)
-        .single();
-      profile = retry ?? null;
+        .maybeSingle();
+      resolvedProfile = retry ?? null;
+    }
+
+    if (!resolvedProfile && insertError) {
+      console.warn("[getAppUser] profiles insert failed:", insertError.message, insertError.code);
     }
   }
-  if (!profile) return null;
+  if (!resolvedProfile) {
+    console.warn("[getAppUser] no profile for auth user", authUser.id);
+    return null;
+  }
+
+  // v2: register patient in unified_inflammation.subjects (idempotent; needs service role + migration 007)
+  if (resolvedProfile.role === "patient") {
+    void ensureUnifiedInflammationSubjectForPatient(resolvedProfile.id, resolvedProfile.partner_id).then((r) => {
+      if (!r.ok && r.error) {
+        console.warn("[getAppUser] unified subject sync:", r.error);
+      }
+    });
+  }
 
   let partnerSlug = "demo";
   let partnerName = "iXG Companion";
   let partnerTheme: PartnerTheme = getPartnerBySlug("demo")!;
 
-  if (profile.partner_id) {
+  if (resolvedProfile.partner_id) {
     const { data: partner } = await supabase
       .from("partners")
       .select("id, slug, name, logo_url, primary_color, accent_color, cta_consult_url, cta_retest_url, enabled_modules")
-      .eq("id", profile.partner_id)
-      .single();
+      .eq("id", resolvedProfile.partner_id)
+      .maybeSingle();
     if (partner) {
       partnerSlug = partner.slug;
       partnerName = partner.name;
@@ -109,15 +135,25 @@ export async function getAppUser(): Promise<AppUser | null> {
     id: authUser.id,
     email: authUser.email,
     profile: {
-      id: profile.id,
-      role: profile.role as "patient" | "provider" | "admin",
-      partner_id: profile.partner_id,
-      full_name: profile.full_name,
+      id: resolvedProfile.id,
+      role: resolvedProfile.role as "patient" | "provider" | "admin",
+      partner_id: resolvedProfile.partner_id,
+      full_name: resolvedProfile.full_name,
     },
     partnerSlug,
     partnerName,
     partnerTheme,
   };
+}
+
+/** Get current user, profile, and partner. Creates profile if missing. */
+export async function getAppUser(): Promise<AppUser | null> {
+  const supabase = await createClient();
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+  if (!authUser) return null;
+  return getAppUserForAuthUser(supabase, authUser);
 }
 
 /** Get latest canonical result for current user (from Supabase). Returns null if none. */

@@ -39,7 +39,7 @@ export default async function AppLayout({
     redirect("/sign-in?next=/app&error=session");
   }
   if (!appUser) {
-    redirect("/sign-in?next=/app");
+    redirect("/sign-in?next=/app&error=session");
   }
 
   if (appUser.profile.role === "admin") {

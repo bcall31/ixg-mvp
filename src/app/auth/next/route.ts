@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { getAppUser } from "@/lib/data";
+import { getAppUserForAuthUser } from "@/lib/data";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 
 /** Allowed redirect pathnames (prevents open redirect). */
 function allowedNext(next: string | null): string {
@@ -19,11 +22,23 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const nextParam = allowedNext(searchParams.get("next"));
 
-  const appUser = await getAppUser();
-  if (!appUser) {
+  const supabase = await createClient();
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) {
     const url = new URL("/sign-in", request.url);
     url.searchParams.set("next", nextParam);
     return NextResponse.redirect(url);
+  }
+
+  // Use the same Supabase client for profile rows — a second createClient() in getAppUser() could
+  // run without the same session cookies in Route Handlers when cookie writes are no-ops.
+  const appUser = await getAppUserForAuthUser(supabase, authUser);
+  if (!appUser) {
+    // Do not send to /sign-in while a session exists — middleware would redirect back here (loop).
+    return NextResponse.redirect(new URL("/auth/account-issue", request.url));
   }
 
   if (appUser.profile.role === "provider") {

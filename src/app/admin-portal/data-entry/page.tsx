@@ -11,11 +11,6 @@ export default async function DataEntryPage() {
 
   const supabase = await createClient();
 
-  const { data: forms } = await supabase
-    .from("report_forms")
-    .select("id, name, type")
-    .order("type", { ascending: true });
-
   // Try to include reference_range, but gracefully fall back if the column
   // hasn't been added yet so markers still load.
   const { data: markersWithRange, error: markersErr } = await supabase
@@ -39,7 +34,6 @@ export default async function DataEntryPage() {
 
   return (
     <DataEntryClient
-      forms={(forms ?? []) as { id: string; name: string; type: number }[]}
       markers={
         (markers ?? []) as {
           id: string;

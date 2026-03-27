@@ -4,6 +4,14 @@ import type { PanelResultView } from "@/lib/data";
 export const DEFAULT_GUIDANCE_DISCLAIMER =
   "Educational guidance only—not medical advice, diagnosis, or treatment. Discuss changes with your healthcare provider.";
 
+/** intervention_categories.id from intervention-library seed; used for provider-authored free-text plans. */
+export const PROVIDER_OPTIMIZATION_PLAN_CATEGORY_ID = "partner_services";
+
+export type OptimizationPlanSummary = {
+  contentMd: string;
+  disclaimerMd: string | null;
+};
+
 export type OptimizationPlanItemView = {
   id: string;
   category_id: string;
@@ -47,6 +55,78 @@ export async function getGuidanceFlagsForResults(
   for (const row of data ?? []) {
     if (row.panel_result_id) map.set(row.panel_result_id, true);
   }
+  return map;
+}
+
+/**
+ * For each panel result id, whether this patient already requested a plan.
+ */
+export async function getPlanRequestFlagsForResults(
+  patientUserId: string,
+  resultIds: string[]
+): Promise<Map<string, boolean>> {
+  const map = new Map<string, boolean>();
+  for (const id of resultIds) map.set(id, false);
+  if (!resultIds.length) return map;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("notifications")
+    .select("panel_result_id")
+    .eq("recipient_id", patientUserId)
+    .eq("kind", "optimization_plan_request_submitted")
+    .in("panel_result_id", resultIds);
+
+  // If notifications schema isn't migrated yet, fail soft and keep all flags false.
+  if (error) return map;
+
+  for (const row of data ?? []) {
+    if (row.panel_result_id) map.set(row.panel_result_id, true);
+  }
+  return map;
+}
+
+/**
+ * Active plan body text per panel result (for provider portal read-only preview).
+ */
+export async function getActiveOptimizationPlanSummariesForPanelResults(
+  resultIds: string[]
+): Promise<Map<string, OptimizationPlanSummary>> {
+  const map = new Map<string, OptimizationPlanSummary>();
+  if (!resultIds.length) return map;
+
+  const supabase = await createClient();
+  const { data: plans } = await supabase
+    .from("optimization_plans")
+    .select("id, panel_result_id, disclaimer_md")
+    .in("panel_result_id", resultIds)
+    .eq("status", "active");
+
+  if (!plans?.length) return map;
+
+  const planIds = plans.map((p) => p.id);
+  const { data: itemRows } = await supabase
+    .from("optimization_plan_items")
+    .select("optimization_plan_id, content_md, sort_order")
+    .in("optimization_plan_id", planIds)
+    .order("sort_order", { ascending: true });
+
+  const byPlan = new Map<string, string[]>();
+  for (const row of itemRows ?? []) {
+    const list = byPlan.get(row.optimization_plan_id) ?? [];
+    list.push((row.content_md ?? "").trim());
+    byPlan.set(row.optimization_plan_id, list);
+  }
+
+  for (const plan of plans) {
+    const parts = byPlan.get(plan.id) ?? [];
+    const contentMd = parts.filter(Boolean).join("\n\n").trim();
+    map.set(plan.panel_result_id, {
+      contentMd: contentMd || "(No guidance text yet.)",
+      disclaimerMd: plan.disclaimer_md,
+    });
+  }
+
   return map;
 }
 

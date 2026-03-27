@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { usePathname } from "next/navigation";
+import { signOutAndRedirect } from "@/lib/auth/signOutAndRedirect";
 import { cn } from "@/lib/cn";
 import IxgLogo from "@/img/IXG BSC app logo.png";
 
@@ -19,10 +19,10 @@ const adminNavItems = [
   { href: "/admin-portal/dashboard", label: "Dashboard" },
   { href: "/admin-portal/data-entry", label: "Data Entry" },
   { href: "/admin-portal/providers", label: "Providers" },
-  { href: "/admin-portal/result-forms", label: "Result Forms" },
   { href: "/admin-portal/markers", label: "Markers" },
   { href: "/admin-portal/interventions", label: "Interventions" },
   { href: "/admin-portal/signals", label: "Signals" },
+  { href: "/admin-portal/unified-inflammation", label: "Unified model" },
   { href: "/admin-portal/settings", label: "Settings" },
 ];
 
@@ -36,7 +36,6 @@ export function AdminShell({ partnerName, isAdmin, isProvider, children }: Admin
   const showShell = isAdmin || isProvider;
   const navItems = isAdmin ? adminNavItems : providerNavItems;
   const pathname = usePathname();
-  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -54,11 +53,8 @@ export function AdminShell({ partnerName, isAdmin, isProvider, children }: Admin
     };
   }, [menuOpen]);
 
-  async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/sign-in?next=/admin-portal");
-    router.refresh();
+  function handleSignOut() {
+    signOutAndRedirect("/admin-portal");
   }
 
   return (

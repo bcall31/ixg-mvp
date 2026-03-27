@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ensureUnifiedInflammationSubjectForPatient } from "@/lib/unifiedInflammation";
 
 /**
  * POST /api/provider/create-patient
@@ -70,6 +71,11 @@ export async function POST(request: Request) {
         { error: "User invited but profile failed: " + profileError.message },
         { status: 500 }
       );
+    }
+
+    const v2Subject = await ensureUnifiedInflammationSubjectForPatient(invited.user.id, partnerId);
+    if (!v2Subject.ok && v2Subject.error) {
+      console.warn("[create-patient] unified_inflammation subject:", v2Subject.error);
     }
 
     return NextResponse.json({
