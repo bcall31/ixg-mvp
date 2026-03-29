@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import type { PanelResultView } from "./data";
 import { panelScoreFromMarkers, severityFromScore } from "./panelScore";
-import { getInterventionsForResult } from "./interventions";
+import { getInterventionsForResult, type ResultInterventions } from "./interventions";
 
 type PanelType = "APX" | "TAI" | "WLR";
 
@@ -10,6 +10,25 @@ const PANEL_TYPE_FROM_FORM_TYPE: Record<number, PanelType> = {
   2: "TAI",
   3: "WLR",
 };
+
+const PATIENT_FOCUS_LABEL_BY_PANEL_TYPE: Record<PanelType, string> = {
+  APX: "Stress & oxidative balance",
+  TAI: "Inflammatory activity",
+  WLR: "Metabolic resilience",
+};
+
+function focusLabelFromPanelScope(panelScope: unknown): string {
+  const s: string[] = Array.isArray(panelScope) ? panelScope : [];
+  if (!s.length) return "This test";
+  const hasCross = s.includes("cross_panel");
+  const types = s.filter((x): x is PanelType => x === "APX" || x === "TAI" || x === "WLR");
+  if (hasCross) return "Across focus areas";
+  if (types.length === 1) return PATIENT_FOCUS_LABEL_BY_PANEL_TYPE[types[0]] ?? types[0];
+  if (types.length > 1) {
+    return types.map((t) => PATIENT_FOCUS_LABEL_BY_PANEL_TYPE[t] ?? t).join(" · ");
+  }
+  return "This test";
+}
 
 const BAND_RANK: Record<string, number> = {
   s_in_range: 0,
@@ -354,44 +373,107 @@ const HEADLINE_PRIORITY_ORDER = [
   "SP-405",
 ];
 
-/**
- * Pick one headline string from an already-filtered triggered pattern list
- * (suppression + priority order).
- */
-function pickHeadlineFromTriggered(triggered: any[]): string | undefined {
-  if (!triggered.length) return undefined;
-
+function orderedHeadlineCandidates(triggered: any[]): any[] {
+  if (!triggered.length) return [];
   const suppressed = new Set<string>();
   for (const p of triggered) {
     const suppressionRules: string[] = Array.isArray(p.suppression_rules) ? p.suppression_rules : [];
     for (const x of suppressionRules) suppressed.add(x);
   }
-
-  const headlineCandidates = triggered
+  return triggered
     .filter((p) => !suppressed.has(p.pattern_id))
     .sort((a, b) => {
       const A = sortByHeadlinePriority(a.pattern_id, HEADLINE_PRIORITY_ORDER, a.ui_priority);
       const B = sortByHeadlinePriority(b.pattern_id, HEADLINE_PRIORITY_ORDER, b.ui_priority);
       return A.idx - B.idx || A.uiPriority - B.uiPriority;
     });
+}
 
-  const headline =
-    headlineCandidates[0] ??
-    triggered.sort((a, b) => {
-      const A = sortByHeadlinePriority(a.pattern_id, HEADLINE_PRIORITY_ORDER, a.ui_priority);
-      const B = sortByHeadlinePriority(b.pattern_id, HEADLINE_PRIORITY_ORDER, b.ui_priority);
-      return A.idx - B.idx || A.uiPriority - B.uiPriority;
-    })[0];
+function sortTriggeredByHeadlinePriority(triggered: any[]): any[] {
+  return [...triggered].sort((a, b) => {
+    const A = sortByHeadlinePriority(a.pattern_id, HEADLINE_PRIORITY_ORDER, a.ui_priority);
+    const B = sortByHeadlinePriority(b.pattern_id, HEADLINE_PRIORITY_ORDER, b.ui_priority);
+    return A.idx - B.idx || A.uiPriority - B.uiPriority;
+  });
+}
 
-  if (!headline) return undefined;
-
-  const summary = typeof headline.summary_plain === "string" ? headline.summary_plain : "";
+function formatPatternHeadline(p: any): string | undefined {
+  const summary = typeof p.summary_plain === "string" ? p.summary_plain : "";
   const short = scoreToFirstSentence(summary);
-  const name = typeof headline.pattern_name === "string" ? headline.pattern_name : "";
-
+  const name = typeof p.pattern_name === "string" ? p.pattern_name : "";
   if (name && short) return `${name}: ${short}`;
   if (name) return name;
   return short || undefined;
+}
+
+/**
+ * Pick one headline string from an already-filtered triggered pattern list
+ * (suppression + priority order).
+ */
+function pickHeadlineFromTriggered(triggered: any[]): string | undefined {
+  if (!triggered.length) return undefined;
+  const headline =
+    orderedHeadlineCandidates(triggered)[0] ?? sortTriggeredByHeadlinePriority(triggered)[0];
+  if (!headline) return undefined;
+  return formatPatternHeadline(headline);
+}
+
+export type SignalDisplayRow = { text: string; focusLabel: string };
+
+function signalDisplayDedupeKey(text: string): string {
+  return text.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/**
+ * All triggered signal patterns for this test (after suppression), ordered by priority.
+ * Falls back to intervention line items when no patterns fire.
+ */
+export async function getSignalDisplayRowsForPanelResult(
+  result: PanelResultView,
+  partnerId: string | null,
+  cachedInterventions?: ResultInterventions
+): Promise<SignalDisplayRow[]> {
+  try {
+    const triggered = await getTriggeredSignalPatternsForResult(result);
+    let candidates = orderedHeadlineCandidates(triggered);
+    if (!candidates.length && triggered.length) {
+      candidates = sortTriggeredByHeadlinePriority(triggered);
+    }
+    const rows: SignalDisplayRow[] = [];
+    const seenPatternIds = new Set<string>();
+    const seenDisplayKeys = new Set<string>();
+    for (const p of candidates) {
+      const pid = p.pattern_id != null ? String(p.pattern_id).trim() : "";
+      if (pid && seenPatternIds.has(pid)) continue;
+      const textRaw = formatPatternHeadline(p);
+      if (!textRaw) continue;
+      const text = textRaw.trim();
+      const displayKey = signalDisplayDedupeKey(text);
+      if (seenDisplayKeys.has(displayKey)) continue;
+      if (pid) seenPatternIds.add(pid);
+      seenDisplayKeys.add(displayKey);
+      rows.push({ text, focusLabel: focusLabelFromPanelScope(p.panel_scope) });
+    }
+    if (rows.length) return rows;
+  } catch {
+    // fall through
+  }
+
+  const interventions = cachedInterventions ?? (await getInterventionsForResult(result, partnerId));
+  const seenDisplayKeys = new Set<string>();
+  const out: SignalDisplayRow[] = [];
+  for (const i of interventions.items) {
+    const text = (i.label ?? i.category_label)?.trim();
+    if (!text) continue;
+    const displayKey = signalDisplayDedupeKey(text);
+    if (seenDisplayKeys.has(displayKey)) continue;
+    seenDisplayKeys.add(displayKey);
+    out.push({
+      text,
+      focusLabel: i.category_label?.trim() || "Your score band",
+    });
+  }
+  return out;
 }
 
 async function getCategoryIdsForPanelType(panelType: PanelType): Promise<Set<string>> {

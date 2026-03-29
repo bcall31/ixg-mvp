@@ -34,11 +34,14 @@ export function PatientLensExplorer({
   report,
   initialLensCode,
   integrated = true,
+  showTitle = true,
 }: {
   report: UnifiedV2LensReport;
   initialLensCode?: string | null;
   /** When true, nest under “Your scores” (default). */
   integrated?: boolean;
+  /** When false, omit the inner title/blurb (parent section already titled). */
+  showTitle?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -85,14 +88,18 @@ export function PatientLensExplorer({
 
   return (
     <div className={shell}>
-      <p className="text-sm font-semibold text-slate-800">How we read your inflammation</p>
-      <p className="mt-1 text-xs text-slate-500">
-        Same lab data as above—pick a focus to see domains and patterns for that perspective (education
-        only).
-      </p>
+      {showTitle ? (
+        <>
+          <p className="text-sm font-semibold text-slate-800">How we read your inflammation</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Same lab data as above—pick a focus to see domains and patterns for that perspective (education
+            only).
+          </p>
+        </>
+      ) : null}
 
       <div
-        className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-thin"
+        className={`flex gap-2 overflow-x-auto pb-1 scrollbar-thin ${showTitle ? "mt-3" : ""}`}
         role="tablist"
         aria-label="Interpretation focus"
       >

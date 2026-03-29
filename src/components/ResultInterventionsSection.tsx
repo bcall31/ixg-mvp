@@ -5,15 +5,21 @@ import type { ResultInterventions } from "@/lib/interventions";
 
 interface Props {
   title?: string;
+  /** When true, omit the section heading (parent already titled the block). */
+  hideTitle?: boolean;
   data: ResultInterventions;
 }
 
-export function ResultInterventionsSection({ title = "What this may mean for you", data }: Props) {
+export function ResultInterventionsSection({
+  title = "What this may mean for you",
+  hideTitle = false,
+  data,
+}: Props) {
   if (!data.items.length) {
     return (
       <section>
-        <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
-        <p className="mt-2 text-sm text-slate-600">
+        {!hideTitle ? <h2 className="text-sm font-semibold text-slate-800">{title}</h2> : null}
+        <p className={`text-sm text-slate-600 ${hideTitle ? "" : "mt-2"}`}>
           We&apos;re still working on personalized interpretation for these results. Discuss them with your provider for guidance.
         </p>
       </section>
@@ -28,8 +34,8 @@ export function ResultInterventionsSection({ title = "What this may mean for you
 
   return (
     <section>
-      <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
-      <div className="mt-3 space-y-4">
+      {!hideTitle ? <h2 className="text-sm font-semibold text-slate-800">{title}</h2> : null}
+      <div className={`space-y-4 ${hideTitle ? "" : "mt-3"}`}>
         {Object.entries(itemsByCategory).map(([categoryId, items]) => {
           const categoryLabel = items[0]?.category_label ?? categoryId;
           return (
