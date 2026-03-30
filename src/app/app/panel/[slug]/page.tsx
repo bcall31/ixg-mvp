@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { getAppUser, getLatestPanelResultForUser, getPanelResultByIdForUser } from "@/lib/data";
-import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
+import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
 import { getSignalHeadlineForPanelOrInterventionsFallback } from "@/lib/signalPatterns";
 import {
   panelScoreFromMarkers,
@@ -93,7 +93,7 @@ export default async function PanelDetailPage({
 
   return (
     <div className="space-y-6">
-      <PatientBreadcrumbs items={breadcrumbItems} />
+      <IndividualBreadcrumbs items={breadcrumbItems} />
 
       <header>
         <h1 className="text-xl font-bold text-slate-900">{title}</h1>
@@ -113,7 +113,7 @@ export default async function PanelDetailPage({
       </div>
 
       {/* Horizontal gradient bar: Low → High with score marker */}
-      <div className="rounded-xl border border-brand-accent/30 bg-brand-accent/10 p-4 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
         <p className="mb-2 text-xs font-medium text-slate-500">Score scale</p>
         <div className="relative h-4 w-full overflow-hidden rounded-full">
           <div
@@ -139,7 +139,7 @@ export default async function PanelDetailPage({
       </div>
 
       {signalHeadline ? (
-        <div className="rounded-xl border border-brand-accent/30 bg-brand-accent/10 p-4 shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Signal</p>
           <p className="mt-1 text-sm font-semibold text-brand">{signalHeadline}</p>
         </div>
@@ -148,11 +148,16 @@ export default async function PanelDetailPage({
       {/* Detailed markers (bulleted list) */}
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-slate-800">Markers & pathways</h2>
-        <ul className="mt-3 space-y-2 text-sm text-slate-700">
+        <ul className="mt-3 space-y-3 text-sm text-slate-700">
           {panel.markers.map((m, i) => (
             <li key={i} className="flex gap-2">
               <span className="text-slate-400">•</span>
-              <span>{markerExpression(m)}</span>
+              <div className="min-w-0">
+                <p>{markerExpression(m)}</p>
+                {m.description?.trim() ? (
+                  <p className="mt-1 text-sm leading-relaxed text-slate-600">{m.description.trim()}</p>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
@@ -166,7 +171,7 @@ export default async function PanelDetailPage({
 
       <Link
         href="/app/insights"
-        className="block w-full rounded-xl bg-brand py-3 text-center font-medium text-white hover:opacity-90"
+        className="block w-full rounded-xl bg-neutral-950 py-3 text-center font-medium text-white hover:bg-neutral-800"
       >
         View Suggested Interventions →
       </Link>

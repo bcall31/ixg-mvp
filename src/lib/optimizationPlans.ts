@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import type { PanelResultView } from "@/lib/data";
 
+export { OPTIMIZATION_PLAN_TITLE_MAX } from "@/lib/optimizationPlanConstants";
+
 export const DEFAULT_GUIDANCE_DISCLAIMER =
   "Educational guidance only—not medical advice, diagnosis, or treatment. Discuss changes with your healthcare provider.";
 
@@ -8,9 +10,28 @@ export const DEFAULT_GUIDANCE_DISCLAIMER =
 export const PROVIDER_OPTIMIZATION_PLAN_CATEGORY_ID = "partner_services";
 
 export type OptimizationPlanSummary = {
+  title: string | null;
   contentMd: string;
   disclaimerMd: string | null;
 };
+
+export type ProviderOptimizationInboxRow = {
+  planId: string;
+  panelResultId: string;
+  title: string | null;
+  individualName: string | null;
+  individualUserId: string;
+  /** Calendar day label for the test (report date or panel created). */
+  dayLabel: string;
+  updatedAt: string;
+  snippet: string;
+};
+
+function snippetFromMd(md: string, maxLen = 120): string {
+  const t = md.replace(/[#*`_[\]]/g, "").replace(/\s+/g, " ").trim();
+  if (t.length <= maxLen) return t;
+  return `${t.slice(0, maxLen)}…`;
+}
 
 export type OptimizationPlanItemView = {
   id: string;
@@ -62,7 +83,7 @@ export async function getGuidanceFlagsForResults(
  * For each panel result id, whether this patient already requested a plan.
  */
 export async function getPlanRequestFlagsForResults(
-  patientUserId: string,
+  individualUserId: string,
   resultIds: string[]
 ): Promise<Map<string, boolean>> {
   const map = new Map<string, boolean>();
@@ -73,7 +94,7 @@ export async function getPlanRequestFlagsForResults(
   const { data, error } = await supabase
     .from("notifications")
     .select("panel_result_id")
-    .eq("recipient_id", patientUserId)
+    .eq("recipient_id", individualUserId)
     .eq("kind", "optimization_plan_request_submitted")
     .in("panel_result_id", resultIds);
 
@@ -98,7 +119,7 @@ export async function getActiveOptimizationPlanSummariesForPanelResults(
   const supabase = await createClient();
   const { data: plans } = await supabase
     .from("optimization_plans")
-    .select("id, panel_result_id, disclaimer_md")
+    .select("id, panel_result_id, title, disclaimer_md")
     .in("panel_result_id", resultIds)
     .eq("status", "active");
 
@@ -122,6 +143,7 @@ export async function getActiveOptimizationPlanSummariesForPanelResults(
     const parts = byPlan.get(plan.id) ?? [];
     const contentMd = parts.filter(Boolean).join("\n\n").trim();
     map.set(plan.panel_result_id, {
+      title: plan.title ?? null,
       contentMd: contentMd || "(No guidance text yet.)",
       disclaimerMd: plan.disclaimer_md,
     });
@@ -202,4 +224,70 @@ export async function getActiveOptimizationPlanForPanelResult(
 
 export function sortPanelResultsByTestDateDesc(results: PanelResultView[]): PanelResultView[] {
   return [...results].sort((a, b) => panelResultSortKey(b) - panelResultSortKey(a));
+}
+
+/**
+ * All active optimization plans for a partner (provider inbox). Newest activity first.
+ */
+export async function getProviderOptimizationPlanInbox(partnerId: string): Promise<ProviderOptimizationInboxRow[]> {
+  const supabase = await createClient();
+  const { data: plans, error } = await supabase
+    .from("optimization_plans")
+    .select("id, panel_result_id, title, user_id, updated_at, panel_results(report_date, created_at)")
+    .eq("partner_id", partnerId)
+    .eq("status", "active")
+    .order("updated_at", { ascending: false });
+
+  if (error || !plans?.length) {
+    return [];
+  }
+
+  const userIds = Array.from(new Set(plans.map((p) => p.user_id as string)));
+  const { data: profs } = await supabase.from("profiles").select("id, full_name").in("id", userIds);
+  const nameById = new Map((profs ?? []).map((r) => [r.id as string, r.full_name as string | null]));
+
+  const planIds = plans.map((p) => p.id as string);
+  const { data: itemRows } = await supabase
+    .from("optimization_plan_items")
+    .select("optimization_plan_id, content_md, sort_order")
+    .in("optimization_plan_id", planIds)
+    .order("sort_order", { ascending: true });
+
+  const firstContentByPlan = new Map<string, string>();
+  for (const row of itemRows ?? []) {
+    const pid = row.optimization_plan_id as string;
+    if (!firstContentByPlan.has(pid)) {
+      firstContentByPlan.set(pid, (row.content_md ?? "").trim());
+    }
+  }
+
+  const rows: ProviderOptimizationInboxRow[] = [];
+  for (const p of plans as Record<string, unknown>[]) {
+    const planId = p.id as string;
+    const panelResultId = p.panel_result_id as string;
+    const uid = p.user_id as string;
+    const pr = p.panel_results as { report_date: string | null; created_at: string } | null | undefined;
+    const reportDate = pr?.report_date;
+    const created = pr?.created_at;
+    const d = new Date(reportDate || created || (p.updated_at as string));
+    const dayLabel = d.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    const raw = firstContentByPlan.get(planId) ?? "";
+    rows.push({
+      planId,
+      panelResultId,
+      title: (p.title as string | null) ?? null,
+      individualName: nameById.get(uid) ?? null,
+      individualUserId: uid,
+      dayLabel,
+      updatedAt: p.updated_at as string,
+      snippet: raw ? snippetFromMd(raw) : "—",
+    });
+  }
+
+  return rows;
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { getAppUser, getPanelResultByIdForUser } from "@/lib/data";
-import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
+import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
 import {
   getActiveOptimizationPlanForPanelResult,
   DEFAULT_GUIDANCE_DISCLAIMER,
@@ -36,7 +36,7 @@ export default async function PlanDetailPage({
 
   return (
     <div className="space-y-6">
-      <PatientBreadcrumbs
+      <IndividualBreadcrumbs
         items={[
           { label: "Dashboard", href: "/app" },
           { label: "Optimization plan", href: "/app/plan" },

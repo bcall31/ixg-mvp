@@ -4,8 +4,10 @@ import { useState } from "react";
 
 export function RequestPlanButton({
   panelResultId,
+  className,
 }: {
   panelResultId: string;
+  className?: string;
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [requested, setRequested] = useState(false);
@@ -17,7 +19,7 @@ export function RequestPlanButton({
     setError(null);
 
     try {
-      const res = await fetch("/api/patient/request-optimization-plan", {
+      const res = await fetch("/api/individual/request-optimization-plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ panel_result_id: panelResultId }),
@@ -40,7 +42,7 @@ export function RequestPlanButton({
   }
 
   if (requested) {
-    return <span className="text-xs font-medium text-emerald-700">Request sent</span>;
+    return <span className="text-xs font-medium text-emerald-800">Request sent</span>;
   }
 
   return (
@@ -49,9 +51,12 @@ export function RequestPlanButton({
         type="button"
         onClick={handleRequest}
         disabled={submitting}
-        className="rounded-lg border border-brand bg-brand px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+        className={
+          className ??
+          "rounded-lg bg-neutral-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60"
+        }
       >
-        {submitting ? "Sending…" : "Request plan"}
+        {submitting ? "Sending…" : "Request a Plan"}
       </button>
       {error ? <span className="text-xs text-red-600">{error}</span> : null}
     </div>

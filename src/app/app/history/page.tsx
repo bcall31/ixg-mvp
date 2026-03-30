@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
-import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
+import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
 import { HistoryListClient } from "./HistoryListClient";
 
 export default async function HistoryPage() {
@@ -13,7 +13,7 @@ export default async function HistoryPage() {
 
   return (
     <div>
-      <PatientBreadcrumbs
+      <IndividualBreadcrumbs
         items={[{ label: "Dashboard", href: "/app" }, { label: "History" }]}
       />
       <h1 className="text-xl font-bold text-slate-900">History</h1>

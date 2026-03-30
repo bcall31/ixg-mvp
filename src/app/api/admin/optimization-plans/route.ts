@@ -2,10 +2,8 @@ import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import {
-  DEFAULT_GUIDANCE_DISCLAIMER,
-  PROVIDER_OPTIMIZATION_PLAN_CATEGORY_ID,
-} from "@/lib/optimizationPlans";
+import { DEFAULT_GUIDANCE_DISCLAIMER, PROVIDER_OPTIMIZATION_PLAN_CATEGORY_ID } from "@/lib/optimizationPlans";
+import { OPTIMIZATION_PLAN_TITLE_MAX } from "@/lib/optimizationPlanConstants";
 
 type ItemInput = {
   category_id: string;
@@ -61,13 +59,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Panel result not found" }, { status: 404 });
   }
 
-  const { data: patientProfile } = await supabase
+  const { data: individualProfile } = await supabase
     .from("profiles")
     .select("id, partner_id")
     .eq("id", pr.user_id)
     .single();
 
-  if (!patientProfile || patientProfile.partner_id !== partnerId) {
+  if (!individualProfile || individualProfile.partner_id !== partnerId) {
     return NextResponse.json(
       { error: "This result is not for a patient in your organization" },
       { status: 403 }
@@ -165,4 +163,120 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ id: plan.id });
+}
+
+/**
+ * PATCH: Update active optimization plan title and/or provider free-text body for a panel result.
+ * Body: { panel_result_id, title?, content_md? }
+ */
+export async function PATCH(request: Request) {
+  const appUser = await getAppUser();
+  const role = appUser?.profile.role;
+  if (!appUser || (role !== "provider" && role !== "admin")) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+  const partnerId = appUser.profile.partner_id;
+  if (!partnerId) {
+    return NextResponse.json({ error: "Account must belong to a partner organization" }, { status: 400 });
+  }
+
+  let body: { panel_result_id?: string; title?: string | null; content_md?: string | null };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const panelResultId = body.panel_result_id;
+  if (!panelResultId || typeof panelResultId !== "string") {
+    return NextResponse.json({ error: "panel_result_id is required" }, { status: 400 });
+  }
+
+  const hasTitle = "title" in body;
+  const hasContent = "content_md" in body && typeof body.content_md === "string";
+  if (!hasTitle && !hasContent) {
+    return NextResponse.json({ error: "Provide title and/or content_md" }, { status: 400 });
+  }
+
+  const supabase = await createClient();
+
+  const { data: pr } = await supabase
+    .from("panel_results")
+    .select("id, user_id")
+    .eq("id", panelResultId)
+    .maybeSingle();
+
+  if (!pr?.user_id) {
+    return NextResponse.json({ error: "Panel result not found" }, { status: 404 });
+  }
+
+  const { data: individualProfile } = await supabase
+    .from("profiles")
+    .select("partner_id")
+    .eq("id", pr.user_id)
+    .maybeSingle();
+
+  if (!individualProfile || individualProfile.partner_id !== partnerId) {
+    return NextResponse.json({ error: "This result is not for a patient in your organization" }, { status: 403 });
+  }
+
+  const { data: plan } = await supabase
+    .from("optimization_plans")
+    .select("id")
+    .eq("panel_result_id", panelResultId)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (!plan?.id) {
+    return NextResponse.json({ error: "No active optimization plan for this result" }, { status: 404 });
+  }
+
+  const now = new Date().toISOString();
+
+  if (hasTitle) {
+    const raw = typeof body.title === "string" ? body.title.trim() : "";
+    const title = raw.length === 0 ? null : raw.slice(0, OPTIMIZATION_PLAN_TITLE_MAX);
+    const { error: tErr } = await supabase
+      .from("optimization_plans")
+      .update({ title, updated_at: now })
+      .eq("id", plan.id);
+    if (tErr) {
+      return NextResponse.json({ error: tErr.message }, { status: 500 });
+    }
+  }
+
+  if (hasContent) {
+    const contentMd = (body.content_md ?? "").trim();
+    if (!contentMd) {
+      return NextResponse.json({ error: "content_md cannot be empty" }, { status: 400 });
+    }
+    const { data: items } = await supabase
+      .from("optimization_plan_items")
+      .select("id")
+      .eq("optimization_plan_id", plan.id)
+      .eq("category_id", PROVIDER_OPTIMIZATION_PLAN_CATEGORY_ID)
+      .order("sort_order", { ascending: true })
+      .limit(1);
+
+    const itemId = items?.[0]?.id;
+    if (!itemId) {
+      return NextResponse.json(
+        { error: "Plan has no editable provider text block; recreate from the patient screen." },
+        { status: 400 }
+      );
+    }
+
+    const { error: uErr } = await supabase
+      .from("optimization_plan_items")
+      .update({ content_md: contentMd, updated_at: now })
+      .eq("id", itemId);
+
+    if (uErr) {
+      return NextResponse.json({ error: uErr.message }, { status: 500 });
+    }
+
+    await supabase.from("optimization_plans").update({ updated_at: now }).eq("id", plan.id);
+  }
+
+  return NextResponse.json({ ok: true });
 }

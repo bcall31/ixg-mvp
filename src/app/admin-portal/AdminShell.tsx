@@ -18,11 +18,11 @@ interface AdminShellProps {
 const adminNavItems = [
   { href: "/admin-portal/dashboard", label: "Dashboard" },
   { href: "/admin-portal/data-entry", label: "Data Entry" },
+  { href: "/admin-portal/individuals", label: "Individuals" },
   { href: "/admin-portal/providers", label: "Providers" },
   { href: "/admin-portal/markers", label: "Markers" },
   { href: "/admin-portal/interventions", label: "Interventions" },
   { href: "/admin-portal/signals", label: "Signals" },
-  { href: "/admin-portal/unified-inflammation", label: "Unified model" },
   { href: "/admin-portal/settings", label: "Settings" },
 ];
 

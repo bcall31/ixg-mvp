@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getAppUser, getProviderPatientsWithStatus } from "@/lib/data";
+import { getAppUser, getProviderIndividualsWithStatus } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PartnerDashboardClient } from "../provider-dashboard/PartnerDashboardClient";
 
@@ -25,41 +25,41 @@ export default async function ProviderDashboardPage() {
   }
 
   const partnerId = appUser.profile.partner_id;
-  const patients = await getProviderPatientsWithStatus(partnerId);
-  const totalPatients = patients.length;
-  const activePatients = patients.filter((p) => p.status === "active").length;
+  const individuals = await getProviderIndividualsWithStatus(partnerId);
+  const totalIndividuals = individuals.length;
+  const activeIndividuals = individuals.filter((p) => p.status === "active").length;
 
   let readyResults = 0;
-  let avgTestsPerPatient = 0;
+  let avgTestsPerIndividual = 0;
   let retestRate = 0;
   let last30DayViews = 0;
 
   type PanelRow = { id: string; user_id: string | null; created_at: string };
   let trend: { month: string; ready: number; retests: number }[] = [];
 
-  if (totalPatients > 0) {
+  if (totalIndividuals > 0) {
     const admin = createAdminClient();
-    const patientIds = patients.map((p) => p.id);
+    const individualIds = individuals.map((p) => p.id);
 
     const { data: rows } = await admin
       .from("panel_results")
       .select("id, user_id, created_at")
-      .in("user_id", patientIds);
+      .in("user_id", individualIds);
 
     const results: PanelRow[] = (rows ?? []) as PanelRow[];
     readyResults = results.length;
 
     if (readyResults > 0) {
-      const testsPerPatient = new Map<string, number>();
+      const testsPerIndividual = new Map<string, number>();
       for (const r of results) {
         if (!r.user_id) continue;
-        testsPerPatient.set(r.user_id, (testsPerPatient.get(r.user_id) ?? 0) + 1);
+        testsPerIndividual.set(r.user_id, (testsPerIndividual.get(r.user_id) ?? 0) + 1);
       }
 
-      avgTestsPerPatient = totalPatients ? readyResults / totalPatients : 0;
+      avgTestsPerIndividual = totalIndividuals ? readyResults / totalIndividuals : 0;
 
-      const patientsWithTwoPlus = Array.from(testsPerPatient.values()).filter((c) => c >= 2).length;
-      retestRate = totalPatients ? patientsWithTwoPlus / totalPatients : 0;
+      const individualsWithTwoPlus = Array.from(testsPerIndividual.values()).filter((c) => c >= 2).length;
+      retestRate = totalIndividuals ? individualsWithTwoPlus / totalIndividuals : 0;
 
       const now = new Date();
       const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -119,10 +119,10 @@ export default async function ProviderDashboardPage() {
 
   const stats = {
     partnerName: appUser.partnerName,
-    totalPatients,
-    activePatients,
+    totalIndividuals,
+    activeIndividuals,
     readyResults,
-    avgTestsPerPatient,
+    avgTestsPerIndividual,
     retestRate,
     last30DayViews,
   };

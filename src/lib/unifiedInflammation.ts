@@ -90,7 +90,7 @@ export async function resolveUnifiedTenantIdForPartner(
  * `external_subject_ref` = `auth.users.id` (text); `tenant_id` from partner → tenant resolution.
  * Requires `SUPABASE_SERVICE_ROLE_KEY` and migration 007 (INSERT on subjects for service_role).
  */
-export async function ensureUnifiedInflammationSubjectForPatient(
+export async function ensureUnifiedInflammationSubjectForIndividual(
   authUserId: string,
   partnerId: string | null
 ): Promise<{ ok: boolean; skipped?: string; error?: string }> {
@@ -114,7 +114,7 @@ export async function ensureUnifiedInflammationSubjectForPatient(
     );
 
   if (error) {
-    console.warn("[unifiedInflammation] ensureUnifiedInflammationSubjectForPatient:", error.message);
+    console.warn("[unifiedInflammation] ensureUnifiedInflammationSubjectForIndividual:", error.message);
     return { ok: false, error: error.message };
   }
 
@@ -331,7 +331,7 @@ export type UnifiedV2PanelBridge = {
  * Map v1 `panel_results.id` → v2 `tests` + `test_lens_results` when ingest has run.
  */
 export async function getUnifiedV2BridgeForPanelResults(
-  patientUserId: string,
+  individualUserId: string,
   partnerId: string | null,
   panelResultIds: string[]
 ): Promise<Map<string, UnifiedV2PanelBridge>> {
@@ -348,7 +348,7 @@ export async function getUnifiedV2BridgeForPanelResults(
     .from("subjects")
     .select("id")
     .eq("tenant_id", tenantId)
-    .eq("external_subject_ref", patientUserId)
+    .eq("external_subject_ref", individualUserId)
     .maybeSingle();
 
   if (!subject?.id) return out;
@@ -373,23 +373,57 @@ export async function getUnifiedV2BridgeForPanelResults(
     const testId = byPanel.get(prId);
     if (!testId) continue;
 
+    const { data: testRow } = await admin
+      .schema(UNIFIED_INFLAMMATION_SCHEMA)
+      .from("tests")
+      .select("config_version")
+      .eq("id", testId)
+      .maybeSingle();
+
+    const configVersion = testRow?.config_version as string | undefined;
+
+    const labelByCode = new Map<string, string>();
+    const priorityByCode = new Map<string, number>();
+    if (configVersion) {
+      const { data: lensCatalog } = await admin
+        .schema(UNIFIED_INFLAMMATION_SCHEMA)
+        .from("lenses")
+        .select("lens_code, label, ui_priority")
+        .eq("tenant_id", tenantId)
+        .eq("config_version", configVersion);
+
+      for (const lc of lensCatalog ?? []) {
+        const code = lc.lens_code as string;
+        labelByCode.set(code, lc.label as string);
+        priorityByCode.set(code, Number(lc.ui_priority));
+      }
+    }
+
     const { data: lensRows } = await admin
       .schema(UNIFIED_INFLAMMATION_SCHEMA)
       .from("test_lens_results")
       .select("lens_code, score, band_id, summary_plain")
-      .eq("test_id", testId)
-      .order("lens_code");
+      .eq("test_id", testId);
+
+    const mapped =
+      (lensRows ?? []).map((r) => {
+        const code = r.lens_code as string;
+        return {
+          lens_code: code,
+          label: labelByCode.get(code) ?? code,
+          score: r.score as number,
+          band_id: r.band_id as string,
+          summary_plain: r.summary_plain as string,
+          _prio: priorityByCode.get(code) ?? 100,
+        };
+      }) ?? [];
+
+    mapped.sort((a, b) => a._prio - b._prio);
 
     out.set(prId, {
       panelResultId: prId,
       testId,
-      lenses: (lensRows ?? []).map((r) => ({
-        lens_code: r.lens_code as string,
-        label: r.summary_plain as string,
-        score: r.score as number,
-        band_id: r.band_id as string,
-        summary_plain: r.summary_plain as string,
-      })),
+      lenses: mapped.map(({ _prio: _p, ...rest }) => rest),
     });
   }
 
@@ -434,7 +468,7 @@ export type UnifiedV2LensReport = {
  * Patient report: lenses (ordered by ui_priority) with scores + domain rows for filtering by lens.
  */
 export async function getUnifiedV2LensReportForPanelResult(
-  patientUserId: string,
+  individualUserId: string,
   partnerId: string | null,
   panelResultId: string
 ): Promise<UnifiedV2LensReport | null> {
@@ -450,7 +484,7 @@ export async function getUnifiedV2LensReportForPanelResult(
     .from("subjects")
     .select("id")
     .eq("tenant_id", tenantId)
-    .eq("external_subject_ref", patientUserId)
+    .eq("external_subject_ref", individualUserId)
     .maybeSingle();
 
   if (!subject?.id) return null;

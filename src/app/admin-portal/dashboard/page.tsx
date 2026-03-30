@@ -62,6 +62,17 @@ export default async function AdminPortalDashboardPage() {
         </Link>
 
         <Link
+          href="/admin-portal/individuals"
+          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
+        >
+          <h2 className="text-sm font-semibold text-slate-800">Individuals</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            Create and manage individual accounts under each provider organization.
+          </p>
+          <p className="mt-3 text-xs font-medium text-brand">Go to Individuals →</p>
+        </Link>
+
+        <Link
           href="/admin-portal/providers"
           className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
         >
@@ -92,17 +103,6 @@ export default async function AdminPortalDashboardPage() {
             Edit signal patterns: triggers, panel scope, summaries, and UI priority for patient headlines.
           </p>
           <p className="mt-3 text-xs font-medium text-brand">Go to Signals →</p>
-        </Link>
-
-        <Link
-          href="/admin-portal/unified-inflammation"
-          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
-        >
-          <h2 className="text-sm font-semibold text-slate-800">Unified Inflammation (v2)</h2>
-          <p className="mt-1 text-xs text-slate-600">
-            View the multi-lens scoring config and library counts in the unified_inflammation schema (read-only).
-          </p>
-          <p className="mt-3 text-xs font-medium text-brand">Open unified model →</p>
         </Link>
 
         <Link

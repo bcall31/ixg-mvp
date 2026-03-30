@@ -2,15 +2,15 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPartnerBySlug } from "@/lib/partners";
-import { ensureUnifiedInflammationSubjectForPatient } from "@/lib/unifiedInflammation";
+import { ensureUnifiedInflammationSubjectForIndividual } from "@/lib/unifiedInflammation";
 import type { CanonicalResult, PartnerTheme } from "@/lib/types";
 
-export type PatientStatus = "invited" | "active";
+export type IndividualStatus = "invited" | "active";
 
 /** Get patients for a partner with invite/active status. Uses admin client so providers can see all patients (RLS only allows read-own-profile). Server-only. */
-export async function getProviderPatientsWithStatus(
+export async function getProviderIndividualsWithStatus(
   partnerId: string
-): Promise<{ id: string; full_name: string | null; status: PatientStatus }[]> {
+): Promise<{ id: string; full_name: string | null; status: IndividualStatus }[]> {
   const admin = createAdminClient();
   const { data: profiles } = await admin
     .from("profiles")
@@ -18,10 +18,10 @@ export async function getProviderPatientsWithStatus(
     .eq("partner_id", partnerId)
     .eq("role", "patient");
   if (!profiles?.length) return [];
-  const result: { id: string; full_name: string | null; status: PatientStatus }[] = [];
+  const result: { id: string; full_name: string | null; status: IndividualStatus }[] = [];
   for (const p of profiles) {
     const { data: u } = await admin.auth.admin.getUserById(p.id);
-    const status: PatientStatus = u?.user?.email_confirmed_at ? "active" : "invited";
+    const status: IndividualStatus = u?.user?.email_confirmed_at ? "active" : "invited";
     result.push({ id: p.id, full_name: p.full_name, status });
   }
   return result;
@@ -97,7 +97,7 @@ export async function getAppUserForAuthUser(supabase: SupabaseClient, authUser: 
 
   // v2: register patient in unified_inflammation.subjects (idempotent; needs service role + migration 007)
   if (resolvedProfile.role === "patient") {
-    void ensureUnifiedInflammationSubjectForPatient(resolvedProfile.id, resolvedProfile.partner_id).then((r) => {
+    void ensureUnifiedInflammationSubjectForIndividual(resolvedProfile.id, resolvedProfile.partner_id).then((r) => {
       if (!r.ok && r.error) {
         console.warn("[getAppUser] unified subject sync:", r.error);
       }
@@ -201,7 +201,13 @@ export interface PanelResultView {
   panels: {
     formType: number;
     formName: string;
-    markers: { id: string; name: string; foldValue: number | null; referenceRange: string | null }[];
+    markers: {
+      id: string;
+      name: string;
+      foldValue: number | null;
+      referenceRange: string | null;
+      description: string | null;
+    }[];
   }[];
 }
 
@@ -250,18 +256,34 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
 
   const { data: markerRows } = await supabase
     .from("markers")
-    .select("id, name, reference_range")
+    .select("id, name, reference_range, description")
     .in("id", markerIds);
 
   const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
-  const markerMap = new Map((markerRows ?? []).map((m) => [m.id, { id: m.id, name: m.name, reference_range: m.reference_range }]));
+  const markerMap = new Map(
+    (markerRows ?? []).map((m) => [
+      m.id,
+      {
+        id: m.id,
+        name: m.name,
+        reference_range: m.reference_range,
+        description: m.description,
+      },
+    ])
+  );
 
   const byForm = new Map<
     string,
     {
       formType: number;
       formName: string;
-      markers: { id: string; name: string; foldValue: number | null; referenceRange: string | null }[];
+      markers: {
+        id: string;
+        name: string;
+        foldValue: number | null;
+        referenceRange: string | null;
+        description: string | null;
+      }[];
     }
   >();
 
@@ -278,6 +300,7 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
       name: marker.name,
       foldValue: row.fold_value != null ? Number(row.fold_value) : null,
       referenceRange: marker.reference_range ?? null,
+      description: marker.description ?? null,
     });
   }
 
@@ -350,18 +373,34 @@ export async function getPanelResultByIdForUser(
 
   const { data: markerRows } = await supabase
     .from("markers")
-    .select("id, name, reference_range")
+    .select("id, name, reference_range, description")
     .in("id", markerIds);
 
   const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
-  const markerMap = new Map((markerRows ?? []).map((m) => [m.id, { id: m.id, name: m.name, reference_range: m.reference_range }]));
+  const markerMap = new Map(
+    (markerRows ?? []).map((m) => [
+      m.id,
+      {
+        id: m.id,
+        name: m.name,
+        reference_range: m.reference_range,
+        description: m.description,
+      },
+    ])
+  );
 
   const byForm = new Map<
     string,
     {
       formType: number;
       formName: string;
-      markers: { id: string; name: string; foldValue: number | null; referenceRange: string | null }[];
+      markers: {
+        id: string;
+        name: string;
+        foldValue: number | null;
+        referenceRange: string | null;
+        description: string | null;
+      }[];
     }
   >();
 
@@ -378,6 +417,7 @@ export async function getPanelResultByIdForUser(
       name: marker.name,
       foldValue: row.fold_value != null ? Number(row.fold_value) : null,
       referenceRange: marker.reference_range ?? null,
+      description: marker.description ?? null,
     });
   }
 
@@ -436,12 +476,20 @@ export async function getPanelResultsHistoryForUser(
 
   const { data: markerRows } = await supabase
     .from("markers")
-    .select("id, name, reference_range")
+    .select("id, name, reference_range, description")
     .in("id", markerIds);
 
   const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
   const markerMap = new Map(
-    (markerRows ?? []).map((m) => [m.id, { id: m.id, name: m.name, reference_range: m.reference_range }])
+    (markerRows ?? []).map((m) => [
+      m.id,
+      {
+        id: m.id,
+        name: m.name,
+        reference_range: m.reference_range,
+        description: m.description,
+      },
+    ])
   );
 
   const panelOrder = [1, 2, 3];
@@ -450,7 +498,13 @@ export async function getPanelResultsHistoryForUser(
     {
       formType: number;
       formName: string;
-      markers: { id: string; name: string; foldValue: number | null; referenceRange: string | null }[];
+      markers: {
+        id: string;
+        name: string;
+        foldValue: number | null;
+        referenceRange: string | null;
+        description: string | null;
+      }[];
     }[]
   >();
 
@@ -473,6 +527,7 @@ export async function getPanelResultsHistoryForUser(
       name: marker.name,
       foldValue: row.fold_value != null ? Number(row.fold_value) : null,
       referenceRange: marker.reference_range ?? null,
+      description: marker.description ?? null,
     });
   }
 
@@ -507,8 +562,8 @@ export async function getPanelResultsHistoryForUser(
  * if RLS would normally block "read other user" access. This function
  * enforces access by verifying the patient's profile partner_id matches.
  */
-export async function getProviderPanelResultsHistoryForPatient(
-  patientUserId: string,
+export async function getProviderPanelResultsHistoryForIndividual(
+  individualUserId: string,
   partnerId: string | null
 ): Promise<PanelResultView[]> {
   if (!partnerId) return [];
@@ -516,20 +571,20 @@ export async function getProviderPanelResultsHistoryForPatient(
   const admin = createAdminClient();
 
   // Verify patient belongs to this partner before reading panel results.
-  const { data: patientProfile } = await admin
+  const { data: individualProfile } = await admin
     .from("profiles")
     .select("id, role, partner_id")
-    .eq("id", patientUserId)
+    .eq("id", individualUserId)
     .single();
 
-  if (!patientProfile || patientProfile.role !== "patient" || patientProfile.partner_id !== partnerId) {
+  if (!individualProfile || individualProfile.role !== "patient" || individualProfile.partner_id !== partnerId) {
     return [];
   }
 
   const { data: prList } = await admin
     .from("panel_results")
     .select("id, user_id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
-    .eq("user_id", patientUserId)
+    .eq("user_id", individualUserId)
     .order("created_at", { ascending: true });
 
   if (!prList?.length) return [];
@@ -550,12 +605,20 @@ export async function getProviderPanelResultsHistoryForPatient(
 
   const { data: markerRows } = await admin
     .from("markers")
-    .select("id, name, reference_range")
+    .select("id, name, reference_range, description")
     .in("id", markerIds);
 
   const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
   const markerMap = new Map(
-    (markerRows ?? []).map((m) => [m.id, { id: m.id, name: m.name, reference_range: m.reference_range }])
+    (markerRows ?? []).map((m) => [
+      m.id,
+      {
+        id: m.id,
+        name: m.name,
+        reference_range: m.reference_range,
+        description: m.description,
+      },
+    ])
   );
 
   const panelOrder = [1, 2, 3];
@@ -564,7 +627,13 @@ export async function getProviderPanelResultsHistoryForPatient(
     {
       formType: number;
       formName: string;
-      markers: { id: string; name: string; foldValue: number | null; referenceRange: string | null }[];
+      markers: {
+        id: string;
+        name: string;
+        foldValue: number | null;
+        referenceRange: string | null;
+        description: string | null;
+      }[];
     }[]
   >();
 
@@ -591,6 +660,7 @@ export async function getProviderPanelResultsHistoryForPatient(
       name: marker.name,
       foldValue: row.fold_value != null ? Number(row.fold_value) : null,
       referenceRange: marker.reference_range ?? null,
+      description: marker.description ?? null,
     });
   }
 

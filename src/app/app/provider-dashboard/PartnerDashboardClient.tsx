@@ -4,10 +4,10 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 
 interface Stats {
   partnerName: string;
-  totalPatients: number;
-  activePatients: number;
+  totalIndividuals: number;
+  activeIndividuals: number;
   readyResults: number;
-  avgTestsPerPatient: number;
+  avgTestsPerIndividual: number;
   retestRate: number;
   last30DayViews: number;
 }
@@ -22,21 +22,21 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
   return (
     <div className="mt-6 space-y-6">
       <section className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-brand-accent/30 bg-brand-accent/5 p-4">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Active individuals</p>
-          <p className="mt-2 text-2xl font-semibold text-slate-900">{stats.activePatients}</p>
+          <p className="mt-2 text-2xl font-semibold text-slate-900">{stats.activeIndividuals}</p>
           <p className="mt-1 text-xs text-slate-500">
-            {stats.totalPatients} total in your program
+            {stats.totalIndividuals} total in your program
           </p>
         </div>
-        <div className="rounded-xl border border-brand-accent/30 bg-brand-accent/5 p-4">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Panels with results</p>
           <p className="mt-2 text-2xl font-semibold text-slate-900">{stats.readyResults}</p>
           <p className="mt-1 text-xs text-slate-500">
-            Avg {stats.avgTestsPerPatient.toFixed(1)} tests / individual
+            Avg {stats.avgTestsPerIndividual.toFixed(1)} tests / individual
           </p>
         </div>
-        <div className="rounded-xl border border-brand-accent/30 bg-brand-accent/5 p-4">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Retest engagement</p>
           <p className="mt-2 text-2xl font-semibold text-slate-900">
             {(stats.retestRate * 100).toFixed(0)}%

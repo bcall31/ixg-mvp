@@ -29,7 +29,7 @@ export function CTABlock({
         {primary && (
           <Link
             href={resolveUrl(primary)}
-            className="rounded-lg bg-brand px-4 py-2.5 font-medium text-white hover:opacity-90"
+            className="rounded-lg bg-neutral-950 px-4 py-2.5 font-medium text-white hover:bg-neutral-800"
           >
             {primary.label}
           </Link>

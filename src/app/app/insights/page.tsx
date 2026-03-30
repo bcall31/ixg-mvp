@@ -1,9 +1,13 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
 import { getInterventionsForResult } from "@/lib/interventions";
-import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
+import {
+  getGuidanceFlagsForResults,
+  getPlanRequestFlagsForResults,
+} from "@/lib/optimizationPlans";
+import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
 import { ResultInterventionsSection } from "@/components/ResultInterventionsSection";
+import { RequestActionPlanFromProviderButton } from "./RequestActionPlanFromProviderButton";
 
 export default async function InsightsPage() {
   const appUser = await getAppUser();
@@ -25,14 +29,18 @@ export default async function InsightsPage() {
     );
   }
 
-  const interventions = await getInterventionsForResult(
-    latest,
-    appUser.profile.partner_id
-  );
+  const interventions = await getInterventionsForResult(latest, appUser.profile.partner_id);
+
+  const [guidanceFlags, requestFlags] = await Promise.all([
+    getGuidanceFlagsForResults([latest.id]),
+    getPlanRequestFlagsForResults(appUser.id, [latest.id]),
+  ]);
+  const hasOptimizationPlan = guidanceFlags.get(latest.id) ?? false;
+  const optimizationPlanRequestSent = requestFlags.get(latest.id) ?? false;
 
   return (
     <div>
-      <PatientBreadcrumbs
+      <IndividualBreadcrumbs
         items={[{ label: "Dashboard", href: "/app" }, { label: "Insights" }]}
       />
       <h1 className="text-xl font-bold text-slate-900">What This May Mean For You</h1>
@@ -42,12 +50,11 @@ export default async function InsightsPage() {
       <div className="mt-4">
         <ResultInterventionsSection data={interventions} />
       </div>
-      <Link
-        href="/app/plan"
-        className="mt-6 block w-full rounded-xl bg-brand py-3 text-center font-medium text-white hover:opacity-90"
-      >
-        Build My Action Plan →
-      </Link>
+      <RequestActionPlanFromProviderButton
+        panelResultId={latest.id}
+        hasOptimizationPlan={hasOptimizationPlan}
+        optimizationPlanRequestSent={optimizationPlanRequestSent}
+      />
     </div>
   );
 }

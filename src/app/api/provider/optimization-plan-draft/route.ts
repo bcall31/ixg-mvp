@@ -37,7 +37,7 @@ function resolveOpenAIKey(): string | null {
 async function loadPanelResultForPartner(
   panelResultId: string,
   partnerId: string
-): Promise<{ view: PanelResultView; patientName: string | null } | null> {
+): Promise<{ view: PanelResultView; individualName: string | null } | null> {
   const admin = createAdminClient();
 
   const { data: pr } = await admin
@@ -50,16 +50,16 @@ async function loadPanelResultForPartner(
 
   if (!pr?.user_id) return null;
 
-  const { data: patientProfile } = await admin
+  const { data: individualProfile } = await admin
     .from("profiles")
     .select("id, role, partner_id, full_name")
     .eq("id", pr.user_id)
     .single();
 
   if (
-    !patientProfile ||
-    patientProfile.role !== "patient" ||
-    patientProfile.partner_id !== partnerId
+    !individualProfile ||
+    individualProfile.role !== "patient" ||
+    individualProfile.partner_id !== partnerId
   ) {
     return null;
   }
@@ -85,7 +85,7 @@ async function loadPanelResultForPartner(
         created_at: pr.created_at,
         panels: [],
       },
-      patientName: patientProfile.full_name,
+      individualName: individualProfile.full_name,
     };
   }
 
@@ -95,12 +95,20 @@ async function loadPanelResultForPartner(
   const { data: forms } = await admin.from("report_forms").select("id, name, type").in("id", formIds);
   const { data: markerRows } = await admin
     .from("markers")
-    .select("id, name, reference_range")
+    .select("id, name, reference_range, description")
     .in("id", markerIds);
 
   const formMap = new Map((forms ?? []).map((f) => [f.id, f]));
   const markerMap = new Map(
-    (markerRows ?? []).map((m) => [m.id, { id: m.id, name: m.name, reference_range: m.reference_range }])
+    (markerRows ?? []).map((m) => [
+      m.id,
+      {
+        id: m.id,
+        name: m.name,
+        reference_range: m.reference_range,
+        description: m.description,
+      },
+    ])
   );
 
   const panels: PanelResultView["panels"] = [];
@@ -121,6 +129,7 @@ async function loadPanelResultForPartner(
       name: marker.name,
       foldValue: row.fold_value,
       referenceRange: marker.reference_range,
+      description: marker.description ?? null,
     });
   }
 
@@ -142,7 +151,7 @@ async function loadPanelResultForPartner(
       created_at: pr.created_at,
       panels,
     },
-    patientName: patientProfile.full_name,
+    individualName: individualProfile.full_name,
   };
 }
 
@@ -160,12 +169,12 @@ Hard rules:
 - Use US English unless the input specifies otherwise.`;
 
 function buildUserPrompt(
-  patientName: string | null,
+  individualName: string | null,
   view: PanelResultView
 ): string {
   const lines: string[] = [];
   lines.push("CONTEXT FOR DRAFT OPTIMIZATION PLAN");
-  lines.push(`Patient label: ${patientName ?? "Patient"}`);
+  lines.push(`Patient label: ${individualName ?? "Patient"}`);
   lines.push(`Report / sample date: ${view.report_date ?? "(not provided)"}`);
   lines.push(`Accession: ${view.accession_number ?? "(not provided)"}`);
   lines.push(`Sample type: ${view.sample_type ?? "(not provided)"}`);
@@ -183,9 +192,8 @@ function buildUserPrompt(
     lines.push(`Panel: ${label} (${panel.formName})`);
     lines.push(`Panel score (app heuristic 0–100): ${score}; band: ${severityLabel(sev)}`);
     for (const m of panel.markers) {
-      lines.push(
-        `  ${m.name}: fold ${m.foldValue ?? "n/a"} (ref: ${m.referenceRange ?? "n/a"})`
-      );
+      const base = `  ${m.name}: fold ${m.foldValue ?? "n/a"} (ref: ${m.referenceRange ?? "n/a"})`;
+      lines.push(m.description?.trim() ? `${base}; ${m.description.trim()}` : base);
     }
     lines.push("");
   }
@@ -263,7 +271,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Panel result not found or not in your organization" }, { status: 404 });
   }
 
-  const userPrompt = buildUserPrompt(loaded.patientName, loaded.view);
+  const userPrompt = buildUserPrompt(loaded.individualName, loaded.view);
   const model =
     process.env.IXG_OPTIMIZATION_PLAN_OPENAI_MODEL?.trim() || "gpt-4o-mini";
 

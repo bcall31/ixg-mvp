@@ -39,16 +39,16 @@ export default async function EditOptimizationPlanPage({
 
   if (!pr?.user_id) notFound();
 
-  const { data: patient } = await supabase
+  const { data: individualProfile } = await supabase
     .from("profiles")
     .select("full_name, partner_id")
     .eq("id", pr.user_id)
     .single();
 
-  if (!patient || patient.partner_id !== partnerId) {
+  if (!individualProfile || individualProfile.partner_id !== partnerId) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-        This panel result is not for a patient in your organization.
+        This panel result is not for an individual in your organization.
       </div>
     );
   }
@@ -88,7 +88,7 @@ export default async function EditOptimizationPlanPage({
       <div>
         <h1 className="text-xl font-bold text-slate-900">Edit optimization plan</h1>
         <p className="mt-1 text-sm text-slate-600">
-          {patient.full_name ?? "Patient"} · Test date {dateLabel}
+          {individualProfile.full_name ?? "Individual"} · Test date {dateLabel}
         </p>
         <p className="mt-2 text-xs text-slate-500">
           Saving creates a new active version and archives the previous one. Use intervention

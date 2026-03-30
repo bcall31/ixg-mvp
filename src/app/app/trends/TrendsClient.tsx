@@ -191,9 +191,9 @@ export function TrendsClient({
 
       <Link
         href={ctaRetestUrl ?? "/app"}
-        className="mt-6 block w-full rounded-xl bg-brand py-3 text-center font-medium text-white hover:opacity-90"
+        className="mt-6 block w-full rounded-xl bg-neutral-950 py-3 text-center font-medium text-white hover:bg-neutral-800"
       >
-        Schedule Retest Reminder
+        Schedule Retest
       </Link>
     </div>
   );

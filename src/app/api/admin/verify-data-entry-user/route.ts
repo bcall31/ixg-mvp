@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { adminIndividualNamesMatch } from "@/lib/adminIndividualNameMatch";
 
 /**
  * POST /api/admin/verify-data-entry-user
- * Body: { name: string, email: string }
+ * Body: { name: string, email: string, partner_id: string }
  * Returns { valid: boolean, user_id?: string, error?: string }
- * Verifies that the name and email match an existing user (auth + profile). Returns user_id (profiles.id) when valid.
+ * Verifies name/email match an existing patient under the selected provider organization.
  */
 export async function POST(request: Request) {
   const appUser = await getAppUser();
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
-  let body: { name?: string; email?: string };
+  let body: { name?: string; email?: string; partner_id?: string };
   try {
     body = await request.json();
   } catch {
@@ -23,16 +24,26 @@ export async function POST(request: Request) {
 
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const partner_id = typeof body.partner_id === "string" ? body.partner_id.trim() : "";
 
-  if (!name || !email) {
+  if (!name || !email || !partner_id) {
     return NextResponse.json({
       valid: false,
-      error: "Name and email are required.",
+      error: "Name, email, and provider organization are required.",
     });
   }
 
   try {
     const admin = createAdminClient();
+
+    const { data: partner } = await admin.from("partners").select("id").eq("id", partner_id).maybeSingle();
+    if (!partner) {
+      return NextResponse.json({
+        valid: false,
+        error: "Provider organization not found.",
+      });
+    }
+
     const {
       data: { users },
       error: listError,
@@ -52,17 +63,33 @@ export async function POST(request: Request) {
 
     const { data: profile } = await admin
       .from("profiles")
-      .select("full_name")
+      .select("full_name, role, partner_id")
       .eq("id", authUser.id)
-      .single();
+      .maybeSingle();
 
-    const profileName = (profile?.full_name ?? "").trim();
-    const nameMatch =
-      profileName.toLowerCase() === name.toLowerCase() ||
-      profileName.toLowerCase().includes(name.toLowerCase()) ||
-      name.toLowerCase().includes(profileName.toLowerCase());
+    if (!profile) {
+      return NextResponse.json({
+        valid: false,
+        error: "No profile for this account.",
+      });
+    }
 
-    if (!nameMatch) {
+    if (profile.role !== "patient") {
+      return NextResponse.json({
+        valid: false,
+        error: "This email is not registered as an individual (patient) account.",
+      });
+    }
+
+    if (profile.partner_id !== partner_id) {
+      return NextResponse.json({
+        valid: false,
+        error: "This individual is not under the selected provider organization.",
+      });
+    }
+
+    const profileName = (profile.full_name ?? "").trim();
+    if (!adminIndividualNamesMatch(profileName, name)) {
       return NextResponse.json({
         valid: false,
         error: "Name does not match the user for this email.",

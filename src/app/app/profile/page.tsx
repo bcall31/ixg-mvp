@@ -1,5 +1,5 @@
 import { getAppUser } from "@/lib/data";
-import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
+import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
 import { ProfileCardClient } from "./ProfileCardClient";
 
 export default async function ProfilePage() {
@@ -8,7 +8,7 @@ export default async function ProfilePage() {
 
   return (
     <div>
-      <PatientBreadcrumbs
+      <IndividualBreadcrumbs
         items={[{ label: "Dashboard", href: "/app" }, { label: "Profile" }]}
       />
       <h1 className="text-xl font-bold text-slate-900">Profile</h1>

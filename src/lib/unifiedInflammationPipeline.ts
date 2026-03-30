@@ -6,7 +6,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   UNIFIED_INFLAMMATION_SCHEMA,
-  ensureUnifiedInflammationSubjectForPatient,
+  ensureUnifiedInflammationSubjectForIndividual,
   resolveUnifiedTenantIdForPartner,
 } from "@/lib/unifiedInflammation";
 
@@ -200,7 +200,7 @@ export async function ingestPanelResultToUnifiedTest(
   const partnerId = profile?.partner_id ?? null;
   const { tenantId } = await resolveUnifiedTenantIdForPartner(partnerId);
 
-  await ensureUnifiedInflammationSubjectForPatient(userId, partnerId);
+  await ensureUnifiedInflammationSubjectForIndividual(userId, partnerId);
 
   const { data: subject } = await admin
     .schema(SCHEMA)

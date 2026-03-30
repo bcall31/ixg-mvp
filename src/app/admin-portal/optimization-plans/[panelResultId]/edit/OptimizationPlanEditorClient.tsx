@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { OPTIMIZATION_PLAN_TITLE_MAX } from "@/lib/optimizationPlanConstants";
 
 type Cat = { id: string; label: string };
 type Sub = { id: string; category_id: string; label: string };
@@ -97,10 +98,13 @@ export function OptimizationPlanEditorClient({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div>
-        <label className="block text-sm font-medium text-slate-700">Title (optional)</label>
+        <label className="block text-sm font-medium text-slate-700">
+          Title (optional, max {OPTIMIZATION_PLAN_TITLE_MAX} characters)
+        </label>
         <input
           type="text"
           value={title}
+          maxLength={OPTIMIZATION_PLAN_TITLE_MAX}
           onChange={(e) => setTitle(e.target.value)}
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           placeholder="e.g. Post-panel guidance"

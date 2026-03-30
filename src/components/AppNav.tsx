@@ -35,14 +35,15 @@ function navItemsForRole(role: AppRole): { href: string; label: string; icon: Na
     return [
       { href: "/app/dashboard", label: "Dashboard", icon: "chart" },
       { href: "/app/provider", label: "Provider", icon: "cog" },
-      { href: "/app/patients", label: "Individuals", icon: "users" },
+      { href: "/app/individuals", label: "Individuals", icon: "users" },
+      { href: "/app/optimization-reports", label: "Optimization Plans", icon: "doc" },
       { href: "/app/profile", label: "Profile", icon: "person" },
     ];
   }
 
   if (role === "admin") {
     const items = [...adminNavItems];
-    items.splice(2, 0, { href: "/app/patients", label: "Individuals", icon: "users" });
+    items.splice(2, 0, { href: "/app/individuals", label: "Individuals", icon: "users" });
     items.push({ href: "/app/admin", label: "Admin", icon: "cog" });
     return items;
   }
@@ -309,7 +310,11 @@ export function AppNav({ appName, role, logoUrl, lightPrimary }: AppNavProps) {
             const active =
               pathname === href ||
               (href === "/app/plan" && pathname.startsWith("/app/plan")) ||
-              (href !== "/app" && href !== "/app/plan" && pathname.startsWith(`${href}/`));
+              (href === "/app/optimization-reports" && pathname.startsWith("/app/optimization-reports")) ||
+              (href !== "/app" &&
+                href !== "/app/plan" &&
+                href !== "/app/optimization-reports" &&
+                pathname.startsWith(`${href}/`));
             return (
               <Link
                 key={href}
@@ -317,7 +322,7 @@ export function AppNav({ appName, role, logoUrl, lightPrimary }: AppNavProps) {
                 onClick={() => setMenuOpen(false)}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-4 py-3 text-left text-base font-medium transition",
-                  active ? "bg-brand/10 text-brand" : "text-slate-700 hover:bg-slate-50"
+                  active ? "bg-neutral-100 text-neutral-950" : "text-slate-700 hover:bg-slate-50"
                 )}
               >
                 <NavIcon type={icon} />

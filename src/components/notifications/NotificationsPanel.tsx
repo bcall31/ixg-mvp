@@ -159,7 +159,7 @@ export function NotificationsPanel({ open, onClose, onUnreadCountChange, role }:
                       {n.kind === "optimization_plan_published" && n.panel_result_id ? (
                         <Link
                           href={`/app/plan?openResultId=${encodeURIComponent(n.panel_result_id)}`}
-                          className="inline-flex items-center rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                          className="inline-flex items-center rounded-md bg-neutral-950 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
                           onClick={onClose}
                         >
                           Open plan
@@ -170,8 +170,8 @@ export function NotificationsPanel({ open, onClose, onUnreadCountChange, role }:
                       n.panel_result_id &&
                       n.actor_id ? (
                         <Link
-                          href={`/app/patients/${encodeURIComponent(n.actor_id)}?openResultId=${encodeURIComponent(n.panel_result_id)}`}
-                          className="inline-flex items-center rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                          href={`/app/individuals/${encodeURIComponent(n.actor_id)}?openResultId=${encodeURIComponent(n.panel_result_id)}`}
+                          className="inline-flex items-center rounded-md bg-neutral-950 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
                           onClick={onClose}
                         >
                           Open upload

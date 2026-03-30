@@ -2,13 +2,14 @@ import { redirect, notFound } from "next/navigation";
 import { getAppUser, getPanelResultByIdForUser } from "@/lib/data";
 import { getInterventionsForResult } from "@/lib/interventions";
 import {
-  PatientHistoryReportView,
+  IndividualHistoryReportView,
   type HistoryReportMarkerRow,
   type HistoryReportSignalRow,
-} from "@/components/PatientHistoryReportView";
-import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
+} from "@/components/IndividualHistoryReportView";
+import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
 import { getSignalDisplayRowsForPanelResult } from "@/lib/signalPatterns";
 import { getUnifiedV2LensReportForPanelResult } from "@/lib/unifiedInflammation";
+import { getGuidanceFlagsForResults } from "@/lib/optimizationPlans";
 import { aggregateScoreFromPanels, severityFromScore } from "@/lib/panelScore";
 
 /** Patient-facing focus labels (no acronym branding in UI). */
@@ -87,14 +88,18 @@ export default async function HistoryReportPage({
       foldValue: m.foldValue,
       referenceRange: m.referenceRange,
       focusLabel: label,
+      description: m.description ?? null,
     }));
   });
 
   const hasLegacyMarkers = true;
 
+  const planFlags = await getGuidanceFlagsForResults([result.id]);
+  const hasOptimizationPlan = planFlags.get(result.id) ?? false;
+
   return (
     <div className="space-y-8">
-      <PatientBreadcrumbs
+      <IndividualBreadcrumbs
         items={[
           { label: "Dashboard", href: "/app" },
           { label: "History", href: "/app/history" },
@@ -110,7 +115,7 @@ export default async function HistoryReportPage({
         </p>
       </header>
 
-      <PatientHistoryReportView
+      <IndividualHistoryReportView
         dateLabel={dateLabel}
         providerName={result.provider_name}
         overallScore={overallScore}
@@ -122,6 +127,8 @@ export default async function HistoryReportPage({
         markerRows={markerRows}
         interventions={interventions}
         planHref={`/app/plan/${result.id}`}
+        hasOptimizationPlan={hasOptimizationPlan}
+        panelResultId={result.id}
       />
     </div>
   );

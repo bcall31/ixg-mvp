@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
-import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
+import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
 import {
   getGuidanceFlagsForResults,
   getPlanRequestFlagsForResults,
@@ -38,7 +38,7 @@ export default async function PlanPage({
   return (
     <div>
       {openResultId ? <AutoOpenPlanLink resultId={openResultId} /> : null}
-      <PatientBreadcrumbs
+      <IndividualBreadcrumbs
         items={[{ label: "Dashboard", href: "/app" }, { label: "Optimization plan" }]}
       />
       <h1 className="text-xl font-bold text-slate-900">Provider guidance</h1>
@@ -66,7 +66,7 @@ export default async function PlanPage({
               <tr>
                 <th className="px-4 py-3">Test date</th>
                 <th className="px-4 py-3">Guidance</th>
-                <th className="px-4 py-3 text-right">Action</th>
+                <th className="px-4 py-3 text-right">Optimization</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -92,7 +92,7 @@ export default async function PlanPage({
                         <Link
                           href={`/app/plan/${row.id}`}
                           data-plan-result-id={row.id}
-                          className="font-medium text-brand hover:underline"
+                          className="font-medium text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-600"
                         >
                           Open
                         </Link>

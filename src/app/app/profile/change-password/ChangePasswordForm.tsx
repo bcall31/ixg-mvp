@@ -80,7 +80,7 @@ export function ChangePasswordForm({
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg bg-neutral-950 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
           >
             {loading ? (
               <Spinner size="sm" className="border-white/30 border-t-white" />

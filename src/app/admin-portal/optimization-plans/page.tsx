@@ -21,20 +21,20 @@ export default async function AdminOptimizationPlansPage() {
 
   const supabase = await createClient();
 
-  const { data: patients } = await supabase
+  const { data: individualProfiles } = await supabase
     .from("profiles")
     .select("id, full_name")
     .eq("partner_id", partnerId)
     .eq("role", "patient");
 
-  const patientIds = (patients ?? []).map((p) => p.id);
-  const nameById = new Map((patients ?? []).map((p) => [p.id, p.full_name ?? "Patient"]));
+  const individualIds = (individualProfiles ?? []).map((p) => p.id);
+  const nameById = new Map((individualProfiles ?? []).map((p) => [p.id, p.full_name ?? "Individual"]));
 
-  if (!patientIds.length) {
+  if (!individualIds.length) {
     return (
       <div>
         <h1 className="text-xl font-bold text-slate-900">Optimization plans</h1>
-        <p className="mt-2 text-sm text-slate-600">No patients in this organization yet.</p>
+        <p className="mt-2 text-sm text-slate-600">No individuals in this organization yet.</p>
       </div>
     );
   }
@@ -42,7 +42,7 @@ export default async function AdminOptimizationPlansPage() {
   const { data: panelRowsRaw } = await supabase
     .from("panel_results")
     .select("id, user_id, report_date, created_at")
-    .in("user_id", patientIds);
+    .in("user_id", individualIds);
 
   const panelRows = [...(panelRowsRaw ?? [])].sort((a, b) => {
     const ta = new Date(a.report_date || a.created_at).getTime();
@@ -83,16 +83,16 @@ export default async function AdminOptimizationPlansPage() {
       </p>
 
       {!panelRows?.length ? (
-        <p className="mt-6 text-sm text-slate-500">No panel results for patients in this partner yet.</p>
+        <p className="mt-6 text-sm text-slate-500">No panel results for individuals in this partner yet.</p>
       ) : (
         <div className="mt-6 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Test date</th>
-                <th className="px-4 py-3">Patient</th>
+                <th className="px-4 py-3">Individual</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Action</th>
+                <th className="px-4 py-3 text-right">Optimization</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

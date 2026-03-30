@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Spinner } from "@/components/Spinner";
 
 type MarkerRow = {
   id: string;
@@ -17,15 +19,44 @@ type MappingRow = {
   sort_order: number;
 };
 
+type PartnerOption = { id: string; name: string };
+
+type ParsedPanelPayload = {
+  individualName: string | null;
+  email: string | null;
+  accessionNumber: string | null;
+  dob: string | null;
+  sex: string | null;
+  accessionDate: string | null;
+  reportDate: string | null;
+  sampleType: string | null;
+  testPerformed: string | null;
+  methodology: string | null;
+  providerName: string | null;
+  reportPublishedBy: string | null;
+  comments: string | null;
+  foldByMarkerName: Record<string, number>;
+  warnings: string[];
+};
+
 interface DataEntryClientProps {
+  partners: PartnerOption[];
   markers: MarkerRow[];
   mappings: MappingRow[];
 }
 
-export function DataEntryClient({ markers, mappings }: DataEntryClientProps) {
+export function DataEntryClient({ partners, markers, mappings }: DataEntryClientProps) {
+  const router = useRouter();
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const supabase = useMemo(() => createClient(), []);
 
-  const [patientName, setPatientName] = useState("");
+  useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    };
+  }, []);
+
+  const [individualName, setIndividualName] = useState("");
   const [email, setEmail] = useState("");
   const [accessionNumber, setAccessionNumber] = useState("");
   const [dob, setDob] = useState("");
@@ -40,10 +71,17 @@ export function DataEntryClient({ markers, mappings }: DataEntryClientProps) {
   const [comments, setComments] = useState("");
   const [notes, setNotes] = useState("");
 
+  const [partnerId, setPartnerId] = useState("");
   const [foldValues, setFoldValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+
+  const [pdfParsed, setPdfParsed] = useState(false);
+  const [newIndividualPassword, setNewIndividualPassword] = useState("");
+  const [parseBusy, setParseBusy] = useState(false);
+  const [parseError, setParseError] = useState<string | null>(null);
+  const [parseWarnings, setParseWarnings] = useState<string[]>([]);
 
   const RATIO_MARKER_NAME = "LDHA : LDHB Ratio";
   const ratioMarker = useMemo(
@@ -120,32 +158,123 @@ export function DataEntryClient({ markers, mappings }: DataEntryClientProps) {
     setFoldValues((prev) => ({ ...prev, [key]: value }));
   }
 
-  /** Returns user_id if name and email match an existing user; otherwise sets saveError and returns null. */
+  /** Manual entry: existing individual under selected provider. */
   async function verifyUserMatch(): Promise<string | null> {
-    const nameTrim = patientName.trim();
+    const nameTrim = individualName.trim();
     const emailTrim = email.trim();
+    if (!partnerId) {
+      setSaveError("Select a provider organization.");
+      return null;
+    }
     if (!nameTrim || !emailTrim) {
-      setSaveError("Name and email are required and must match an existing user.");
+      setSaveError("Name and email are required and must match an existing individual under this provider.");
       return null;
     }
     const res = await fetch("/api/admin/verify-data-entry-user", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: nameTrim, email: emailTrim }),
+      body: JSON.stringify({ name: nameTrim, email: emailTrim, partner_id: partnerId }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.valid) {
-      setSaveError(data.error ?? "Name and email must match an existing user.");
+      setSaveError(data.error ?? "Name and email must match an existing individual under this provider.");
       return null;
     }
     return data.user_id ?? null;
+  }
+
+  /** After PDF parse: resolve existing individual or create with temporary password. */
+  async function resolveUserForPanelSave(): Promise<string | null> {
+    const nameTrim = individualName.trim();
+    const emailTrim = email.trim();
+    if (!partnerId) {
+      setSaveError("Select a provider organization.");
+      return null;
+    }
+    if (!nameTrim || !emailTrim) {
+      setSaveError("Name and email are required (from the PDF or typed in).");
+      return null;
+    }
+    const res = await fetch("/api/admin/resolve-panel-individual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        partner_id: partnerId,
+        name: nameTrim,
+        email: emailTrim,
+        allow_create: true,
+        password: newIndividualPassword,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      setSaveError(typeof data.error === "string" ? data.error : "Could not resolve or create individual.");
+      return null;
+    }
+    return data.user_id ?? null;
+  }
+
+  async function handleParsePdf(file: File) {
+    setParseError(null);
+    setParseWarnings([]);
+    setParseBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/parse-panel-pdf", { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setParseError(typeof data.error === "string" ? data.error : "Could not parse PDF.");
+        return;
+      }
+      const p = data.parsed as ParsedPanelPayload | undefined;
+      if (!p) {
+        setParseError("Parser returned no data.");
+        return;
+      }
+      if (p.individualName) setIndividualName(p.individualName);
+      if (p.email) setEmail(p.email);
+      if (p.accessionNumber) setAccessionNumber(p.accessionNumber);
+      if (p.dob) setDob(p.dob);
+      if (p.sex) setSex(p.sex);
+      if (p.accessionDate) setAccessionDate(p.accessionDate);
+      if (p.reportDate) setReportDate(p.reportDate);
+      if (p.sampleType) setSampleType(p.sampleType);
+      if (p.testPerformed) setTestPerformed(p.testPerformed);
+      if (p.methodology) setMethodology(p.methodology);
+      if (p.providerName) setProviderName(p.providerName);
+      if (p.reportPublishedBy) setReportPublishedBy(p.reportPublishedBy);
+      if (p.comments) setComments(p.comments);
+
+      setFoldValues((prev) => {
+        const next = { ...prev };
+        for (const row of unifiedMarkers) {
+          const f = p.foldByMarkerName[row.marker.name];
+          if (f !== undefined) {
+            next[keyForValue(row.reportFormId, row.markerId)] = String(f);
+          }
+        }
+        if (ratioMarker && defaultReportFormId) {
+          const rf = p.foldByMarkerName[ratioMarker.name];
+          if (rf !== undefined) {
+            next[keyForValue(defaultReportFormId, ratioMarker.id)] = String(rf);
+          }
+        }
+        return next;
+      });
+
+      setPdfParsed(true);
+      setParseWarnings(Array.isArray(p.warnings) ? p.warnings : []);
+    } finally {
+      setParseBusy(false);
+    }
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaveError(null);
     setSaveSuccess(null);
-    const userId = await verifyUserMatch();
+    const userId = pdfParsed ? await resolveUserForPanelSave() : await verifyUserMatch();
     if (!userId) return;
 
     setSaving(true);
@@ -211,15 +340,21 @@ export function DataEntryClient({ markers, mappings }: DataEntryClientProps) {
       });
       const ingestJson = (await ingestRes.json().catch(() => ({}))) as { ok?: boolean; error?: string };
 
-      if (ingestRes.ok && ingestJson.ok) {
-        setSaveSuccess("Panel results saved. Unified model (v2) scoring updated.");
-      } else {
+      if (!ingestRes.ok || !ingestJson.ok) {
         if (ingestJson.error) {
           console.warn("[data-entry] unified v2 ingest:", ingestJson.error);
         }
-        setSaveSuccess("Panel results saved.");
       }
+      setSaveSuccess("Results saved.");
       setFoldValues({});
+      setPdfParsed(false);
+      setNewIndividualPassword("");
+      setParseWarnings([]);
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => {
+        refreshTimerRef.current = null;
+        router.refresh();
+      }, 3000);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Failed to save results.");
     } finally {
@@ -237,11 +372,15 @@ export function DataEntryClient({ markers, mappings }: DataEntryClientProps) {
 
   async function handlePrintForm() {
     setSaveError(null);
+    if (!partnerId) {
+      setSaveError("Select a provider organization.");
+      return;
+    }
     if (!(await verifyUserMatch())) return;
 
     const lines: string[] = [];
     lines.push("Field,Value");
-    lines.push(`${escapeCsv("Individual name")},${escapeCsv(patientName)}`);
+    lines.push(`${escapeCsv("Individual name")},${escapeCsv(individualName)}`);
     lines.push(`${escapeCsv("Email")},${escapeCsv(email)}`);
     lines.push(`${escapeCsv("Accession number")},${escapeCsv(accessionNumber)}`);
     lines.push(`${escapeCsv("Sex")},${escapeCsv(sex)}`);
@@ -287,8 +426,90 @@ export function DataEntryClient({ markers, mappings }: DataEntryClientProps) {
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="text-xl font-bold text-slate-900">Data entry</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Enter individual information and panel marker fold values. This is an admin-only workspace.
+          Enter individual information and panel marker fold values, or upload a standard lab PDF to pre-fill fields.
+          This is an admin-only workspace.
         </p>
+      </section>
+
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-sm font-semibold text-slate-800">Provider organization</h2>
+        <p className="text-xs text-slate-600">
+          Required for every save. The individual must belong to this organization (manual entry), or will be created
+          under it when the PDF flow creates a new account.
+        </p>
+        <select
+          value={partnerId}
+          onChange={(e) => setPartnerId(e.target.value)}
+          className="mt-1 block w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+        >
+          <option value="">Select provider organization…</option>
+          {partners.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </section>
+
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-800">Upload PDF</h2>
+          {pdfParsed && (
+            <button
+              type="button"
+              onClick={() => {
+                setPdfParsed(false);
+                setNewIndividualPassword("");
+                setParseWarnings([]);
+              }}
+              className="text-xs font-medium text-brand hover:underline"
+            >
+              Clear PDF session (use manual-only save)
+            </button>
+          )}
+        </div>
+        <p className="text-xs text-slate-600">
+          Upload your standard report PDF. Parsed name, email, dates, and fold values fill the form. After a PDF parse,
+          saving can create a new individual if the email is not already registered under the selected provider—use a
+          temporary password below in that case.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="file"
+            accept="application/pdf,.pdf"
+            disabled={parseBusy}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void handleParsePdf(f);
+            }}
+            className="block text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-800 hover:file:bg-slate-200"
+          />
+          {parseBusy && <Spinner size="sm" />}
+        </div>
+        {parseError && <p className="text-xs text-red-600">{parseError}</p>}
+        {parseWarnings.length > 0 && (
+          <ul className="list-inside list-disc text-xs text-amber-800">
+            {parseWarnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        )}
+        {pdfParsed && (
+          <div>
+            <label className="block text-xs font-medium text-slate-700">
+              Temporary password (only if save will create a new individual)
+            </label>
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={newIndividualPassword}
+              onChange={(e) => setNewIndividualPassword(e.target.value)}
+              placeholder="Min. 6 characters"
+              className="mt-1 block w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
+        )}
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -301,8 +522,8 @@ export function DataEntryClient({ markers, mappings }: DataEntryClientProps) {
                 <label className="block text-slate-700">Individual name</label>
                 <input
                   type="text"
-                  value={patientName}
-                  onChange={(e) => setPatientName(e.target.value)}
+                  value={individualName}
+                  onChange={(e) => setIndividualName(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
                 />
               </div>
@@ -318,7 +539,9 @@ export function DataEntryClient({ markers, mappings }: DataEntryClientProps) {
               </div>
             </div>
             <p className="text-xs text-slate-500">
-              Name and email must match an existing user to save or print.
+              {pdfParsed
+                ? "After a PDF upload, save uses parsed name/email and can create a new individual when needed (same provider)."
+                : "Manual save: name and email must match an existing individual under the selected provider."}
             </p>
             <div className="grid gap-3 md:grid-cols-2">
               <div>

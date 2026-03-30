@@ -5,8 +5,8 @@ import {
   getGuidanceFlagsForResults,
   getPlanRequestFlagsForResults,
 } from "@/lib/optimizationPlans";
-import { PatientDashboardTestRow } from "@/components/PatientDashboardTestRow";
-import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
+import { IndividualDashboardTestRow } from "@/components/IndividualDashboardTestRow";
+import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
 import { CTABlock } from "@/components/CTABlock";
 import type { ResultCTA } from "@/lib/types";
 
@@ -66,7 +66,7 @@ export default async function AppDashboardPage() {
 
   return (
     <>
-      <PatientBreadcrumbs items={[{ label: "Dashboard" }]} />
+      <IndividualBreadcrumbs items={[{ label: "Dashboard" }]} />
       <div>
         <h1 className="text-2xl font-bold text-slate-900">
           {greeting()}, {firstName}
@@ -87,7 +87,7 @@ export default async function AppDashboardPage() {
       {latestTwo.length > 0 ? (
         <div className="mt-6 space-y-6">
           {latestTwo.map((result, idx) => (
-            <PatientDashboardTestRow
+            <IndividualDashboardTestRow
               key={result.id}
               result={result}
               sectionLabel={idx === 0 ? "Most recent panel" : "Previous panel"}

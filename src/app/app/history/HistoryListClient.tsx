@@ -66,7 +66,7 @@ export function HistoryListClient({ history }: { history: PanelResultView[] }) {
                 </div>
                 <Link
                   href={`/app/history/${result.id}`}
-                  className="inline-block rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+                  className="inline-block rounded-lg bg-neutral-950 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
                 >
                   View full report
                 </Link>

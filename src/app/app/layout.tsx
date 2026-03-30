@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
 import { hexToRgb, isLightHex } from "@/lib/theme";
 import { AppNav } from "@/components/AppNav";
-import { PatientBottomNav } from "@/components/PatientBottomNav";
+import { IndividualBottomNav } from "@/components/IndividualBottomNav";
 
 export async function generateMetadata(): Promise<Metadata> {
   let appUser = null;
@@ -65,11 +65,11 @@ export default async function AppLayout({
         lightPrimary={lightPrimary}
       />
       <main
-        className={`mx-auto max-w-4xl px-4 py-6 ${isPatient ? "pb-20" : ""}`}
+        className={`mx-auto max-w-4xl bg-white px-4 py-6 ${isPatient ? "pb-20" : ""}`}
       >
         {children}
       </main>
-      {isPatient && <PatientBottomNav />}
+      {isPatient && <IndividualBottomNav />}
     </div>
   );
 }

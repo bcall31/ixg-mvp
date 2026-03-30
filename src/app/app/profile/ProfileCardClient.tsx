@@ -47,7 +47,7 @@ export function ProfileCardClient({
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="mt-6 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 sm:w-auto"
+          className="mt-6 w-full rounded-lg bg-neutral-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-800 sm:w-auto"
         >
           Change password
         </button>

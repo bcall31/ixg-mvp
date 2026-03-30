@@ -32,8 +32,14 @@ export default async function DataEntryPage() {
     .select("id, report_form_id, marker_id, sort_order")
     .order("sort_order", { ascending: true });
 
+  const { data: partners } = await supabase
+    .from("partners")
+    .select("id, name")
+    .order("name", { ascending: true });
+
   return (
     <DataEntryClient
+      partners={(partners ?? []) as { id: string; name: string }[]}
       markers={
         (markers ?? []) as {
           id: string;

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
-import { PatientBreadcrumbs } from "@/components/PatientBreadcrumbs";
+import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
 import { TrendsClient } from "./TrendsClient";
 
 export default async function TrendsPage() {
@@ -12,7 +12,7 @@ export default async function TrendsPage() {
 
   return (
     <div>
-      <PatientBreadcrumbs
+      <IndividualBreadcrumbs
         items={[{ label: "Dashboard", href: "/app" }, { label: "Trends" }]}
       />
       <h1 className="text-xl font-bold text-slate-900">Biological Trend Tracking</h1>
