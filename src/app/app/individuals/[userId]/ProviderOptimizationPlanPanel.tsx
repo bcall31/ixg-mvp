@@ -48,6 +48,15 @@ export function ProviderOptimizationPlanPanel({
     setHasAutoOpened(true);
   }, [autoOpen, hasAutoOpened, hasExistingPlan]);
 
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   const runAiDraft = async () => {
     setBusy(true);
     setError(null);
@@ -127,26 +136,27 @@ export function ProviderOptimizationPlanPanel({
         Provide optimization plan
       </button>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button
-            type="button"
-            className="absolute inset-0 bg-slate-900/40"
-            aria-label="Close"
-            onClick={() => !busy && setOpen(false)}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
-          >
-            <div className="border-b border-slate-100 px-5 py-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain">
+          <div className="flex min-h-full items-center justify-center p-4 py-8 sm:p-6">
+            <button
+              type="button"
+              className="fixed inset-0 bg-slate-900/40"
+              aria-label="Close"
+              onClick={() => !busy && setOpen(false)}
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="relative z-10 flex max-h-[min(90vh,calc(100dvh-4rem))] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+            >
+            <div className="shrink-0 border-b border-slate-100 px-5 py-4">
               <h2 className="text-lg font-semibold text-slate-900">Optimization plan</h2>
               <p className="mt-1 text-sm text-slate-600">
                 Write guidance manually, or generate a draft with AI and edit before saving. Titles are limited to{" "}
                 {OPTIMIZATION_PLAN_TITLE_MAX} characters.
               </p>
             </div>
-            <div className="space-y-3 px-5 py-4">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">
                   Title (optional, max {OPTIMIZATION_PLAN_TITLE_MAX} characters)
@@ -223,7 +233,7 @@ export function ProviderOptimizationPlanPanel({
 
               {error ? <p className="text-sm text-red-600">{error}</p> : null}
             </div>
-            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-5 py-3">
+            <div className="shrink-0 flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-white px-5 py-3">
               <button
                 type="button"
                 disabled={busy}
@@ -241,6 +251,7 @@ export function ProviderOptimizationPlanPanel({
                 {busy ? "Saving…" : "Save plan"}
               </button>
             </div>
+          </div>
           </div>
         </div>
       ) : null}
