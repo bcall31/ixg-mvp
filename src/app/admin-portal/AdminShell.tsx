@@ -18,6 +18,7 @@ interface AdminShellProps {
 const adminNavItems = [
   { href: "/admin-portal/dashboard", label: "Dashboard" },
   { href: "/admin-portal/data-entry", label: "Data Entry" },
+  { href: "/admin-portal/panels", label: "Panels" },
   { href: "/admin-portal/individuals", label: "Individuals" },
   { href: "/admin-portal/providers", label: "Providers" },
   { href: "/admin-portal/markers", label: "Markers" },

@@ -62,6 +62,17 @@ export default async function AdminPortalDashboardPage() {
         </Link>
 
         <Link
+          href="/admin-portal/panels"
+          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
+        >
+          <h2 className="text-sm font-semibold text-slate-800">Panels</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            View all saved panel results, search and sort, edit metadata and marker folds, or export a PDF.
+          </p>
+          <p className="mt-3 text-xs font-medium text-brand">Go to Panels →</p>
+        </Link>
+
+        <Link
           href="/admin-portal/individuals"
           className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
         >
