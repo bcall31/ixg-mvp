@@ -43,7 +43,7 @@ export default function SetPasswordPage() {
       setError(err.message);
       return;
     }
-    window.location.href = "/app";
+    window.location.href = "/auth/next";
   }
 
   if (checking) {

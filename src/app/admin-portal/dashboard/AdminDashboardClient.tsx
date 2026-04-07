@@ -19,7 +19,6 @@ export function AdminDashboardClient({
     partner_name: "",
     partner_slug: "",
     email: "",
-    password: "",
     full_name: "",
   });
   const [creating, setCreating] = useState(false);
@@ -38,7 +37,6 @@ export function AdminDashboardClient({
         partner_name: form.partner_name.trim(),
         partner_slug: form.partner_slug.trim() || undefined,
         email: form.email.trim(),
-        password: form.password,
         full_name: form.full_name.trim() || undefined,
       }),
     });
@@ -50,7 +48,6 @@ export function AdminDashboardClient({
         partner_name: "",
         partner_slug: "",
         email: "",
-        password: "",
         full_name: "",
       });
       router.refresh();
@@ -71,7 +68,7 @@ export function AdminDashboardClient({
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="font-semibold text-slate-800">Create partner & primary provider</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Create a new partner organization and its first provider account. The provider will sign in at the provider portal and can manage branding later.
+          Create a new partner organization and its first provider account. They receive an invite email to set a password, then sign in at the provider portal.
         </p>
         <form onSubmit={handleCreateProvider} className="mt-4 space-y-4">
           <label className="block">
@@ -108,18 +105,6 @@ export function AdminDashboardClient({
             />
           </label>
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Temporary password</span>
-            <input
-              type="password"
-              value={form.password}
-              onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-              required
-              minLength={6}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
-            />
-            <span className="mt-1 block text-xs text-slate-500">Share with the provider; they can change it in the provider portal.</span>
-          </label>
-          <label className="block">
             <span className="text-sm font-medium text-slate-700">Full name (optional)</span>
             <input
               type="text"
@@ -146,7 +131,7 @@ export function AdminDashboardClient({
           </div>
         </form>
         <p className="mt-3 text-xs text-slate-500">
-          Share with new providers: they sign in at <strong>/admin-portal</strong> (your domain + this path).
+          Providers use the patient app sign-in URL for their portal (e.g. <strong>/sign-in</strong>), not the admin tools path.
         </p>
       </section>
 

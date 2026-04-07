@@ -26,7 +26,6 @@ export function AdminIndividualsClient({ partners }: { partners: PartnerRow[] })
     partner_id: "",
     full_name: "",
     email: "",
-    password: "",
   });
   const [editName, setEditName] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -74,7 +73,6 @@ export function AdminIndividualsClient({ partners }: { partners: PartnerRow[] })
         body: JSON.stringify({
           partner_id: form.partner_id,
           email: form.email.trim(),
-          password: form.password,
           full_name: form.full_name.trim(),
         }),
       });
@@ -84,7 +82,7 @@ export function AdminIndividualsClient({ partners }: { partners: PartnerRow[] })
         setSubmitting(false);
         return;
       }
-      setForm({ partner_id: "", full_name: "", email: "", password: "" });
+      setForm({ partner_id: "", full_name: "", email: "" });
       setCreateOpen(false);
       setSubmitting(false);
       router.refresh();
@@ -254,7 +252,7 @@ export function AdminIndividualsClient({ partners }: { partners: PartnerRow[] })
           <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
             <h2 className="text-lg font-semibold text-slate-900">Add individual</h2>
             <p className="mt-1 text-sm text-slate-600">
-              Creates a sign-in for this individual under the selected provider organization.
+              Sends an invite email so they can set a password and use the patient portal under the selected organization.
             </p>
             <form onSubmit={handleCreate} className="mt-4 space-y-3">
               <div>
@@ -292,17 +290,6 @@ export function AdminIndividualsClient({ partners }: { partners: PartnerRow[] })
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600">Temporary password</label>
-                <input
-                  required
-                  type="password"
-                  minLength={6}
-                  value={form.password}
-                  onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
               {error && <p className="text-sm text-red-600">{error}</p>}
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -320,7 +307,7 @@ export function AdminIndividualsClient({ partners }: { partners: PartnerRow[] })
                   disabled={submitting}
                   className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
                 >
-                  {submitting ? "Creating…" : "Create"}
+                  {submitting ? "Sending…" : "Send invite"}
                 </button>
               </div>
             </form>

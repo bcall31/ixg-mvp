@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Spinner } from "@/components/Spinner";
+import { capturePosthogEvent } from "@/lib/posthog/capture";
+import { PosthogEvents } from "@/lib/posthog/events";
 
 export function CreateIndividualForm() {
   const [email, setEmail] = useState("");
@@ -28,6 +30,7 @@ export function CreateIndividualForm() {
     setLoading(false);
 
     if (res.ok && data.ok) {
+      capturePosthogEvent(PosthogEvents.PATIENT_INVITE_SENT);
       setMessage("ok");
       setEmail("");
       setFullName("");

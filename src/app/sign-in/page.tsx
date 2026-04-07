@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { AuthShell } from "@/components/AuthShell";
 import { useSearchParams } from "next/navigation";
 import { Spinner, SpinnerScreen } from "@/components/Spinner";
+import { capturePosthogEvent } from "@/lib/posthog/capture";
+import { PosthogEvents } from "@/lib/posthog/events";
 
 function SignInForm() {
   const searchParams = useSearchParams();
@@ -46,9 +48,11 @@ function SignInForm() {
     const { error: err } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (err) {
+      capturePosthogEvent(PosthogEvents.SIGN_IN_FAILED, { reason: err.message });
       setError(err.message);
       return;
     }
+    capturePosthogEvent(PosthogEvents.SIGNED_IN, { method: "password" });
     // Role-based redirect: /auth/next sends providers to dashboard, others to next or /app
     const path = next.startsWith("/") ? next : `/${next}`;
     const safeNext =

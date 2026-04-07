@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { inviteAuthRedirectUrl } from "@/lib/auth/inviteRedirect";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminIndividualNamesMatch } from "@/lib/adminIndividualNameMatch";
@@ -7,7 +8,7 @@ import { ensureUnifiedInflammationSubjectForIndividual } from "@/lib/unifiedInfl
 /**
  * POST /api/admin/resolve-panel-individual
  * Used after PDF parse: resolve existing patient under a partner or create one.
- * Body: { partner_id, name, email, allow_create: boolean, password?: string }
+ * Body: { partner_id, name, email, allow_create: boolean }
  */
 export async function POST(request: Request) {
   const appUser = await getAppUser();
@@ -20,7 +21,6 @@ export async function POST(request: Request) {
     name?: string;
     email?: string;
     allow_create?: boolean;
-    password?: string;
   };
   try {
     body = await request.json();
@@ -32,7 +32,6 @@ export async function POST(request: Request) {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const allow_create = body.allow_create === true;
-  const password = typeof body.password === "string" ? body.password : "";
 
   if (!partner_id || !name || !email) {
     return NextResponse.json(
@@ -113,44 +112,36 @@ export async function POST(request: Request) {
       );
     }
 
-    if (password.length < 6) {
-      return NextResponse.json(
-        { error: "Password must be at least 6 characters to create a new individual." },
-        { status: 400 }
-      );
-    }
-
-    const { data: newUser, error: createError } = await admin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: {
+    const redirectTo = inviteAuthRedirectUrl(request);
+    const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      data: {
         full_name: name,
         role: "patient",
       },
+      redirectTo,
     });
-    if (createError) {
-      return NextResponse.json({ error: createError.message }, { status: 400 });
+    if (inviteError) {
+      return NextResponse.json({ error: inviteError.message }, { status: 400 });
     }
-    if (!newUser.user) {
-      return NextResponse.json({ error: "User not created" }, { status: 500 });
+    if (!invited?.user) {
+      return NextResponse.json({ error: "Invitation failed" }, { status: 500 });
     }
 
     const { error: profileError } = await admin.from("profiles").insert({
-      id: newUser.user.id,
+      id: invited.user.id,
       role: "patient",
       partner_id,
       full_name: name,
     });
     if (profileError) {
-      await admin.auth.admin.deleteUser(newUser.user.id);
+      await admin.auth.admin.deleteUser(invited.user.id);
       return NextResponse.json(
-        { error: "User created but profile failed: " + profileError.message },
+        { error: "Invite sent but profile failed: " + profileError.message },
         { status: 500 }
       );
     }
 
-    void ensureUnifiedInflammationSubjectForIndividual(newUser.user.id, partner_id).then((r) => {
+    void ensureUnifiedInflammationSubjectForIndividual(invited.user.id, partner_id).then((r) => {
       if (!r.ok && r.error) {
         console.warn("[resolve-panel-patient] unified subject:", r.error);
       }
@@ -158,7 +149,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      user_id: newUser.user.id,
+      user_id: invited.user.id,
       created: true,
     });
   } catch (err) {

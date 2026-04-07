@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
+import { inviteAuthRedirectUrl } from "@/lib/auth/inviteRedirect";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * POST: Create a new provider user attached to a partner.
- * Body: { email, password, full_name?, partner_id? }
+ * Body: { email, full_name?, partner_id? }
  * - If partner_id omitted, defaults to the current admin's partner_id
- * - Creates Supabase Auth user with role=provider
+ * - Sends invite email; user sets password via link
  * - Creates `profiles` row linked to that partner
  * - Enforces no duplicate provider full_name within the partner
  */
@@ -18,7 +19,6 @@ export async function POST(request: Request) {
 
   let body: {
     email?: string;
-    password?: string;
     full_name?: string;
     partner_id?: string;
   };
@@ -28,18 +28,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { email, password, full_name, partner_id } = body;
-  if (!email || typeof email !== "string" || !password || typeof password !== "string") {
-    return NextResponse.json(
-      { error: "email and password are required" },
-      { status: 400 }
-    );
-  }
-  if (password.length < 6) {
-    return NextResponse.json(
-      { error: "Password must be at least 6 characters" },
-      { status: 400 }
-    );
+  const { email, full_name, partner_id } = body;
+  if (!email || typeof email !== "string") {
+    return NextResponse.json({ error: "email is required" }, { status: 400 });
   }
 
   const cleanName = full_name?.trim() || "";
@@ -70,48 +61,59 @@ export async function POST(request: Request) {
       }
     }
 
-    // 1) Create provider user
-    const { data: newUser, error: createError } = await admin.auth.admin.createUser({
-      email: email.trim(),
-      password,
-      email_confirm: true,
-      user_metadata: {
-        full_name: cleanName || null,
-        role: "provider",
-      },
-    });
-    if (createError) {
+    const emailLower = email.trim().toLowerCase();
+    const {
+      data: { users },
+      error: listError,
+    } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (listError) {
+      return NextResponse.json({ error: "Could not verify email availability." }, { status: 500 });
+    }
+    if (users?.some((u) => u.email?.toLowerCase() === emailLower)) {
       return NextResponse.json(
-        { error: createError.message },
+        { error: "An account with this email already exists." },
         { status: 400 }
       );
     }
-    if (!newUser.user) {
-      return NextResponse.json({ error: "User not created" }, { status: 500 });
+
+    const redirectTo = inviteAuthRedirectUrl(request);
+    const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
+      email.trim(),
+      {
+        data: {
+          full_name: cleanName || null,
+          role: "provider",
+        },
+        redirectTo,
+      }
+    );
+    if (inviteError) {
+      return NextResponse.json({ error: inviteError.message }, { status: 400 });
+    }
+    if (!invited?.user) {
+      return NextResponse.json({ error: "Invitation failed" }, { status: 500 });
     }
 
-    // 2) Create provider profile linked to existing partner
-    const { error: profileError } = await admin
-      .from("profiles")
-      .insert({
-        id: newUser.user.id,
-        role: "provider",
-        partner_id: targetPartnerId,
-        full_name: cleanName || newUser.user.email || null,
-      });
+    const { error: profileError } = await admin.from("profiles").insert({
+      id: invited.user.id,
+      role: "provider",
+      partner_id: targetPartnerId,
+      full_name: cleanName || invited.user.email || null,
+    });
     if (profileError) {
+      await admin.auth.admin.deleteUser(invited.user.id);
       return NextResponse.json(
-        { error: "User created but profile failed: " + profileError.message },
+        { error: "Invite sent but profile failed: " + profileError.message },
         { status: 500 }
       );
     }
 
     return NextResponse.json({
       ok: true,
-      user_id: newUser.user.id,
-      email: newUser.user.email,
+      user_id: invited.user.id,
+      email: invited.user.email,
       partner_id: targetPartnerId,
-      message: "Provider added to your organization.",
+      message: "Invite email sent. They can set a password from the link and sign in.",
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";

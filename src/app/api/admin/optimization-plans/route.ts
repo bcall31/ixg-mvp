@@ -2,8 +2,12 @@ import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { DEFAULT_GUIDANCE_DISCLAIMER, PROVIDER_OPTIMIZATION_PLAN_CATEGORY_ID } from "@/lib/optimizationPlans";
+import {
+  DEFAULT_GUIDANCE_DISCLAIMER,
+  PROVIDER_OPTIMIZATION_PLAN_CATEGORY_ID,
+} from "@/lib/optimizationPlans";
 import { OPTIMIZATION_PLAN_TITLE_MAX } from "@/lib/optimizationPlanConstants";
+import { emailPatientOptimizationPlanPublished } from "@/lib/postmark/workflows";
 
 type ItemInput = {
   category_id: string;
@@ -158,6 +162,7 @@ export async function POST(request: Request) {
       body: bodyText,
       panel_result_id: panelResultId,
     });
+    void emailPatientOptimizationPlanPublished(admin, pr.user_id, { dateLabel });
   } catch (e) {
     console.warn("Failed to create optimization plan notification", e);
   }

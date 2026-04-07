@@ -1,9 +1,25 @@
 import type { Metadata } from "next";
+
+import { PostHogProvider } from "@/components/analytics/PostHogProvider";
+
 import "./globals.css";
+
+const siteDescription =
+  "Turn your biology into actionable insight. The iXG BioSignals Companion app analyzes RNA-based inflammation signals to help you understand what's driving your health—and how to improve it over time.";
 
 export const metadata: Metadata = {
   title: "iXG BioSignals Companion",
-  description: "Provider-branded molecular insights platform",
+  description: siteDescription,
+  openGraph: {
+    title: "iXG BioSignals Companion",
+    description: siteDescription,
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "iXG BioSignals Companion",
+    description: siteDescription,
+  },
 };
 
 export default function RootLayout({
@@ -37,7 +53,7 @@ export default function RootLayout({
             </p>
           </div>
         </noscript>
-        {children}
+        <PostHogProvider>{children}</PostHogProvider>
       </body>
     </html>
   );

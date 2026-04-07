@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { AuthShell } from "@/components/AuthShell";
+import { capturePosthogEvent } from "@/lib/posthog/capture";
+import { PosthogEvents } from "@/lib/posthog/events";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -25,6 +27,7 @@ export default function ForgotPasswordPage() {
       setError(err.message);
       return;
     }
+    capturePosthogEvent(PosthogEvents.PASSWORD_RESET_REQUESTED);
     setSent(true);
   }
 

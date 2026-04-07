@@ -3,6 +3,8 @@
 Use this folder for **manual / utility SQL only**.  
 For schema/state changes, prefer numbered files in `supabase/migrations`.
 
+For a **single-file** bootstrap (migrations + scripts + marker CSV seed), see [`../drop-in/full_schema_and_seed.sql`](../drop-in/full_schema_and_seed.sql).
+
 ## Recommended Order (fresh environment)
 
 1. Run migrations in sequence:
@@ -12,6 +14,7 @@ For schema/state changes, prefer numbered files in `supabase/migrations`.
    - `004_unified_inflammation_v2.sql`
    - `005_provider_portal_rls_and_notifications.sql`
    - `006_notifications_recipient_only.sql`
+   - `007_marker_descriptions_ixg_reports.sql`
 
 2. Run utility scripts from this folder only when needed (see below).
 

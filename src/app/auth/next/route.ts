@@ -41,6 +41,10 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/auth/account-issue", request.url));
   }
 
+  if (nextParam === "/set-password") {
+    return NextResponse.redirect(new URL("/set-password", request.url));
+  }
+
   if (appUser.profile.role === "provider") {
     return NextResponse.redirect(new URL("/app/dashboard", request.url));
   }

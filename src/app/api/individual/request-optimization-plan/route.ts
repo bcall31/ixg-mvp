@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
+import { emailProvidersOptimizationPlanRequested } from "@/lib/postmark/workflows";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -108,6 +109,12 @@ export async function POST(request: Request) {
   if (insertErr) {
     return NextResponse.json({ error: insertErr.message }, { status: 500 });
   }
+
+  void emailProvidersOptimizationPlanRequested(
+    admin,
+    providers.map((p) => p.id),
+    { patientDisplay, dateLabel }
+  );
 
   return NextResponse.json({ ok: true });
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { inviteAuthRedirectUrl } from "@/lib/auth/inviteRedirect";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureUnifiedInflammationSubjectForIndividual } from "@/lib/unifiedInflammation";
@@ -36,10 +37,9 @@ export async function POST(request: Request) {
 
   try {
     const admin = createAdminClient();
-    const origin = new URL(request.url).origin;
-    const redirectTo = `${origin}/auth/callback`;
+    const redirectTo = inviteAuthRedirectUrl(request);
 
-    // 1) Invite user by email (Supabase sends email; link sends user to redirectTo with session/code)
+    // 1) Invite user by email (Supabase sends email; link → callback → /set-password)
     const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
       email.trim(),
       {
@@ -67,8 +67,9 @@ export async function POST(request: Request) {
         full_name: full_name?.trim() || invited.user.email || null,
       });
     if (profileError) {
+      await admin.auth.admin.deleteUser(invited.user.id);
       return NextResponse.json(
-        { error: "User invited but profile failed: " + profileError.message },
+        { error: "Invite sent but profile failed: " + profileError.message },
         { status: 500 }
       );
     }

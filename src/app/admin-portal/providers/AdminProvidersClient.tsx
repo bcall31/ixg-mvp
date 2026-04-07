@@ -26,12 +26,10 @@ export function AdminProvidersClient({
     partner_name: "",
     partner_slug: "",
     email: "",
-    password: "",
   });
   const [userForm, setUserForm] = useState({
     full_name: "",
     email: "",
-    password: "",
   });
   const [submitting, setSubmitting] = useState(false);
   const [userSubmitting, setUserSubmitting] = useState(false);
@@ -76,7 +74,6 @@ export function AdminProvidersClient({
           partner_name: name,
           partner_slug: slug || undefined,
           email: form.email.trim(),
-          password: form.password,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -85,7 +82,7 @@ export function AdminProvidersClient({
         setSubmitting(false);
         return;
       }
-      setForm({ partner_name: "", partner_slug: "", email: "", password: "" });
+      setForm({ partner_name: "", partner_slug: "", email: "" });
       setModalOpen(false);
       setSubmitting(false);
       router.refresh();
@@ -116,7 +113,6 @@ export function AdminProvidersClient({
           partner_id: activePartnerId,
           full_name: fullName,
           email: userForm.email.trim(),
-          password: userForm.password,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -127,7 +123,7 @@ export function AdminProvidersClient({
         setUserSubmitting(false);
         return;
       }
-      setUserForm({ full_name: "", email: "", password: "" });
+      setUserForm({ full_name: "", email: "" });
       setUserModalOpen(false);
       setActivePartnerId(null);
       setUserSubmitting(false);
@@ -233,7 +229,7 @@ export function AdminProvidersClient({
               Add provider organization and user
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Create a provider organization and its primary provider account. Share the sign-in URL and temporary password with them.
+              Creates the organization and sends an invite email so the primary provider can set a password and sign in.
             </p>
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               {error && (
@@ -273,20 +269,6 @@ export function AdminProvidersClient({
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
                   placeholder="name@example.com"
                 />
-              </label>
-              <label className="block">
-                <span className="text-sm font-medium text-slate-700">Temporary password</span>
-                <input
-                  type="password"
-                  value={form.password}
-                  onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-                  required
-                  minLength={6}
-                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
-                />
-                <span className="mt-1 block text-xs text-slate-500">
-                  Minimum 6 characters. Providers can change this after signing in.
-                </span>
               </label>
               <div className="mt-2 flex justify-end gap-2">
                 <button
@@ -328,8 +310,7 @@ export function AdminProvidersClient({
               Add provider user
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Create an additional provider user for this organization. Share the sign-in URL and
-              temporary password with them.
+              Sends an invite email so they can set a password and access the provider portal.
             </p>
             <form onSubmit={handleUserSubmit} className="mt-4 space-y-4">
               {userError && (
@@ -356,20 +337,6 @@ export function AdminProvidersClient({
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
                   placeholder="name@example.com"
                 />
-              </label>
-              <label className="block">
-                <span className="text-sm font-medium text-slate-700">Temporary password</span>
-                <input
-                  type="password"
-                  value={userForm.password}
-                  onChange={(e) => setUserForm((p) => ({ ...p, password: e.target.value }))}
-                  required
-                  minLength={6}
-                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
-                />
-                <span className="mt-1 block text-xs text-slate-500">
-                  Minimum 6 characters. Providers can change this after signing in.
-                </span>
               </label>
               <div className="mt-2 flex justify-end gap-2">
                 <button

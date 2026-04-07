@@ -78,7 +78,6 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
 
   const [pdfParsed, setPdfParsed] = useState(false);
-  const [newIndividualPassword, setNewIndividualPassword] = useState("");
   const [parseBusy, setParseBusy] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
   const [parseWarnings, setParseWarnings] = useState<string[]>([]);
@@ -183,7 +182,7 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
     return data.user_id ?? null;
   }
 
-  /** After PDF parse: resolve existing individual or create with temporary password. */
+  /** After PDF parse: resolve existing individual or create via invite email. */
   async function resolveUserForPanelSave(): Promise<string | null> {
     const nameTrim = individualName.trim();
     const emailTrim = email.trim();
@@ -203,7 +202,6 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
         name: nameTrim,
         email: emailTrim,
         allow_create: true,
-        password: newIndividualPassword,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -348,7 +346,6 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
       setSaveSuccess("Results saved.");
       setFoldValues({});
       setPdfParsed(false);
-      setNewIndividualPassword("");
       setParseWarnings([]);
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
       refreshTimerRef.current = setTimeout(() => {
@@ -459,7 +456,6 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
               type="button"
               onClick={() => {
                 setPdfParsed(false);
-                setNewIndividualPassword("");
                 setParseWarnings([]);
               }}
               className="text-xs font-medium text-brand hover:underline"
@@ -469,9 +465,9 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
           )}
         </div>
         <p className="text-xs text-slate-600">
-          Upload your standard report PDF. Parsed name, email, dates, and fold values fill the form. After a PDF parse,
-          saving can create a new individual if the email is not already registered under the selected provider—use a
-          temporary password below in that case.
+          Upload your standard report PDF. Parsed name, email, dates, and fold values fill the form. If the email is not
+          already registered under the selected provider, save will create the individual and send an invite email to set
+          their password.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <input
@@ -494,21 +490,6 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
               <li key={w}>{w}</li>
             ))}
           </ul>
-        )}
-        {pdfParsed && (
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Temporary password (only if save will create a new individual)
-            </label>
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={newIndividualPassword}
-              onChange={(e) => setNewIndividualPassword(e.target.value)}
-              placeholder="Min. 6 characters"
-              className="mt-1 block w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
-            />
-          </div>
         )}
       </section>
 

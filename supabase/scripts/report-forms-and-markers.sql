@@ -122,97 +122,16 @@ ALTER TABLE panel_results ENABLE ROW LEVEL SECURITY;
 ALTER TABLE panel_result_markers ENABLE ROW LEVEL SECURITY;
 
 -- Drop existing policies if they exist (so script is re-runnable)
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'report_forms'
-      AND policyname = 'report_forms readable'
-  ) THEN
-    DROP POLICY "report_forms readable" ON report_forms;
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'markers'
-      AND policyname = 'markers readable'
-  ) THEN
-    DROP POLICY "markers readable" ON markers;
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'report_forms'
-      AND policyname = 'Admins manage report_forms'
-  ) THEN
-    DROP POLICY "Admins manage report_forms" ON report_forms;
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'markers'
-      AND policyname = 'Admins manage markers'
-  ) THEN
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'marker_map'
-      AND policyname = 'marker_map readable'
-  ) THEN
-    DROP POLICY "marker_map readable" ON marker_map;
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'marker_map'
-      AND policyname = 'Admins manage marker_map'
-  ) THEN
-    DROP POLICY "Admins manage marker_map" ON marker_map;
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'panel_results'
-      AND policyname = 'panel_results readable'
-  ) THEN
-    DROP POLICY "panel_results readable" ON panel_results;
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'panel_result_markers'
-      AND policyname = 'panel_result_markers readable'
-  ) THEN
-    DROP POLICY "panel_result_markers readable" ON panel_result_markers;
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'panel_results'
-      AND policyname = 'Admins manage panel_results'
-  ) THEN
-    DROP POLICY "Admins manage panel_results" ON panel_results;
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'panel_result_markers'
-      AND policyname = 'Admins manage panel_result_markers'
-  ) THEN
-    DROP POLICY "Admins manage panel_result_markers" ON panel_result_markers;
-  END IF;
-    DROP POLICY "Admins manage markers" ON markers;
-  END IF;
-END
-$$;
+DROP POLICY IF EXISTS "report_forms readable" ON report_forms;
+DROP POLICY IF EXISTS "markers readable" ON markers;
+DROP POLICY IF EXISTS "marker_map readable" ON marker_map;
+DROP POLICY IF EXISTS "panel_results readable" ON panel_results;
+DROP POLICY IF EXISTS "panel_result_markers readable" ON panel_result_markers;
+DROP POLICY IF EXISTS "Admins manage report_forms" ON report_forms;
+DROP POLICY IF EXISTS "Admins manage markers" ON markers;
+DROP POLICY IF EXISTS "Admins manage marker_map" ON marker_map;
+DROP POLICY IF EXISTS "Admins manage panel_results" ON panel_results;
+DROP POLICY IF EXISTS "Admins manage panel_result_markers" ON panel_result_markers;
 
 -- Everyone authenticated can read forms and markers
 CREATE POLICY "report_forms readable"

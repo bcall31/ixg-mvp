@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { capturePosthogEvent } from "@/lib/posthog/capture";
+import { PosthogEvents } from "@/lib/posthog/events";
+
 export function RequestPlanButton({
   panelResultId,
   className,
@@ -33,6 +36,10 @@ export function RequestPlanButton({
       if (!res.ok) {
         throw new Error(data.error ?? "Could not send request.");
       }
+      capturePosthogEvent(PosthogEvents.OPTIMIZATION_PLAN_REQUESTED, {
+        panel_result_id: panelResultId,
+        already_requested: Boolean(data.already_requested),
+      });
       setRequested(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send request.");

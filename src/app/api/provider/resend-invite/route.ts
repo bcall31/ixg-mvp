@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { inviteAuthRedirectUrl } from "@/lib/auth/inviteRedirect";
 import { getAppUser } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -62,8 +63,7 @@ export async function POST(request: Request) {
     }
 
     const email = userResp.user.email;
-    const origin = new URL(request.url).origin;
-    const redirectTo = `${origin}/auth/callback`;
+    const redirectTo = inviteAuthRedirectUrl(request);
     const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { role: "patient" },
       redirectTo,

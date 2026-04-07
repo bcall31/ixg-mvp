@@ -40,14 +40,17 @@ Partner-branded web app for patient-facing biomarker results, provider workflows
 
 ### 1) Prerequisites
 
-- Node.js 18+ and npm
+- **Node.js 20+** and **npm 10+** (required by this repo’s `engines` and current Supabase / Next toolchains). Use [nvm](https://github.com/nvm-sh/nvm): `nvm install` / `nvm use` (see `.nvmrc`).
 - Supabase project (cloud or local) with API keys
 
 ### 2) Install dependencies
 
 ```bash
+rm -rf node_modules
 npm install
 ```
+
+If `npm install` still fails, delete any stale `package-lock.json` and reinstall so the lockfile is regenerated on Node 20 (an incomplete lockfile will break installs).
 
 ### 3) Configure environment
 
@@ -65,6 +68,50 @@ Optional (AI optimization draft):
 IXG_OPTIMIZATION_PLAN_OPENAI_API_KEY=...
 # optional override
 IXG_OPTIMIZATION_PLAN_OPENAI_MODEL=gpt-4o-mini
+```
+
+Optional (Postmark — see `src/lib/postmark/`):
+
+**App-triggered email** (optimization plan request → providers; plan published → patient) uses the Postmark API from API routes. Set:
+
+```bash
+POSTMARK_SERVER_TOKEN=...          # server API token (never NEXT_PUBLIC_)
+POSTMARK_FROM_EMAIL=noreply@your-verified-domain.com
+POSTMARK_MESSAGE_STREAM=outbound   # transactional stream (default)
+# Links inside emails (recommended for production)
+NEXT_PUBLIC_SITE_URL=https://your-domain.com
+```
+
+If these are unset, the app still creates in-app notifications; email is skipped.
+
+**Supabase Auth email** (sign-up confirmation, password reset, magic links, invites) is normally sent by **Supabase**. You can deliver it through Postmark in either of these ways (pick **one** per project):
+
+1. **SMTP (no app route)** — Dashboard **Authentication → SMTP** with [Postmark SMTP](https://postmarkapp.com/support/article/integrating-postmark-with-supabase-via-smtp) (same verified sender domain as `POSTMARK_FROM_EMAIL`).
+
+2. **Send Email hook (this app)** — Supabase calls your deployed app, which sends via the Postmark API.
+
+   - Deploy with the same Postmark vars as above (`POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM_EMAIL`).
+   - In **Authentication → Hooks → Send Email**, set the hook URL to  
+     `https://<your-production-domain>/api/auth/send-email-hook`  
+     (use your real domain; `NEXT_PUBLIC_SITE_URL` / Vercel URL is for links *inside* emails, not for where Supabase POSTs).
+   - Create the hook and copy the signing secret into `.env.local` / Vercel:
+
+     ```bash
+     # Full value from Supabase (often starts with v1,whsec_ — paste as-is)
+     SEND_EMAIL_HOOK_SECRET=v1,whsec_...
+     ```
+
+   - Implementation: `src/app/api/auth/send-email-hook/route.ts` verifies the payload with `standardwebhooks` and sends mail via `src/lib/postmark/supabaseAuthHook.ts`.  
+   - When the Send Email hook is **enabled**, Supabase uses the hook for Auth mail instead of custom SMTP for those events (see [Send Email hook](https://supabase.com/docs/guides/auth/auth-hooks/send-email-hook)).
+
+Install (already listed in `package.json`): `npm install` (includes `postmark` and `standardwebhooks`).
+
+Optional (PostHog product analytics — see `src/components/analytics/PostHogProvider.tsx`):
+
+```bash
+NEXT_PUBLIC_POSTHOG_KEY=phc_...
+# US cloud default; use https://eu.i.posthog.com for EU
+NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
 ```
 
 ### 4) Apply database migrations (required)

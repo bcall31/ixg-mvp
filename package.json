@@ -2,6 +2,10 @@
   "name": "ixg-biosignals-companion",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
   "scripts": {
     "dev": "npx next dev",
     "build": "npx next build",
@@ -10,18 +14,21 @@
     "clean": "rm -rf .next"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.8.0",
-    "@supabase/supabase-js": "^2.98.0",
+    "@supabase/ssr": "^0.10.0",
+    "@supabase/supabase-js": "^2.101.0",
     "chart.js": "^4.5.1",
-    "chartjs": "^0.3.24",
     "clsx": "^2.1.1",
     "jspdf": "^2.5.2",
-    "next": "14.2.18",
+    "next": "14.2.35",
     "pdf-parse": "^1.1.1",
+    "posthog-js": "^1.364.0",
+    "postmark": "^4.0.7",
     "react": "^18.3.1",
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^18.3.1",
     "recharts": "^2.13.3",
+    "server-only": "0.0.1",
+    "standardwebhooks": "^1.0.0",
     "tailwind-merge": "^2.5.4"
   },
   "devDependencies": {
@@ -31,7 +38,7 @@
     "@types/react-dom": "^18.3.1",
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.0",
-    "eslint-config-next": "14.2.18",
+    "eslint-config-next": "14.2.35",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3"

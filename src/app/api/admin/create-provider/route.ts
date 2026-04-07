@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { inviteAuthRedirectUrl } from "@/lib/auth/inviteRedirect";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -13,9 +14,9 @@ function slugify(input: string): string {
 
 /**
  * POST: Create a new provider organization and its primary provider user. Only admins can call this.
- * Body: { email, password, full_name?, partner_name, partner_slug? }
+ * Body: { email, full_name?, partner_name, partner_slug? }
  * - Creates a row in `partners`
- * - Creates a Supabase Auth user with role=provider
+ * - Sends a Supabase invite email (user sets password via link → /set-password)
  * - Creates a `profiles` row linked to the new partner
  */
 export async function POST(request: Request) {
@@ -26,7 +27,6 @@ export async function POST(request: Request) {
 
   let body: {
     email?: string;
-    password?: string;
     full_name?: string;
     partner_name?: string;
     partner_slug?: string;
@@ -37,12 +37,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { email, password, full_name, partner_name, partner_slug } = body;
-  if (!email || typeof email !== "string" || !password || typeof password !== "string") {
-    return NextResponse.json(
-      { error: "email and password are required" },
-      { status: 400 }
-    );
+  const { email, full_name, partner_name, partner_slug } = body;
+  if (!email || typeof email !== "string") {
+    return NextResponse.json({ error: "email is required" }, { status: 400 });
   }
   if (!partner_name || typeof partner_name !== "string") {
     return NextResponse.json(
@@ -50,13 +47,6 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-  if (password.length < 6) {
-    return NextResponse.json(
-      { error: "Password must be at least 6 characters" },
-      { status: 400 }
-    );
-  }
-
   const cleanPartnerName = partner_name.trim();
   const baseSlug = partner_slug?.trim() || slugify(cleanPartnerName);
   if (!baseSlug) {
@@ -68,6 +58,21 @@ export async function POST(request: Request) {
 
   try {
     const admin = createAdminClient();
+
+    const emailLower = email.trim().toLowerCase();
+    const {
+      data: { users },
+      error: listError,
+    } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (listError) {
+      return NextResponse.json({ error: "Could not verify email availability." }, { status: 500 });
+    }
+    if (users?.some((u) => u.email?.toLowerCase() === emailLower)) {
+      return NextResponse.json(
+        { error: "An account with this email already exists." },
+        { status: 400 }
+      );
+    }
 
     // Enforce no duplicate partner name (case-insensitive)
     const { data: existingByName } = await admin
@@ -108,51 +113,50 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2) Create provider user
-    const { data: newUser, error: createError } = await admin.auth.admin.createUser({
-      email: email.trim(),
-      password,
-      email_confirm: true,
-      user_metadata: {
-        full_name: full_name?.trim() || null,
-        role: "provider",
-      },
-    });
-    if (createError) {
-      return NextResponse.json(
-        { error: createError.message },
-        { status: 400 }
-      );
+    const redirectTo = inviteAuthRedirectUrl(request);
+    const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
+      email.trim(),
+      {
+        data: {
+          full_name: full_name?.trim() || null,
+          role: "provider",
+        },
+        redirectTo,
+      }
+    );
+    if (inviteError) {
+      await admin.from("partners").delete().eq("id", partner.id);
+      return NextResponse.json({ error: inviteError.message }, { status: 400 });
     }
-    if (!newUser.user) {
-      return NextResponse.json({ error: "User not created" }, { status: 500 });
+    if (!invited?.user) {
+      await admin.from("partners").delete().eq("id", partner.id);
+      return NextResponse.json({ error: "Invitation failed" }, { status: 500 });
     }
 
-    // 3) Create provider profile linked to partner
-    const { error: profileError } = await admin
-      .from("profiles")
-      .insert({
-        id: newUser.user.id,
-        role: "provider",
-        partner_id: partner.id,
-        full_name: full_name?.trim() || newUser.user.email || null,
-      });
+    const { error: profileError } = await admin.from("profiles").insert({
+      id: invited.user.id,
+      role: "provider",
+      partner_id: partner.id,
+      full_name: full_name?.trim() || invited.user.email || null,
+    });
     if (profileError) {
+      await admin.auth.admin.deleteUser(invited.user.id);
+      await admin.from("partners").delete().eq("id", partner.id);
       return NextResponse.json(
-        { error: "User created but profile failed: " + profileError.message },
+        { error: "Invite sent but profile failed: " + profileError.message },
         { status: 500 }
       );
     }
 
     return NextResponse.json({
       ok: true,
-      user_id: newUser.user.id,
-      email: newUser.user.email,
+      user_id: invited.user.id,
+      email: invited.user.email,
       partner_id: partner.id,
       partner_slug: partner.slug,
       partner_name: partner.name,
       message:
-        "Provider organization and primary provider created. Share the provider portal URL and temporary password with the provider.",
+        "Provider organization created. An invite email was sent so they can set a password and sign in.",
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";

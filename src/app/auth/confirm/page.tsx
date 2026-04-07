@@ -31,7 +31,13 @@ function AuthConfirmInner() {
     // 0) PKCE: if Supabase sent ?code=..., the server must exchange it. Send to callback.
     const code = searchParams.get("code");
     if (code) {
-      window.location.href = `/auth/callback?code=${encodeURIComponent(code)}&next=/app`;
+      const nextRaw = searchParams.get("next");
+      const next =
+        nextRaw === "/set-password" ||
+        (typeof nextRaw === "string" && (nextRaw.startsWith("/app") || nextRaw.startsWith("/admin-portal")))
+          ? nextRaw
+          : "/app";
+      window.location.href = `/auth/callback?code=${encodeURIComponent(code)}&next=${encodeURIComponent(next)}`;
       return;
     }
 
@@ -43,7 +49,7 @@ function AuthConfirmInner() {
         .verifyOtp({ token_hash, type: type as "email" | "recovery" | "invite" })
         .then(({ error }) => {
           if (error) redirectToError();
-          else type === "recovery" ? redirectToSetPassword() : redirectToApp();
+          else type === "recovery" || type === "invite" ? redirectToSetPassword() : redirectToApp();
         })
         .catch(redirectToError);
       return;

@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/Spinner";
 import { AuthShell } from "@/components/AuthShell";
+import { capturePosthogEvent } from "@/lib/posthog/capture";
+import { PosthogEvents } from "@/lib/posthog/events";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -32,14 +34,17 @@ export default function SignUpPage() {
     });
     setLoading(false);
     if (err) {
+      capturePosthogEvent(PosthogEvents.SIGN_UP_FAILED, { reason: err.message });
       setError(err.message);
       return;
     }
     if (data.session) {
+      capturePosthogEvent(PosthogEvents.SIGNED_UP, { flow: "immediate_session" });
       router.push("/app");
       router.refresh();
       return;
     }
+    capturePosthogEvent(PosthogEvents.SIGNED_UP, { flow: "email_confirmation" });
     setEmailSent(true);
   }
 

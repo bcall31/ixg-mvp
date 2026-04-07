@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { inviteAuthRedirectUrl } from "@/lib/auth/inviteRedirect";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureUnifiedInflammationSubjectForIndividual } from "@/lib/unifiedInflammation";
@@ -58,8 +59,8 @@ export async function GET(request: Request) {
 
 /**
  * POST /api/admin/individuals
- * Body: { partner_id, email, password, full_name? }
- * Creates auth user + individual profile for the given provider organization.
+ * Body: { partner_id, email, full_name? }
+ * Sends invite email + creates individual profile for the given provider organization.
  */
 export async function POST(request: Request) {
   const appUser = await getAppUser();
@@ -67,22 +68,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
-  let body: { partner_id?: string; email?: string; password?: string; full_name?: string };
+  let body: { partner_id?: string; email?: string; full_name?: string };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { partner_id, email, password, full_name } = body;
+  const { partner_id, email, full_name } = body;
   if (!partner_id || typeof partner_id !== "string") {
     return NextResponse.json({ error: "partner_id is required" }, { status: 400 });
   }
-  if (!email || typeof email !== "string" || !password || typeof password !== "string") {
-    return NextResponse.json({ error: "email and password are required" }, { status: 400 });
-  }
-  if (password.length < 6) {
-    return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
+  if (!email || typeof email !== "string") {
+    return NextResponse.json({ error: "email is required" }, { status: 400 });
   }
 
   const cleanEmail = email.trim().toLowerCase();
@@ -114,37 +112,39 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: newUser, error: createError } = await admin.auth.admin.createUser({
-      email: cleanEmail,
-      password,
-      email_confirm: true,
-      user_metadata: {
-        full_name: cleanName || null,
-        role: "patient",
-      },
-    });
-    if (createError) {
-      return NextResponse.json({ error: createError.message }, { status: 400 });
+    const redirectTo = inviteAuthRedirectUrl(request);
+    const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
+      cleanEmail,
+      {
+        data: {
+          full_name: cleanName || null,
+          role: "patient",
+        },
+        redirectTo,
+      }
+    );
+    if (inviteError) {
+      return NextResponse.json({ error: inviteError.message }, { status: 400 });
     }
-    if (!newUser.user) {
-      return NextResponse.json({ error: "User not created" }, { status: 500 });
+    if (!invited?.user) {
+      return NextResponse.json({ error: "Invitation failed" }, { status: 500 });
     }
 
     const { error: profileError } = await admin.from("profiles").insert({
-      id: newUser.user.id,
+      id: invited.user.id,
       role: "patient",
       partner_id: partner_id,
-      full_name: cleanName || newUser.user.email || null,
+      full_name: cleanName || invited.user.email || null,
     });
     if (profileError) {
-      await admin.auth.admin.deleteUser(newUser.user.id);
+      await admin.auth.admin.deleteUser(invited.user.id);
       return NextResponse.json(
-        { error: "User created but profile failed: " + profileError.message },
+        { error: "Invite sent but profile failed: " + profileError.message },
         { status: 500 }
       );
     }
 
-    void ensureUnifiedInflammationSubjectForIndividual(newUser.user.id, partner_id).then((r) => {
+    void ensureUnifiedInflammationSubjectForIndividual(invited.user.id, partner_id).then((r) => {
       if (!r.ok && r.error) {
         console.warn("[admin/patients POST] unified subject:", r.error);
       }
@@ -152,10 +152,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      user_id: newUser.user.id,
-      email: newUser.user.email,
+      user_id: invited.user.id,
+      email: invited.user.email,
       partner_id,
-      message: "Individual created. Share portal sign-in instructions and the temporary password.",
+      message: "Invite email sent. They can set a password from the link and access the portal.",
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
