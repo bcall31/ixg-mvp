@@ -18,7 +18,7 @@ function allowedNext(next: string | null): string {
  * Post-login redirect: send user to the correct destination by role.
  * Providers go to /app/dashboard; others go to the requested next or /app.
  */
-export async function GET(request: Request) {
+async function handleAuthNext(request: Request) {
   const { searchParams } = new URL(request.url);
   const nextParam = allowedNext(searchParams.get("next"));
 
@@ -55,4 +55,12 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.redirect(new URL(nextParam, request.url));
+}
+
+export async function GET(request: Request) {
+  return handleAuthNext(request);
+}
+
+export async function POST(request: Request) {
+  return handleAuthNext(request);
 }

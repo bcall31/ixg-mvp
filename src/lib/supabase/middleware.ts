@@ -26,6 +26,12 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
+  // 307 redirects preserve POST; some email/redirect chains POST to /sign-in, which only serves GET → 405.
+  // 303 forces the follow-up to use GET.
+  if (request.method === "POST" && pathname === "/sign-in") {
+    return NextResponse.redirect(request.nextUrl, 303);
+  }
+
   // Public routes: landing, auth callback, sign-in, sign-up, forgot-password
   if (
     pathname === "/" ||

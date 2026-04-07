@@ -11,7 +11,7 @@ function allowedNext(next: string | null): string {
   return "/app";
 }
 
-export async function GET(request: Request) {
+async function handleCallback(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const next = allowedNext(searchParams.get("next"));
@@ -26,4 +26,13 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.redirect(`${origin}/sign-in?error=auth`);
+}
+
+export async function GET(request: Request) {
+  return handleCallback(request);
+}
+
+/** Some email clients / redirect chains POST here; same behavior as GET (PKCE uses query string). */
+export async function POST(request: Request) {
+  return handleCallback(request);
 }
