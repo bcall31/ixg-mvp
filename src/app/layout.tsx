@@ -8,6 +8,15 @@ import "./globals.css";
 const siteDescription =
   "Turn your biology into actionable insight. The iXG BioSignals Companion app analyzes RNA-based inflammation signals to help you understand what's driving your health—and how to improve it over time.";
 
+const metadataBase = new URL(
+  (() => {
+    const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+    if (explicit) return explicit;
+    if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+    return "http://localhost:3000";
+  })()
+);
+
 export const viewport: Viewport = {
   themeColor: "#3b82f6",
   width: "device-width",
@@ -15,6 +24,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase,
   title: "iXG BioSignals Companion",
   description: siteDescription,
   applicationName: "iXG BioSignals Companion",
@@ -22,10 +32,6 @@ export const metadata: Metadata = {
     capable: true,
     title: "iXG BioSignals",
     statusBarStyle: "default",
-  },
-  icons: {
-    icon: "/ixg_favicon_clean.png",
-    apple: "/pwa/app-icon.png",
   },
   openGraph: {
     title: "iXG BioSignals Companion",
