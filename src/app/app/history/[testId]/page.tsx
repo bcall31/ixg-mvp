@@ -7,6 +7,7 @@ import {
   type HistoryReportSignalRow,
 } from "@/components/IndividualHistoryReportView";
 import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
+import { signalRowsFromUnifiedLensReport } from "@/lib/historyReportSignals";
 import { getSignalDisplayRowsForPanelResult } from "@/lib/signalPatterns";
 import { getUnifiedV2LensReportForPanelResult } from "@/lib/unifiedInflammation";
 import { getGuidanceFlagsForResults } from "@/lib/optimizationPlans";
@@ -75,11 +76,14 @@ export default async function HistoryReportPage({
   const overallScore = aggregateScoreFromPanels(result.panels);
   const overallSeverity = severityFromScore(overallScore);
 
-  const signalRows: HistoryReportSignalRow[] = await getSignalDisplayRowsForPanelResult(
+  let signalRows: HistoryReportSignalRow[] = await getSignalDisplayRowsForPanelResult(
     result,
     appUser.profile.partner_id,
     interventions
   );
+  if (signalRows.length === 0 && unifiedLensReport?.patterns?.length) {
+    signalRows = signalRowsFromUnifiedLensReport(unifiedLensReport, result.id);
+  }
 
   const markerRows: HistoryReportMarkerRow[] = result.panels.flatMap((p) => {
     const label = focusLabelForPanel(p.formType, p.formName);

@@ -117,6 +117,17 @@ export default async function AdminPortalDashboardPage() {
         </Link>
 
         <Link
+          href="/admin-portal/interventions"
+          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
+        >
+          <h2 className="text-sm font-semibold text-slate-800">Interventions</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            Intervention library for patient-facing guidance: categories, copy, imports, and partner overrides.
+          </p>
+          <p className="mt-3 text-xs font-medium text-brand">Go to Interventions →</p>
+        </Link>
+
+        <Link
           href="/admin-portal/settings"
           className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand/40 hover:bg-slate-50"
         >

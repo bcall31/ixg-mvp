@@ -73,6 +73,111 @@ export type PatientPlanEmailVariant = "new" | "updated";
  * After a plan is published or updated: email the patient (in addition to in-app notification for POST).
  * Pass `origin` from the API route (`new URL(request.url).origin`) so links work when NEXT_PUBLIC_SITE_URL is unset.
  */
+function formatReportDateLabel(reportDate: string | null): string {
+  if (!reportDate) return "latest";
+  const d = new Date(reportDate);
+  if (Number.isNaN(d.getTime())) return "latest";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+/**
+ * Patient notification: lab / admin entered marker values for their test.
+ * Best-effort; logs failures. Caller should set `results_email_sent_at` only after success.
+ */
+export async function emailPatientTestResultsReady(
+  admin: SupabaseClient,
+  patientUserId: string,
+  params: {
+    panelResultId: string;
+    dateLabel: string;
+    origin?: string;
+  }
+): Promise<void> {
+  if (!isPostmarkConfigured()) {
+    console.warn("[postmark] test_results_ready skipped: Postmark not configured");
+    return;
+  }
+
+  const to = await getUserEmail(admin, patientUserId);
+  if (!to) {
+    console.warn("[postmark] test_results_ready: no email for user", patientUserId);
+    return;
+  }
+
+  const origin = resolveOrigin(params.origin);
+  const reportPath = `/app/history/${params.panelResultId}`;
+  const reportUrl = origin ? `${origin}${reportPath}` : "";
+  const subject = "Your test results are ready";
+
+  const lead = `Your BioSignals test results for ${params.dateLabel} are available in the app.`;
+
+  const text = `${lead}${
+    reportUrl
+      ? `\n\nView your report:\n${reportUrl}`
+      : origin
+        ? `\n\nSign in: ${origin}/sign-in`
+        : ""
+  }`;
+
+  const html = `<p>${escapeHtml(lead)}</p>${
+    reportUrl
+      ? `<p><a href="${escapeHtml(reportUrl)}" style="color:#2563eb;font-weight:600;">View your report</a></p>`
+      : origin
+        ? `<p><a href="${escapeHtml(`${origin}/sign-in`)}">Sign in to the app</a></p>`
+        : ""
+  }`;
+
+  await sendTransactionalEmail({
+    to,
+    subject,
+    textBody: text,
+    htmlBody: html,
+    tag: "test_results_ready",
+    metadata: { panel_result_id: params.panelResultId },
+  });
+}
+
+/**
+ * Send the results-ready email once per panel result (when marker rows exist and patient is linked).
+ * Idempotent via `panel_results.results_email_sent_at`.
+ */
+export async function notifyPatientTestResultsReadyIfNeeded(
+  admin: SupabaseClient,
+  panelResultId: string,
+  origin?: string
+): Promise<void> {
+  if (!isPostmarkConfigured()) return;
+
+  const { data: panel, error: pErr } = await admin
+    .from("panel_results")
+    .select("user_id, report_date, results_email_sent_at")
+    .eq("id", panelResultId)
+    .maybeSingle();
+
+  if (pErr || !panel?.user_id || panel.results_email_sent_at) return;
+
+  const { count, error: cErr } = await admin
+    .from("panel_result_markers")
+    .select("id", { count: "exact", head: true })
+    .eq("panel_result_id", panelResultId);
+
+  if (cErr || !count || count < 1) return;
+
+  try {
+    await emailPatientTestResultsReady(admin, panel.user_id as string, {
+      panelResultId,
+      dateLabel: formatReportDateLabel(panel.report_date as string | null),
+      origin,
+    });
+    await admin
+      .from("panel_results")
+      .update({ results_email_sent_at: new Date().toISOString() })
+      .eq("id", panelResultId);
+  } catch (e) {
+    console.warn("[postmark] test_results_ready notify failed", panelResultId, e);
+  }
+}
+
 export async function emailPatientOptimizationPlanPublished(
   admin: SupabaseClient,
   patientUserId: string,

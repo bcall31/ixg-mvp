@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
+import { notifyPatientTestResultsReadyIfNeeded } from "@/lib/postmark/workflows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ingestPanelResultToUnifiedTest } from "@/lib/unifiedInflammationPipeline";
 
@@ -205,6 +206,10 @@ export async function PATCH(
 
     const shouldIngest = panelUpdated || markersTouched;
     const ingest = shouldIngest ? await ingestPanelResultToUnifiedTest(panelResultId) : { ok: true as const };
+
+    const origin = new URL(request.url).origin;
+    await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
+
     if (!ingest.ok) {
       return NextResponse.json(
         { ok: true, warning: ingest.error ?? "Unified ingest did not complete" },

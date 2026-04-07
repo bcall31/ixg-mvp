@@ -271,6 +271,12 @@ BEGIN
   ) THEN
     ALTER TABLE panel_results ADD COLUMN email TEXT;
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'panel_results' AND column_name = 'results_email_sent_at'
+  ) THEN
+    ALTER TABLE panel_results ADD COLUMN results_email_sent_at TIMESTAMPTZ;
+  END IF;
 END
 $$;
 

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
+import { notifyPatientTestResultsReadyIfNeeded } from "@/lib/postmark/workflows";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ingestPanelResultToUnifiedTest } from "@/lib/unifiedInflammationPipeline";
 
 /**
@@ -26,6 +28,11 @@ export async function POST(request: Request) {
   }
 
   const result = await ingestPanelResultToUnifiedTest(panelResultId);
+
+  const origin = new URL(request.url).origin;
+  const admin = createAdminClient();
+  await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
+
   if (!result.ok) {
     return NextResponse.json(
       { ok: false, error: result.error ?? "Ingest failed" },

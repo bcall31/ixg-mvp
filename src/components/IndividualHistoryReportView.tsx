@@ -21,6 +21,8 @@ export type HistoryReportMarkerRow = {
 export type HistoryReportSignalRow = {
   text: string;
   focusLabel: string;
+  /** Same report (optional lens deep link for unified patterns). */
+  href?: string;
 };
 
 type IndividualHistoryReportViewProps = {
@@ -184,15 +186,31 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
           subtitle="Each line is a signal pattern that applied to this test (or educational guidance if no patterns fired)."
         >
           <ul className="space-y-3">
-            {signalRows.map((row, i) => (
-              <li
-                key={`${row.text}-${row.focusLabel}-${i}`}
-                className="rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-3"
-              >
-                <p className="text-sm font-semibold text-slate-900">{row.text}</p>
-                <p className="mt-1 text-xs text-slate-500">{row.focusLabel}</p>
-              </li>
-            ))}
+            {signalRows.map((row, i) => {
+              const inner = (
+                <>
+                  <p className="text-sm font-semibold text-slate-900">{row.text}</p>
+                  <p className="mt-1 text-xs text-slate-500">{row.focusLabel}</p>
+                </>
+              );
+              return (
+                <li
+                  key={`${row.text}-${row.focusLabel}-${i}`}
+                  className="rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-3"
+                >
+                  {row.href ? (
+                    <Link
+                      href={row.href}
+                      className="-m-1 block rounded-md p-1 outline-none ring-offset-2 hover:bg-slate-100/90 focus-visible:ring-2 focus-visible:ring-blue-500"
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    inner
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </StaticSection>
       ) : null}

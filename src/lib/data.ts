@@ -211,6 +211,20 @@ export interface PanelResultView {
   }[];
 }
 
+type PanelEntry = PanelResultView["panels"][number];
+
+/** APX/TAI/WLR first, then any other report forms so scoring/interventions/signals see all entered markers. */
+function orderPanelEntries(formValues: PanelEntry[]): PanelEntry[] {
+  const primaryOrder = [1, 2, 3];
+  const primary = primaryOrder
+    .map((t) => formValues.find((p) => p.formType === t))
+    .filter((p): p is PanelEntry => p != null);
+  const rest = formValues
+    .filter((p) => !primaryOrder.includes(p.formType))
+    .sort((a, b) => a.formType - b.formType);
+  return [...primary, ...rest];
+}
+
 /** Get latest panel result for a user (from panel_results + panel_result_markers). Returns null if none. */
 export async function getLatestPanelResultForUser(userId: string): Promise<PanelResultView | null> {
   const supabase = await createClient();
@@ -304,11 +318,8 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
     });
   }
 
-  const panelOrder = [1, 2, 3]; // APX=1, TAI=2, WLR=3
   const formValues = Array.from(byForm.values());
-  const panels = panelOrder
-    .filter((t) => formValues.some((p) => p.formType === t))
-    .map((t) => formValues.find((p) => p.formType === t)!);
+  const panels = orderPanelEntries(formValues);
 
   return {
     id: pr.id,
@@ -421,11 +432,8 @@ export async function getPanelResultByIdForUser(
     });
   }
 
-  const panelOrder = [1, 2, 3];
   const formValues = Array.from(byForm.values());
-  const panels = panelOrder
-    .filter((t) => formValues.some((p) => p.formType === t))
-    .map((t) => formValues.find((p) => p.formType === t)!);
+  const panels = orderPanelEntries(formValues);
 
   return {
     id: pr.id,
@@ -492,7 +500,6 @@ export async function getPanelResultsHistoryForUser(
     ])
   );
 
-  const panelOrder = [1, 2, 3];
   const byResultId = new Map<
     string,
     {
@@ -533,10 +540,7 @@ export async function getPanelResultsHistoryForUser(
 
   return prList.map((pr) => {
     const formValues = byResultId.get(pr.id) ?? [];
-    const panels = panelOrder
-      .filter((t) => formValues.some((p) => p.formType === t))
-      .map((t) => formValues.find((p) => p.formType === t)!)
-      .filter(Boolean);
+    const panels = orderPanelEntries(formValues);
     return {
       id: pr.id,
       report_date: pr.report_date,
@@ -621,7 +625,6 @@ export async function getProviderPanelResultsHistoryForIndividual(
     ])
   );
 
-  const panelOrder = [1, 2, 3];
   const byResultId = new Map<
     string,
     {
@@ -666,10 +669,7 @@ export async function getProviderPanelResultsHistoryForIndividual(
 
   return prList.map((pr) => {
     const formValues = byResultId.get(pr.id) ?? [];
-    const panels = panelOrder
-      .filter((t) => formValues.some((p) => p.formType === t))
-      .map((t) => formValues.find((p) => p.formType === t)!)
-      .filter(Boolean);
+    const panels = orderPanelEntries(formValues);
 
     return {
       id: pr.id,
