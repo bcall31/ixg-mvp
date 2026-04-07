@@ -18,7 +18,8 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setError(null);
     const supabase = createClient();
-    const redirectTo = `${typeof window !== "undefined" ? window.location.origin : ""}/auth/confirm?next=/set-password`;
+    // Use server /auth/callback so PKCE code exchange sets cookies reliably (hash-only /auth/confirm is fragile in some clients).
+    const redirectTo = `${typeof window !== "undefined" ? window.location.origin : ""}/auth/callback?next=/set-password`;
     const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo,
     });

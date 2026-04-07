@@ -100,6 +100,24 @@ function SignInForm() {
             </p>
           </div>
         ) : null}
+        {authError === "auth" && next === "/set-password" ? (
+          <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-950">
+            <p className="font-medium">Password reset link didn&apos;t finish</p>
+            <p className="mt-1 text-rose-900">
+              The link may have expired, already been used, or didn&apos;t open in this browser. If another account is
+              signed in here,{" "}
+              <a href="/auth/sign-out" className="font-medium underline">
+                sign out
+              </a>{" "}
+              first.
+            </p>
+            <p className="mt-2">
+              <Link href="/forgot-password" className="font-medium text-brand underline">
+                Send a new reset link
+              </Link>
+            </p>
+          </div>
+        ) : null}
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
             <p className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{error}</p>
