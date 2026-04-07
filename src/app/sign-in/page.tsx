@@ -20,6 +20,15 @@ function SignInForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Email links with implicit tokens land here as /sign-in?error=auth#access_token=... — recover on client.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const h = window.location.hash;
+    if (h && h.includes("access_token")) {
+      window.location.replace(`/auth/confirm${window.location.search}${h}`);
+    }
+  }, []);
+
   // Middleware no longer auto-redirects logged-in users from /sign-in (so sign-out can land here).
   // If a session still exists, continue to role-based routing.
   useEffect(() => {

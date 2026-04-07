@@ -29,7 +29,8 @@ export default function SignUpPage() {
       password,
       options: {
         data: { full_name: fullName || undefined, role: "patient" },
-        emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined,
+        emailRedirectTo:
+          typeof window !== "undefined" ? `${window.location.origin}/auth/confirm?next=/app` : undefined,
       },
     });
     setLoading(false);

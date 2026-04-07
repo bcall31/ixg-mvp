@@ -5,6 +5,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner, SpinnerScreen } from "@/components/Spinner";
 
+function safeNextFromSearch(nextRaw: string | null): string {
+  if (nextRaw === "/set-password") return "/set-password";
+  if (typeof nextRaw === "string" && (nextRaw.startsWith("/app") || nextRaw.startsWith("/admin-portal"))) {
+    return nextRaw;
+  }
+  return "/app";
+}
+
 function AuthConfirmInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -13,14 +21,15 @@ function AuthConfirmInner() {
   useEffect(() => {
     const supabase = createClient();
 
-    const redirectToApp = () => {
+    const redirectAfterSession = (nextParam: string) => {
       setStatus("done");
-      window.location.href = "/app";
+      const href =
+        nextParam === "/app" ? "/auth/next" : `/auth/next?next=${encodeURIComponent(nextParam)}`;
+      window.location.href = href;
     };
 
-    const redirectToSetPassword = () => {
-      setStatus("done");
-      window.location.href = "/set-password";
+    const redirectToApp = () => {
+      redirectAfterSession("/app");
     };
 
     const redirectToError = () => {
@@ -28,16 +37,12 @@ function AuthConfirmInner() {
       router.replace("/sign-in?error=auth");
     };
 
+    const nextParam = safeNextFromSearch(searchParams.get("next"));
+
     // 0) PKCE: if Supabase sent ?code=..., the server must exchange it. Send to callback.
     const code = searchParams.get("code");
     if (code) {
-      const nextRaw = searchParams.get("next");
-      const next =
-        nextRaw === "/set-password" ||
-        (typeof nextRaw === "string" && (nextRaw.startsWith("/app") || nextRaw.startsWith("/admin-portal")))
-          ? nextRaw
-          : "/app";
-      window.location.href = `/auth/callback?code=${encodeURIComponent(code)}&next=${encodeURIComponent(next)}`;
+      window.location.href = `/auth/callback?code=${encodeURIComponent(code)}&next=${encodeURIComponent(nextParam)}`;
       return;
     }
 
@@ -49,13 +54,14 @@ function AuthConfirmInner() {
         .verifyOtp({ token_hash, type: type as "email" | "recovery" | "invite" })
         .then(({ error }) => {
           if (error) redirectToError();
-          else type === "recovery" || type === "invite" ? redirectToSetPassword() : redirectToApp();
+          else if (type === "recovery" || type === "invite") redirectAfterSession("/set-password");
+          else redirectToApp();
         })
         .catch(redirectToError);
       return;
     }
 
-    // 2) Hash fragment (e.g. from redirect with #access_token=...)
+    // 2) Hash fragment (#access_token=...) — only available on the client; do not use /auth/callback as redirect_to alone.
     const hash = typeof window !== "undefined" ? window.location.hash : "";
     if (hash) {
       const params = new URLSearchParams(hash.replace(/^#/, ""));
@@ -66,7 +72,7 @@ function AuthConfirmInner() {
           .setSession({ access_token, refresh_token })
           .then(() => {
             window.history.replaceState(null, "", window.location.pathname + window.location.search);
-            redirectToApp();
+            redirectAfterSession(nextParam);
           })
           .catch(redirectToError);
         return;
@@ -75,7 +81,7 @@ function AuthConfirmInner() {
 
     // No token: maybe already confirmed, check session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) redirectToApp();
+      if (session) redirectAfterSession(nextParam);
       else redirectToError();
     });
   }, [router, searchParams]);

@@ -225,12 +225,18 @@ export async function sendAuthHookEmails(
   const messages = Array.isArray(payload) ? payload : [payload];
 
   for (const m of messages) {
-    await sendTransactionalEmail({
+    const res = await sendTransactionalEmail({
       to: m.to,
       subject: m.subject,
       htmlBody: m.html,
       textBody: m.text,
       tag: `supabase_auth_${emailData.email_action_type}`,
+    });
+    const id = (res as { MessageID?: string })?.MessageID;
+    console.info("[supabaseAuthHook] Postmark accepted", {
+      email_action_type: emailData.email_action_type,
+      messageId: id,
+      to: m.to.replace(/(^.).*(@.*$)/, "$1***$2"),
     });
   }
 }
