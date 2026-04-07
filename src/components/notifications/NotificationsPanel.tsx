@@ -27,6 +27,7 @@ export function NotificationsPanel({ open, onClose, onUnreadCountChange, role }:
   const [items, setItems] = useState<NotificationRow[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
+  const [clearingId, setClearingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -60,6 +61,25 @@ export function NotificationsPanel({ open, onClose, onUnreadCountChange, role }:
       cancelled = true;
     };
   }, [open, refreshToken, onUnreadCountChange]);
+
+  async function clearDiscussRequest(patientId: string, notificationId: string) {
+    setClearingId(notificationId);
+    try {
+      const res = await fetch("/api/provider/clear-discuss-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ patient_id: patientId }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        console.warn("clear-discuss-request failed", data);
+        return;
+      }
+      setRefreshToken((v) => v + 1);
+    } finally {
+      setClearingId(null);
+    }
+  }
 
   async function markRead(id: string) {
     const row = items.find((n) => n.id === id);
@@ -176,6 +196,21 @@ export function NotificationsPanel({ open, onClose, onUnreadCountChange, role }:
                         >
                           Open upload
                         </Link>
+                      ) : null}
+                      {(role === "provider" || role === "admin") &&
+                      n.kind === "discuss_with_provider_requested" &&
+                      n.actor_id ? (
+                        <button
+                          type="button"
+                          disabled={clearingId === n.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void clearDiscussRequest(n.actor_id!, n.id);
+                          }}
+                          className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          {clearingId === n.id ? "Clearing…" : "Clear patient request"}
+                        </button>
                       ) : null}
                     </div>
                   )}

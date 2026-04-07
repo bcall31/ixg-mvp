@@ -10,7 +10,7 @@ const PARTNERS: Record<string, PartnerTheme> = {
     partner_id: "partner_demo_01",
     partner_slug: "demo",
     app_name: "iXG Companion",
-    primary_color: "#2563eb",
+    primary_color: "#ffffff",
     accent_color: "#1d4ed8",
     cta_consult_url: "#book-consult",
     cta_retest_url: "#order-retest",

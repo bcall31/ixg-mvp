@@ -21,7 +21,7 @@ CREATE TABLE partners (
   slug TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   logo_url TEXT,
-  primary_color TEXT NOT NULL DEFAULT '#2563eb',
+  primary_color TEXT NOT NULL DEFAULT '#ffffff',
   accent_color TEXT,
   cta_consult_url TEXT,
   cta_retest_url TEXT,
@@ -276,6 +276,23 @@ BEGIN
     WHERE table_schema = 'public' AND table_name = 'panel_results' AND column_name = 'results_email_sent_at'
   ) THEN
     ALTER TABLE panel_results ADD COLUMN results_email_sent_at TIMESTAMPTZ;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = 'discuss_with_provider_locked'
+  ) THEN
+    ALTER TABLE public.profiles ADD COLUMN discuss_with_provider_locked BOOLEAN NOT NULL DEFAULT false;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = 'discuss_with_provider_locked_for_panel_id'
+  ) THEN
+    ALTER TABLE public.profiles ADD COLUMN discuss_with_provider_locked_for_panel_id UUID REFERENCES public.panel_results(id) ON DELETE SET NULL;
   END IF;
 END
 $$;

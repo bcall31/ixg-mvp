@@ -7,7 +7,8 @@ import {
 } from "@/lib/optimizationPlans";
 import { IndividualDashboardTestRow } from "@/components/IndividualDashboardTestRow";
 import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
-import { CTABlock } from "@/components/CTABlock";
+import { PatientDiscussNextSteps } from "@/components/PatientDiscussNextSteps";
+import { createClient } from "@/lib/supabase/server";
 import type { ResultCTA } from "@/lib/types";
 
 function defaultCtas(partner: { cta_consult_url?: string; cta_retest_url?: string }): ResultCTA[] {
@@ -64,6 +65,37 @@ export default async function AppDashboardPage() {
       ? await getPlanRequestFlagsForResults(appUser.id, planResultIds)
       : new Map<string, boolean>();
 
+  let discussLocked = false;
+  let latestPanelResultId: string | null = null;
+  if (appUser.profile.role === "patient") {
+    const latestResult = recentResults.length ? recentResults[recentResults.length - 1] : null;
+    latestPanelResultId = latestResult?.id ?? null;
+    const supabase = await createClient();
+    const { data: prof } = await supabase
+      .from("profiles")
+      .select("discuss_with_provider_locked, discuss_with_provider_locked_for_panel_id")
+      .eq("id", appUser.id)
+      .maybeSingle();
+    const lockedFor = prof?.discuss_with_provider_locked_for_panel_id ?? null;
+    const wasLocked = Boolean(prof?.discuss_with_provider_locked);
+
+    if (wasLocked && !lockedFor) {
+      await supabase
+        .from("profiles")
+        .update({ discuss_with_provider_locked: false, discuss_with_provider_locked_for_panel_id: null })
+        .eq("id", appUser.id);
+      discussLocked = false;
+    } else if (wasLocked && latestPanelResultId && lockedFor && latestPanelResultId !== lockedFor) {
+      await supabase
+        .from("profiles")
+        .update({ discuss_with_provider_locked: false, discuss_with_provider_locked_for_panel_id: null })
+        .eq("id", appUser.id);
+      discussLocked = false;
+    } else if (wasLocked && latestPanelResultId && lockedFor === latestPanelResultId) {
+      discussLocked = true;
+    }
+  }
+
   return (
     <>
       <IndividualBreadcrumbs items={[{ label: "Dashboard" }]} />
@@ -106,10 +138,13 @@ export default async function AppDashboardPage() {
         </div>
       )}
 
-      <CTABlock
+      <PatientDiscussNextSteps
         ctas={defaultCtas(appUser.partnerTheme)}
         partner={appUser.partnerTheme}
         className="mt-10"
+        hasPanelResults={recentResults.length > 0}
+        latestPanelResultId={latestPanelResultId}
+        discussLockedInitial={discussLocked}
       />
 
       <p className="mt-8 text-center text-xs text-slate-400">

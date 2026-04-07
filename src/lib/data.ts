@@ -122,7 +122,7 @@ export async function getAppUserForAuthUser(supabase: SupabaseClient, authUser: 
         partner_slug: partner.slug,
         app_name: partner.name,
         logo_url: partner.logo_url ?? undefined,
-        primary_color: partner.primary_color ?? "#2563eb",
+        primary_color: partner.primary_color ?? "#ffffff",
         accent_color: partner.accent_color ?? undefined,
         cta_consult_url: partner.cta_consult_url ?? undefined,
         cta_retest_url: partner.cta_retest_url ?? undefined,

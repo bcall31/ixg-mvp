@@ -67,6 +67,44 @@ export async function emailProvidersOptimizationPlanRequested(
   }
 }
 
+/**
+ * Patient tapped "Discuss with your provider" — notify providers by email (in addition to in-app notification).
+ */
+export async function emailProvidersDiscussRequest(
+  admin: SupabaseClient,
+  providerUserIds: string[],
+  params: { patientDisplay: string }
+): Promise<void> {
+  if (!isPostmarkConfigured() || providerUserIds.length === 0) return;
+
+  const origin = appOrigin();
+  const appLink = origin ? `${origin}/app` : "";
+  const subject = "Discuss test results";
+  const line = `${params.patientDisplay} would like to discuss their latest test results.`;
+  const text = `${line}${
+    appLink ? `\n\nOpen the app to acknowledge and follow up:\n${appLink}` : ""
+  }`;
+  const html = `<p><strong>${escapeHtml(params.patientDisplay)}</strong> would like to discuss their latest test results.</p>${
+    appLink ? `<p><a href="${escapeHtml(appLink)}">Open app</a></p>` : ""
+  }`;
+
+  for (const id of providerUserIds) {
+    try {
+      const to = await getUserEmail(admin, id);
+      if (!to) continue;
+      await sendTransactionalEmail({
+        to,
+        subject,
+        textBody: text,
+        htmlBody: html,
+        tag: "discuss_with_provider_requested",
+      });
+    } catch (e) {
+      console.warn("[postmark] discuss_with_provider_requested email failed for", id, e);
+    }
+  }
+}
+
 export type PatientPlanEmailVariant = "new" | "updated";
 
 /**

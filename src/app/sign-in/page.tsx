@@ -161,12 +161,6 @@ function SignInForm() {
         <p className="mt-6 text-center text-sm text-slate-600">
           Access is by invitation only. If you&apos;re an individual or provider, use the link shared with you.
         </p>
-        <p className="mt-4 text-center text-xs text-slate-500">
-          Stuck in a loop?{" "}
-          <a href="/auth/sign-out" className="text-brand underline">
-            Sign out (server)
-          </a>
-        </p>
       </div>
     </AuthShell>
   );

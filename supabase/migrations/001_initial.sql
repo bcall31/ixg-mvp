@@ -10,7 +10,7 @@ CREATE TABLE partners (
   slug TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   logo_url TEXT,
-  primary_color TEXT NOT NULL DEFAULT '#2563eb',
+  primary_color TEXT NOT NULL DEFAULT '#ffffff',
   accent_color TEXT,
   cta_consult_url TEXT,
   cta_retest_url TEXT,

@@ -25,7 +25,7 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
   const [partnerForm, setPartnerForm] = useState({
     name: partner?.name ?? "",
     logo_url: partner?.logo_url ?? "",
-    primary_color: partner?.primary_color ?? "#2563eb",
+    primary_color: partner?.primary_color ?? "#ffffff",
     accent_color: partner?.accent_color ?? "",
     cta_consult_url: partner?.cta_consult_url ?? "",
     cta_retest_url: partner?.cta_retest_url ?? "",
@@ -43,7 +43,7 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
     setPartnerForm({
       name: partner.name ?? "",
       logo_url: partner.logo_url ?? "",
-      primary_color: partner.primary_color ?? "#2563eb",
+      primary_color: partner.primary_color ?? "#ffffff",
       accent_color: partner.accent_color ?? "#1d4ed8",
       cta_consult_url: partner.cta_consult_url ?? "",
       cta_retest_url: partner.cta_retest_url ?? "",
@@ -116,7 +116,7 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
       .update({
         name: partnerForm.name || null,
         logo_url: partnerForm.logo_url || null,
-        primary_color: partnerForm.primary_color || "#2563eb",
+        primary_color: partnerForm.primary_color || "#ffffff",
         accent_color: partnerForm.accent_color || null,
         cta_consult_url: partnerForm.cta_consult_url || null,
         cta_retest_url: partnerForm.cta_retest_url || null,

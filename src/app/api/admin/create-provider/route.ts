@@ -95,7 +95,7 @@ export async function POST(request: Request) {
         .insert({
           slug,
           name: cleanPartnerName,
-          primary_color: "#2563eb",
+          primary_color: "#ffffff",
         })
         .select("id, slug, name")
         .single();
