@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { Webhook } from "standardwebhooks";
 
 import { isPostmarkConfigured } from "@/lib/postmark/index";
+
+/** Node runtime: Standard Webhooks + Postmark client expect full Node crypto / fetch behavior. */
+export const runtime = "nodejs";
 import {
   sendAuthHookEmails,
   type SupabaseHookEmailData,
@@ -16,8 +19,26 @@ import {
  *
  * Requires: SEND_EMAIL_HOOK_SECRET, NEXT_PUBLIC_SUPABASE_URL, POSTMARK_SERVER_TOKEN, POSTMARK_FROM_EMAIL
  *
+ * GET/OPTIONS: dashboard "test" or browser checks use GET; only POST carries signed payloads — without GET, those show 405.
+ *
  * @see https://supabase.com/docs/guides/auth/auth-hooks/send-email-hook
  */
+export async function GET() {
+  return NextResponse.json({
+    ok: true,
+    message: "Send Email hook — use POST with Standard Webhooks signature (Supabase Auth).",
+  });
+}
+
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 204,
+    headers: {
+      Allow: "GET, POST, OPTIONS",
+    },
+  });
+}
+
 export async function POST(request: Request) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   if (!supabaseUrl) {
