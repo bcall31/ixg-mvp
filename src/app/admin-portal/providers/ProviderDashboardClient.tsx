@@ -189,7 +189,7 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
                   className="text-sm"
                 />
                 <span className="text-xs text-slate-500">
-                  PNG or JPG, ideally wide. Used as your in-app logo. The browser favicon always uses the IXG app icon.
+                  PNG or JPG, ideally wide. Used as your in-app logo. The tab favicon and install icon use shared IXG assets and are not replaced by this logo.
                 </span>
               </div>
               <input

@@ -24,6 +24,7 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
+    icon: "/ixg_favicon_clean.png",
     apple: "/pwa/app-icon.png",
   },
   openGraph: {
