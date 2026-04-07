@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense, useEffect } from "react";
+import { useState, Suspense, useEffect, useLayoutEffect } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { AuthShell } from "@/components/AuthShell";
@@ -20,18 +20,27 @@ function SignInForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Email links with implicit tokens land here as /sign-in?error=auth#access_token=... — recover on client.
-  useEffect(() => {
+  // Password reset / magic links: tokens in hash — redirect before session effect runs (otherwise an
+  // existing provider session sends users to /auth/next → dashboard instead of /set-password).
+  useLayoutEffect(() => {
     if (typeof window === "undefined") return;
     const h = window.location.hash;
-    if (h && h.includes("access_token")) {
-      window.location.replace(`/auth/confirm${window.location.search}${h}`);
-    }
+    if (!h || (!h.includes("access_token") && !h.includes("type=recovery"))) return;
+    const q = new URLSearchParams(window.location.search);
+    q.set("next", "/set-password");
+    window.location.replace(`/auth/confirm?${q.toString()}${h}`);
   }, []);
 
   // Middleware no longer auto-redirects logged-in users from /sign-in (so sign-out can land here).
-  // If a session still exists, continue to role-based routing.
+  // If a session still exists, continue to role-based routing — but not during recovery hash handling.
   useEffect(() => {
+    if (justSignedOut) return;
+    // Callback/auth failures: stay on sign-in so recovery hash or retry can run (don't jump to dashboard).
+    if (authError === "auth") return;
+    if (typeof window !== "undefined") {
+      const h = window.location.hash;
+      if (h && (h.includes("access_token") || h.includes("type=recovery"))) return;
+    }
     let cancelled = false;
     const supabase = createClient();
     void supabase.auth.getSession().then(({ data: { session } }) => {
@@ -47,7 +56,7 @@ function SignInForm() {
     return () => {
       cancelled = true;
     };
-  }, [next, justSignedOut]);
+  }, [next, justSignedOut, authError]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

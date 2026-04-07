@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/Spinner";
 
@@ -46,15 +45,7 @@ interface DataEntryClientProps {
 }
 
 export function DataEntryClient({ partners, markers, mappings }: DataEntryClientProps) {
-  const router = useRouter();
-  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const supabase = useMemo(() => createClient(), []);
-
-  useEffect(() => {
-    return () => {
-      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-    };
-  }, []);
 
   const [individualName, setIndividualName] = useState("");
   const [email, setEmail] = useState("");
@@ -75,7 +66,6 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
   const [foldValues, setFoldValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
 
   const [pdfParsed, setPdfParsed] = useState(false);
   const [parseBusy, setParseBusy] = useState(false);
@@ -271,7 +261,6 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaveError(null);
-    setSaveSuccess(null);
     const userId = pdfParsed ? await resolveUserForPanelSave() : await verifyUserMatch();
     if (!userId) return;
 
@@ -343,15 +332,7 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
           console.warn("[data-entry] unified v2 ingest:", ingestJson.error);
         }
       }
-      setSaveSuccess("Results saved.");
-      setFoldValues({});
-      setPdfParsed(false);
-      setParseWarnings([]);
-      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-      refreshTimerRef.current = setTimeout(() => {
-        refreshTimerRef.current = null;
-        router.refresh();
-      }, 3000);
+      window.location.reload();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Failed to save results.");
     } finally {
@@ -728,7 +709,6 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
 
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4">
         {saveError && <p className="text-xs text-red-600">{saveError}</p>}
-        {saveSuccess && <p className="text-xs text-green-600">{saveSuccess}</p>}
         <button
           type="button"
           onClick={handlePrintForm}

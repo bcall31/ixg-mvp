@@ -25,7 +25,9 @@ async function handleCallback(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/sign-in?error=auth`);
+  return NextResponse.redirect(
+    `${origin}/sign-in?error=auth&next=${encodeURIComponent(next)}`
+  );
 }
 
 export async function GET(request: Request) {

@@ -1,15 +1,31 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
 import { PostHogProvider } from "@/components/analytics/PostHogProvider";
+import { InstallAppBanner } from "@/components/pwa/InstallAppBanner";
 
 import "./globals.css";
 
 const siteDescription =
   "Turn your biology into actionable insight. The iXG BioSignals Companion app analyzes RNA-based inflammation signals to help you understand what's driving your health—and how to improve it over time.";
 
+export const viewport: Viewport = {
+  themeColor: "#3b82f6",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   title: "iXG BioSignals Companion",
   description: siteDescription,
+  applicationName: "iXG BioSignals Companion",
+  appleWebApp: {
+    capable: true,
+    title: "iXG BioSignals",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: "/pwa/app-icon.png",
+  },
   openGraph: {
     title: "iXG BioSignals Companion",
     description: siteDescription,
@@ -53,7 +69,10 @@ export default function RootLayout({
             </p>
           </div>
         </noscript>
-        <PostHogProvider>{children}</PostHogProvider>
+        <PostHogProvider>
+          {children}
+          <InstallAppBanner />
+        </PostHogProvider>
       </body>
     </html>
   );

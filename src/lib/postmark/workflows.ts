@@ -12,6 +12,12 @@ function appOrigin(): string {
   return "";
 }
 
+function resolveOrigin(override?: string): string {
+  const o = override?.trim().replace(/\/$/, "");
+  if (o) return o;
+  return appOrigin();
+}
+
 async function getUserEmail(
   admin: SupabaseClient,
   userId: string
@@ -61,30 +67,66 @@ export async function emailProvidersOptimizationPlanRequested(
   }
 }
 
+export type PatientPlanEmailVariant = "new" | "updated";
+
 /**
- * After a plan is published: email the patient (in addition to in-app notification).
+ * After a plan is published or updated: email the patient (in addition to in-app notification for POST).
+ * Pass `origin` from the API route (`new URL(request.url).origin`) so links work when NEXT_PUBLIC_SITE_URL is unset.
  */
 export async function emailPatientOptimizationPlanPublished(
   admin: SupabaseClient,
   patientUserId: string,
-  params: { dateLabel: string }
+  params: {
+    dateLabel: string;
+    panelResultId?: string;
+    variant?: PatientPlanEmailVariant;
+    /** Prefer request origin from Route Handler for reliable links on Vercel preview/prod. */
+    origin?: string;
+  }
 ): Promise<void> {
-  if (!isPostmarkConfigured()) return;
+  if (!isPostmarkConfigured()) {
+    console.warn("[postmark] optimization_plan_published skipped: Postmark not configured");
+    return;
+  }
 
   try {
     const to = await getUserEmail(admin, patientUserId);
-    if (!to) return;
+    if (!to) {
+      console.warn("[postmark] optimization_plan_published: no email for user", patientUserId);
+      return;
+    }
 
-    const origin = appOrigin();
-    const appLink = origin ? `${origin}/app` : "";
-    const subject = "New optimization plan available";
-    const text = `Your provider published a new optimization plan for your ${params.dateLabel} test report.${
-      appLink ? `\n\nView it in the app: ${appLink}` : ""
+    const origin = resolveOrigin(params.origin);
+    const planPath = params.panelResultId
+      ? `/app/optimization-reports/${params.panelResultId}`
+      : "/app/plan";
+    const planUrl = origin ? `${origin}${planPath}` : "";
+    const variant = params.variant ?? "new";
+
+    const subject =
+      variant === "updated"
+        ? "Your optimization plan was updated"
+        : "You have a new optimization plan";
+
+    const lead =
+      variant === "updated"
+        ? `Your provider updated your optimization plan for your ${params.dateLabel} test report.`
+        : `You have a new optimization plan for your ${params.dateLabel} test report.`;
+
+    const text = `${lead}${
+      planUrl
+        ? `\n\nOpen your plan:\n${planUrl}`
+        : origin
+          ? `\n\nSign in to the app: ${origin}/sign-in`
+          : ""
     }`;
-    const html = `<p>Your provider published a new optimization plan for your <strong>${escapeHtml(
-      params.dateLabel
-    )}</strong> test report.</p>${
-      appLink ? `<p><a href="${escapeHtml(appLink)}">Open your dashboard</a></p>` : ""
+
+    const html = `<p>${escapeHtml(lead)}</p>${
+      planUrl
+        ? `<p><a href="${escapeHtml(planUrl)}" style="color:#2563eb;font-weight:600;">View your optimization plan</a></p>`
+        : origin
+          ? `<p><a href="${escapeHtml(`${origin}/sign-in`)}">Sign in to the app</a></p>`
+          : ""
     }`;
 
     await sendTransactionalEmail({
@@ -92,7 +134,7 @@ export async function emailPatientOptimizationPlanPublished(
       subject,
       textBody: text,
       htmlBody: html,
-      tag: "optimization_plan_published",
+      tag: variant === "updated" ? "optimization_plan_updated" : "optimization_plan_published",
     });
   } catch (e) {
     console.warn("[postmark] optimization_plan_published email failed", e);

@@ -34,10 +34,16 @@ function AuthConfirmInner() {
 
     const redirectToError = () => {
       setStatus("error");
-      router.replace("/sign-in?error=auth");
+      router.replace("/sign-in?error=auth&next=/set-password");
     };
 
-    const nextParam = safeNextFromSearch(searchParams.get("next"));
+    const hashStr = typeof window !== "undefined" ? window.location.hash : "";
+    const hashParamsEarly = hashStr ? new URLSearchParams(hashStr.replace(/^#/, "")) : null;
+    let nextParam = safeNextFromSearch(searchParams.get("next"));
+    // Implicit tokens: recovery sessions must land on set-password even if ?next= is missing (defaults to /app).
+    if (hashParamsEarly?.get("type") === "recovery") {
+      nextParam = "/set-password";
+    }
 
     // 0) PKCE: if Supabase sent ?code=..., the server must exchange it. Send to callback.
     const code = searchParams.get("code");
@@ -62,7 +68,7 @@ function AuthConfirmInner() {
     }
 
     // 2) Hash fragment (#access_token=...) — only available on the client; do not use /auth/callback as redirect_to alone.
-    const hash = typeof window !== "undefined" ? window.location.hash : "";
+    const hash = hashStr;
     if (hash) {
       const params = new URLSearchParams(hash.replace(/^#/, ""));
       const access_token = params.get("access_token");

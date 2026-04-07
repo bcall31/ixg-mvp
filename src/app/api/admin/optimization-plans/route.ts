@@ -162,9 +162,14 @@ export async function POST(request: Request) {
       body: bodyText,
       panel_result_id: panelResultId,
     });
-    void emailPatientOptimizationPlanPublished(admin, pr.user_id, { dateLabel });
+    await emailPatientOptimizationPlanPublished(admin, pr.user_id, {
+      dateLabel,
+      panelResultId,
+      variant: "new",
+      origin: new URL(request.url).origin,
+    });
   } catch (e) {
-    console.warn("Failed to create optimization plan notification", e);
+    console.warn("Failed to create optimization plan notification or email patient", e);
   }
 
   return NextResponse.json({ id: plan.id });
@@ -207,7 +212,7 @@ export async function PATCH(request: Request) {
 
   const { data: pr } = await supabase
     .from("panel_results")
-    .select("id, user_id")
+    .select("id, user_id, report_date, created_at")
     .eq("id", panelResultId)
     .maybeSingle();
 
@@ -281,6 +286,23 @@ export async function PATCH(request: Request) {
     }
 
     await supabase.from("optimization_plans").update({ updated_at: now }).eq("id", plan.id);
+  }
+
+  try {
+    const admin = createAdminClient();
+    const dateLabel = new Date(pr.report_date || pr.created_at).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    await emailPatientOptimizationPlanPublished(admin, pr.user_id, {
+      dateLabel,
+      panelResultId,
+      variant: "updated",
+      origin: new URL(request.url).origin,
+    });
+  } catch (e) {
+    console.warn("[optimization-plans PATCH] patient email failed", e);
   }
 
   return NextResponse.json({ ok: true });
