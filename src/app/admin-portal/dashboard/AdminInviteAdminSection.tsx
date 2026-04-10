@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/Spinner";
+import { cn } from "@/lib/cn";
 
 type AdminRow = {
   id: string;
@@ -14,6 +15,7 @@ type AdminRow = {
 
 export function AdminInviteAdminSection({ currentUserId }: { currentUserId: string }) {
   const router = useRouter();
+  const [expanded, setExpanded] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [full_name, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -21,7 +23,7 @@ export function AdminInviteAdminSection({ currentUserId }: { currentUserId: stri
   const [error, setError] = useState<string | null>(null);
 
   const [admins, setAdmins] = useState<AdminRow[]>([]);
-  const [listLoading, setListLoading] = useState(true);
+  const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
 
   const [editOpen, setEditOpen] = useState(false);
@@ -54,8 +56,9 @@ export function AdminInviteAdminSection({ currentUserId }: { currentUserId: stri
   }, []);
 
   useEffect(() => {
+    if (!expanded) return;
     void loadAdmins();
-  }, [loadAdmins]);
+  }, [expanded, loadAdmins]);
 
   async function handleInviteSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -85,6 +88,7 @@ export function AdminInviteAdminSection({ currentUserId }: { currentUserId: stri
       setEmail("");
       setInviteOpen(false);
       setSubmitting(false);
+      setExpanded(true);
       void loadAdmins();
       router.refresh();
     } catch (err) {
@@ -178,95 +182,124 @@ export function AdminInviteAdminSection({ currentUserId }: { currentUserId: stri
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">Admin team</h2>
-          <p className="mt-1 text-sm text-slate-600">
-            View and manage administrators for your organization. Invite new admins with the same email link flow as
-            providers.
-          </p>
-        </div>
+    <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-stretch gap-2 border-b border-slate-100 p-4 sm:p-5">
+        <button
+          type="button"
+          onClick={() => setExpanded((e) => !e)}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none ring-brand focus-visible:ring-2 focus-visible:ring-offset-2"
+          aria-expanded={expanded}
+        >
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold text-slate-900">Admin team</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {expanded
+                ? "Click to collapse this section."
+                : "View, invite, and manage administrators — click to expand."}
+            </p>
+          </div>
+          <svg
+            className={cn("h-5 w-5 shrink-0 text-slate-500 transition-transform", expanded && "rotate-180")}
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={2}
+            stroke="currentColor"
+            aria-hidden
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
         <button
           type="button"
           onClick={() => {
             setError(null);
             setInviteOpen(true);
           }}
-          className="shrink-0 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+          className="shrink-0 self-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
         >
           Invite admin
         </button>
       </div>
 
-      {listError && <p className="mt-4 text-sm text-red-600">{listError}</p>}
+      {expanded && (
+        <div className="space-y-4 p-4 pt-2 sm:px-5 sm:pb-5">
+          <p className="text-sm text-slate-600">
+            Invite new admins with the same email link flow as providers. Edit or remove accounts below.
+          </p>
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-        {listLoading ? (
-          <div className="flex justify-center py-10">
-            <Spinner />
-          </div>
-        ) : admins.length === 0 ? (
-          <p className="p-4 text-sm text-slate-600">No administrators found.</p>
-        ) : (
-          <table className="w-full min-w-[32rem] text-left text-sm text-slate-800">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
-              <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {admins.map((row) => (
-                <tr key={row.id} className="border-t border-slate-100">
-                  <td className="px-4 py-3 font-medium">{row.full_name || "—"}</td>
-                  <td className="px-4 py-3 text-slate-600">
-                    <span className="break-all">{row.email || "—"}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={
-                        row.status === "active"
-                          ? "rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800"
-                          : "rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800"
-                      }
-                    >
-                      {row.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(row)}
-                        className="text-xs font-medium text-brand hover:underline"
-                      >
-                        Edit
-                      </button>
-                      {row.id !== currentUserId ? (
-                        <button
-                          type="button"
-                          disabled={deleteId === row.id}
-                          onClick={() => void handleDelete(row)}
-                          className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
+          {listError && <p className="text-sm text-red-600">{listError}</p>}
+
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            {listLoading ? (
+              <div className="flex justify-center py-10">
+                <Spinner />
+              </div>
+            ) : admins.length === 0 ? (
+              <p className="p-4 text-sm text-slate-600">No administrators found.</p>
+            ) : (
+              <table className="w-full min-w-[32rem] text-left text-sm text-slate-800">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3">Name</th>
+                    <th className="px-4 py-3">Email</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {admins.map((row) => (
+                    <tr key={row.id} className="border-t border-slate-100">
+                      <td className="px-4 py-3 font-medium">{row.full_name || "—"}</td>
+                      <td className="px-4 py-3 text-slate-600">
+                        <span className="break-all">{row.email || "—"}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={
+                            row.status === "active"
+                              ? "rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800"
+                              : "rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800"
+                          }
                         >
-                          {deleteId === row.id ? "Removing…" : "Remove"}
-                        </button>
-                      ) : (
-                        <span className="text-xs text-slate-400" title="You cannot remove your own account here">
-                          —
+                          {row.status}
                         </span>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(row)}
+                            className="text-xs font-medium text-brand hover:underline"
+                          >
+                            Edit
+                          </button>
+                          {row.id !== currentUserId ? (
+                            <button
+                              type="button"
+                              disabled={deleteId === row.id}
+                              onClick={() => void handleDelete(row)}
+                              className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
+                            >
+                              {deleteId === row.id ? "Removing…" : "Remove"}
+                            </button>
+                          ) : (
+                            <span
+                              className="text-xs text-slate-400"
+                              title="You cannot remove your own account here"
+                            >
+                              —
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
 
       {inviteOpen && (
         <div
