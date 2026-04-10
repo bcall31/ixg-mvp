@@ -7,6 +7,7 @@ import "server-only";
  * exchanges PKCE `?code=` in the browser so session cookies persist, then `/auth/next?next=/set-password`.
  */
 export function inviteAuthRedirectUrl(request: Request): string {
-  const origin = new URL(request.url).origin;
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+  const origin = explicit || new URL(request.url).origin;
   return `${origin}/auth/confirm?next=/set-password`;
 }

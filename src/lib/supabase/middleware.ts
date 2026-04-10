@@ -48,6 +48,7 @@ export async function updateSession(request: NextRequest) {
     const skipLoggedInBounceToAuthNext =
       pathname === "/auth/next" ||
       pathname === "/sign-in" ||
+      pathname === "/forgot-password" ||
       pathname === "/auth/account-issue" ||
       pathname === "/auth/sign-out" ||
       pathname.startsWith("/auth/callback") ||

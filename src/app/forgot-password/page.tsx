@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
 import { AuthShell } from "@/components/AuthShell";
-import { authConfirmSetPasswordUrl } from "@/lib/auth/authConfirmRedirect";
 import { capturePosthogEvent } from "@/lib/posthog/capture";
 import { PosthogEvents } from "@/lib/posthog/events";
 
@@ -18,15 +16,15 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const supabase = createClient();
-    const redirectTo =
-      typeof window !== "undefined" ? authConfirmSetPasswordUrl(window.location.origin) : "";
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo,
+    const res = await fetch("/api/auth/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim() }),
     });
+    const data = await res.json().catch(() => ({}));
     setLoading(false);
-    if (err) {
-      setError(err.message);
+    if (!res.ok) {
+      setError(typeof data.error === "string" ? data.error : "Could not send reset email.");
       return;
     }
     capturePosthogEvent(PosthogEvents.PASSWORD_RESET_REQUESTED);

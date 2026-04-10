@@ -4,12 +4,13 @@ import { useState, Suspense, useEffect, useLayoutEffect } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { AuthShell } from "@/components/AuthShell";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Spinner, SpinnerScreen } from "@/components/Spinner";
 import { capturePosthogEvent } from "@/lib/posthog/capture";
 import { PosthogEvents } from "@/lib/posthog/events";
 
 function SignInForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") ?? "/app";
   const justSignedOut = searchParams.get("signedOut") === "1";
@@ -19,6 +20,38 @@ function SignInForm() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetLinkBusy, setResetLinkBusy] = useState(false);
+  const [resetLinkSent, setResetLinkSent] = useState(false);
+  const [resetLinkErr, setResetLinkErr] = useState<string | null>(null);
+
+  async function handleResendResetLink() {
+    const em = email.trim();
+    if (!em) {
+      setResetLinkErr("Enter your email in the field below, then try again.");
+      return;
+    }
+    setResetLinkBusy(true);
+    setResetLinkErr(null);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: em }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setResetLinkErr(typeof data.error === "string" ? data.error : "Could not send email.");
+        setResetLinkBusy(false);
+        return;
+      }
+      setResetLinkSent(true);
+      setResetLinkBusy(false);
+      router.replace("/sign-in?next=/set-password");
+    } catch {
+      setResetLinkErr("Could not send email.");
+      setResetLinkBusy(false);
+    }
+  }
 
   // Password reset / magic links: tokens in hash — redirect before session effect runs (otherwise an
   // existing provider session sends users to /auth/next → dashboard instead of /set-password).
@@ -110,7 +143,15 @@ function SignInForm() {
             </p>
           </div>
         ) : null}
-        {authError === "auth" ? (
+        {resetLinkSent ? (
+          <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-950">
+            <p className="font-medium">Check your email</p>
+            <p className="mt-1 text-green-900">
+              We sent a new link to <strong>{email.trim()}</strong>. Open it to set your password. This page can stay
+              open.
+            </p>
+          </div>
+        ) : authError === "auth" ? (
           <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-950">
             <p className="font-medium">Invite or reset link didn&apos;t finish</p>
             <p className="mt-1 text-rose-900">
@@ -121,17 +162,24 @@ function SignInForm() {
               </a>{" "}
               first, then open the email link again.
             </p>
-            <p className="mt-2">
+            {resetLinkErr ? <p className="mt-2 text-sm text-red-700">{resetLinkErr}</p> : null}
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <button
+                type="button"
+                disabled={resetLinkBusy}
+                onClick={() => void handleResendResetLink()}
+                className="inline-flex items-center justify-center rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {resetLinkBusy ? "Sending…" : "Email me a new reset link"}
+              </button>
+              <span className="text-xs text-rose-800 sm:self-center">Uses the email in the field below.</span>
+            </div>
+            <p className="mt-2 text-xs text-rose-800">
               <Link href="/forgot-password" className="font-medium text-brand underline">
-                Send a new password reset link
-              </Link>
+                Open full reset page
+              </Link>{" "}
+              if you need a different address.
             </p>
-            {next !== "/set-password" ? (
-              <p className="mt-2 text-xs text-rose-800">
-                If you were setting a password, try the reset link again — you should land on the set-password page, not
-                sign-in.
-              </p>
-            ) : null}
           </div>
         ) : null}
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">

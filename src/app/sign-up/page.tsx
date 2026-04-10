@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/Spinner";
 import { AuthShell } from "@/components/AuthShell";
+import { publicAppOriginForClient } from "@/lib/auth/publicAppOrigin";
 import { capturePosthogEvent } from "@/lib/posthog/capture";
 import { PosthogEvents } from "@/lib/posthog/events";
 
@@ -29,8 +30,10 @@ export default function SignUpPage() {
       password,
       options: {
         data: { full_name: fullName || undefined, role: "patient" },
-        emailRedirectTo:
-          typeof window !== "undefined" ? `${window.location.origin}/auth/confirm?next=/app` : undefined,
+        emailRedirectTo: (() => {
+          const o = publicAppOriginForClient();
+          return o ? `${o}/auth/confirm?next=/app` : undefined;
+        })(),
       },
     });
     setLoading(false);

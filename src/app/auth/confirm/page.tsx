@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useLayoutEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner, SpinnerScreen } from "@/components/Spinner";
@@ -32,7 +32,9 @@ function AuthConfirmInner() {
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<"confirming" | "done" | "error">("confirming");
 
-  useEffect(() => {
+  // useLayoutEffect + window.location.search: useSearchParams() can be empty on the first client
+  // paint, which incorrectly hit getSession() → redirectToError() while ?code= is in the URL.
+  useLayoutEffect(() => {
     const supabase = createClient();
 
     const redirectAfterSession = (nextParam: string) => {
@@ -53,8 +55,11 @@ function AuthConfirmInner() {
 
     const hashStr = typeof window !== "undefined" ? window.location.hash : "";
     const hashParamsEarly = hashStr ? new URLSearchParams(hashStr.replace(/^#/, "")) : null;
-    const code = searchParams.get("code");
-    let nextParam = safeNextFromSearch(searchParams.get("next"), { pkceCodePresent: !!code });
+
+    const qs = new URLSearchParams(window.location.search);
+    const code = qs.get("code") ?? searchParams.get("code");
+    const nextRaw = qs.get("next") ?? searchParams.get("next");
+    let nextParam = safeNextFromSearch(nextRaw, { pkceCodePresent: !!code });
     // Implicit tokens: recovery / invite sessions must land on set-password even if ?next= is missing.
     const hashTypeEarly = hashParamsEarly?.get("type");
     if (hashTypeEarly === "recovery" || hashTypeEarly === "invite") {
@@ -82,8 +87,8 @@ function AuthConfirmInner() {
     }
 
     // 1) Query params from email link: token_hash & type (invite, email, recovery)
-    const token_hash = searchParams.get("token_hash");
-    const type = searchParams.get("type");
+    const token_hash = qs.get("token_hash") ?? searchParams.get("token_hash");
+    const type = qs.get("type") ?? searchParams.get("type");
     if (token_hash && type) {
       supabase.auth
         .verifyOtp({ token_hash, type: type as "email" | "recovery" | "invite" })
