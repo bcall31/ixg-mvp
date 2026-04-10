@@ -13,8 +13,8 @@
 /* Partner colors apply to the top banner (AppNav) via Tailwind `brand` tokens; main content stays neutral. */
 .app-theme {
   --brand-primary: var(--partner-primary);
-  /* Use primary for all brand-tinted UI; partner accent is not applied in the app shell. */
-  --brand-accent: var(--partner-primary);
+  /* Secondary tint (CTAs / highlights still often use `brand`; titles can use `brand-accent`). */
+  --brand-accent: var(--partner-accent);
   --brand-muted: 148 163 184;
   background: rgb(255 255 255);
 }

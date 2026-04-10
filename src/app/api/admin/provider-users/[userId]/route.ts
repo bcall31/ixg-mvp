@@ -134,3 +134,65 @@ export async function PATCH(
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
+
+/**
+ * DELETE /api/admin/provider-users/[userId]
+ * Removes the auth user (profiles row cascades from auth.users).
+ */
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ userId: string }> }
+) {
+  const appUser = await getAppUser();
+  if (!appUser || appUser.profile.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+
+  const { userId } = await params;
+  if (!userId) {
+    return NextResponse.json({ error: "Missing user id" }, { status: 400 });
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { data: profile, error: selErr } = await admin
+      .from("profiles")
+      .select("id, role, partner_id")
+      .eq("id", userId)
+      .maybeSingle();
+    if (selErr || !profile || profile.role !== "provider") {
+      return NextResponse.json({ error: "Provider user not found." }, { status: 404 });
+    }
+
+    const partnerId = profile.partner_id;
+    if (partnerId) {
+      const { count, error: countErr } = await admin
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "provider")
+        .eq("partner_id", partnerId);
+      if (countErr) {
+        return NextResponse.json({ error: "Could not verify organization users." }, { status: 500 });
+      }
+      if ((count ?? 0) <= 1) {
+        return NextResponse.json(
+          {
+            error:
+              "Cannot remove the only provider for this organization. Add another provider first, or remove the organization instead.",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    const { error } = await admin.auth.admin.deleteUser(userId);
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

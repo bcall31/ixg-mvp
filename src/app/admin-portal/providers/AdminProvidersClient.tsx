@@ -73,6 +73,7 @@ export function AdminProvidersClient({
   const [editProvPartnerId, setEditProvPartnerId] = useState("");
   const [editProvSubmitting, setEditProvSubmitting] = useState(false);
   const [editProvError, setEditProvError] = useState<string | null>(null);
+  const [deleteProvUserId, setDeleteProvUserId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState<"name" | "created">("name");
 
@@ -161,6 +162,40 @@ export function AdminProvidersClient({
     } catch (err) {
       setEditProvError(err instanceof Error ? err.message : "Failed to update.");
       setEditProvSubmitting(false);
+    }
+  }
+
+  async function handleDeleteProviderUser(u: ProviderUserRow) {
+    const label = u.full_name?.trim() || u.email?.trim() || "this provider";
+    if (
+      !window.confirm(
+        `Remove ${label} from this organization? They will no longer be able to sign in. This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    setDeleteProvUserId(u.id);
+    setProviderUsersError(null);
+    try {
+      const res = await fetch(`/api/admin/provider-users/${encodeURIComponent(u.id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setProviderUsersError(typeof data.error === "string" ? data.error : "Could not remove user.");
+        setDeleteProvUserId(null);
+        return;
+      }
+      if (editProvUserOpen && activeProvUser?.id === u.id) {
+        setEditProvUserOpen(false);
+        setActiveProvUser(null);
+      }
+      setDeleteProvUserId(null);
+      if (manageUsersPartnerId) void loadProviderUsers(manageUsersPartnerId);
+      router.refresh();
+    } catch {
+      setProviderUsersError("Could not remove user.");
+      setDeleteProvUserId(null);
     }
   }
 
@@ -701,20 +736,30 @@ export function AdminProvidersClient({
                             </span>
                           </td>
                           <td className="min-w-0 px-4 py-3 text-right align-top">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditProvError(null);
-                                setActiveProvUser(u);
-                                setEditProvName(u.full_name || "");
-                                setEditProvEmail(u.email ?? "");
-                                setEditProvPartnerId(u.partner_id ?? manageUsersPartnerId);
-                                setEditProvUserOpen(true);
-                              }}
-                              className="text-xs font-medium text-brand hover:underline"
-                            >
-                              Edit
-                            </button>
+                            <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditProvError(null);
+                                  setActiveProvUser(u);
+                                  setEditProvName(u.full_name || "");
+                                  setEditProvEmail(u.email ?? "");
+                                  setEditProvPartnerId(u.partner_id ?? manageUsersPartnerId);
+                                  setEditProvUserOpen(true);
+                                }}
+                                className="text-xs font-medium text-brand hover:underline"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deleteProvUserId === u.id}
+                                onClick={() => void handleDeleteProviderUser(u)}
+                                className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
+                              >
+                                {deleteProvUserId === u.id ? "Removing…" : "Remove"}
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}

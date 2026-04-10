@@ -156,7 +156,7 @@ export function NotificationsPanel({ open, onClose, onUnreadCountChange, role }:
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-brand">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-brand-accent">
                           {n.title || "Update"}
                         </p>
                         <p className="mt-1 text-sm text-slate-800">
