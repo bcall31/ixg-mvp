@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Spinner, SpinnerScreen } from "@/components/Spinner";
 import { capturePosthogEvent } from "@/lib/posthog/capture";
 import { PosthogEvents } from "@/lib/posthog/events";
+import { sessionEstablishedViaPasswordRecovery } from "@/lib/auth/sessionPasswordRecovery";
 
 function SignInForm() {
   const router = useRouter();
@@ -88,7 +89,10 @@ function SignInForm() {
     const supabase = createClient();
     void supabase.auth.getSession().then(({ data: { session } }) => {
       if (cancelled || !session) return;
-      const path = next.startsWith("/") ? next : `/${next}`;
+      let path = next.startsWith("/") ? next : `/${next}`;
+      if (sessionEstablishedViaPasswordRecovery(session) && path !== "/set-password") {
+        path = "/set-password";
+      }
       const safeNext =
         path.startsWith("/app") || path.startsWith("/admin-portal") || path === "/set-password"
           ? path

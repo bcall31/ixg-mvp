@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner, SpinnerScreen } from "@/components/Spinner";
 
@@ -29,8 +29,8 @@ function safeNextFromSearch(
 
 function AuthConfirmInner() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [status, setStatus] = useState<"confirming" | "done" | "error">("confirming");
+  const [doneMessage, setDoneMessage] = useState("Redirecting…");
 
   // useLayoutEffect + window.location.search: useSearchParams() can be empty on the first client
   // paint, which incorrectly hit getSession() → redirectToError() while ?code= is in the URL.
@@ -39,6 +39,11 @@ function AuthConfirmInner() {
 
     const redirectAfterSession = (nextParam: string) => {
       setStatus("done");
+      setDoneMessage(
+        nextParam === "/set-password"
+          ? "Redirecting to set your password…"
+          : "Redirecting to your dashboard…"
+      );
       const href =
         nextParam === "/app" ? "/auth/next" : `/auth/next?next=${encodeURIComponent(nextParam)}`;
       window.location.href = href;
@@ -48,17 +53,25 @@ function AuthConfirmInner() {
       redirectAfterSession("/app");
     };
 
-    const redirectToError = () => {
+    const redirectToSignInAuthError = () => {
       setStatus("error");
       router.replace("/sign-in?error=auth&next=/set-password");
+    };
+
+    /** Second PKCE exchange with the same code fails after the first succeeded — session may still exist. */
+    const recoverSessionOrSignInError = (nextDestination: string) => {
+      void supabase.auth.getSession().then(({ data: { session } }) => {
+        if (session) redirectAfterSession(nextDestination);
+        else redirectToSignInAuthError();
+      });
     };
 
     const hashStr = typeof window !== "undefined" ? window.location.hash : "";
     const hashParamsEarly = hashStr ? new URLSearchParams(hashStr.replace(/^#/, "")) : null;
 
     const qs = new URLSearchParams(window.location.search);
-    const code = qs.get("code") ?? searchParams.get("code");
-    const nextRaw = qs.get("next") ?? searchParams.get("next");
+    const code = qs.get("code");
+    const nextRaw = qs.get("next");
     let nextParam = safeNextFromSearch(nextRaw, { pkceCodePresent: !!code });
     // Implicit tokens: recovery / invite sessions must land on set-password even if ?next= is missing.
     const hashTypeEarly = hashParamsEarly?.get("type");
@@ -76,28 +89,28 @@ function AuthConfirmInner() {
         .exchangeCodeForSession(code)
         .then(({ error }) => {
           pkceExchangeInFlight = null;
-          if (error) redirectToError();
+          if (error) recoverSessionOrSignInError(nextParam);
           else redirectAfterSession(nextParam);
         })
         .catch(() => {
           pkceExchangeInFlight = null;
-          redirectToError();
+          recoverSessionOrSignInError(nextParam);
         });
       return;
     }
 
     // 1) Query params from email link: token_hash & type (invite, email, recovery)
-    const token_hash = qs.get("token_hash") ?? searchParams.get("token_hash");
-    const type = qs.get("type") ?? searchParams.get("type");
+    const token_hash = qs.get("token_hash");
+    const type = qs.get("type");
     if (token_hash && type) {
       supabase.auth
         .verifyOtp({ token_hash, type: type as "email" | "recovery" | "invite" })
         .then(({ error }) => {
-          if (error) redirectToError();
+          if (error) recoverSessionOrSignInError(nextParam);
           else if (type === "recovery" || type === "invite") redirectAfterSession("/set-password");
           else redirectToApp();
         })
-        .catch(redirectToError);
+        .catch(() => recoverSessionOrSignInError(nextParam));
       return;
     }
 
@@ -114,7 +127,7 @@ function AuthConfirmInner() {
             window.history.replaceState(null, "", window.location.pathname + window.location.search);
             redirectAfterSession(nextParam);
           })
-          .catch(redirectToError);
+          .catch(() => recoverSessionOrSignInError(nextParam));
         return;
       }
     }
@@ -122,9 +135,11 @@ function AuthConfirmInner() {
     // No token: maybe already confirmed, check session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) redirectAfterSession(nextParam);
-      else redirectToError();
+      else redirectToSignInAuthError();
     });
-  }, [router, searchParams]);
+    // Intentionally omit useSearchParams: when it hydrates, a second run would call
+    // exchangeCodeForSession again with the same code (already consumed) and falsely error.
+  }, [router]);
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4">
@@ -136,9 +151,7 @@ function AuthConfirmInner() {
             <p className="mt-2 text-sm text-slate-500">You’ll be redirected in a moment.</p>
           </>
         )}
-        {status === "done" && (
-          <p className="text-slate-600">Redirecting to your dashboard…</p>
-        )}
+        {status === "done" && <p className="text-slate-600">{doneMessage}</p>}
         {status === "error" && (
           <p className="text-slate-600">Something went wrong. Taking you to sign in…</p>
         )}
