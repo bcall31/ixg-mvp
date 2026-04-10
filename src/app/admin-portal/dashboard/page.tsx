@@ -50,7 +50,7 @@ export default async function AdminPortalDashboardPage() {
         </p>
       </div>
 
-      <AdminInviteAdminSection />
+      <AdminInviteAdminSection currentUserId={appUser.id} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Link
