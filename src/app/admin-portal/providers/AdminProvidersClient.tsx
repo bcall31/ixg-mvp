@@ -1,8 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/Spinner";
+
+type ProviderUserRow = {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  partner_id: string | null;
+  status: "invited" | "active";
+};
 
 type PartnerRow = {
   id: string;
@@ -11,6 +19,9 @@ type PartnerRow = {
   logo_url: string | null;
   primary_color: string;
   accent_color: string | null;
+  cta_consult_url: string | null;
+  cta_retest_url: string | null;
+  enabled_modules: string[] | null;
 };
 
 export function AdminProvidersClient({
@@ -35,8 +46,123 @@ export function AdminProvidersClient({
   const [userSubmitting, setUserSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [userError, setUserError] = useState<string | null>(null);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editPartner, setEditPartner] = useState<PartnerRow | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    slug: "",
+    logo_url: "",
+    primary_color: "#ffffff",
+    accent_color: "",
+    cta_consult_url: "",
+    cta_retest_url: "",
+    enabled_modules: "",
+  });
+  const [editSubmitting, setEditSubmitting] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [manageUsersOpen, setManageUsersOpen] = useState(false);
+  const [manageUsersPartnerId, setManageUsersPartnerId] = useState<string | null>(null);
+  const [manageUsersPartnerName, setManageUsersPartnerName] = useState("");
+  const [providerUsers, setProviderUsers] = useState<ProviderUserRow[]>([]);
+  const [providerUsersLoading, setProviderUsersLoading] = useState(false);
+  const [providerUsersError, setProviderUsersError] = useState<string | null>(null);
+  const [editProvUserOpen, setEditProvUserOpen] = useState(false);
+  const [activeProvUser, setActiveProvUser] = useState<ProviderUserRow | null>(null);
+  const [editProvName, setEditProvName] = useState("");
+  const [editProvEmail, setEditProvEmail] = useState("");
+  const [editProvPartnerId, setEditProvPartnerId] = useState("");
+  const [editProvSubmitting, setEditProvSubmitting] = useState(false);
+  const [editProvError, setEditProvError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState<"name" | "created">("name");
+
+  const partnerById = useMemo(() => new Map(partners.map((p) => [p.id, p])), [partners]);
+
+  const loadProviderUsers = useCallback(async (partnerId: string) => {
+    setProviderUsersLoading(true);
+    setProviderUsersError(null);
+    try {
+      const res = await fetch(
+        `/api/admin/provider-users?partner_id=${encodeURIComponent(partnerId)}`
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setProviderUsers([]);
+        setProviderUsersError(
+          typeof data.error === "string" ? data.error : "Failed to load provider users."
+        );
+        return;
+      }
+      setProviderUsers(Array.isArray(data.users) ? data.users : []);
+    } catch {
+      setProviderUsers([]);
+      setProviderUsersError("Failed to load provider users.");
+    } finally {
+      setProviderUsersLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (manageUsersOpen && manageUsersPartnerId) {
+      void loadProviderUsers(manageUsersPartnerId);
+    }
+  }, [manageUsersOpen, manageUsersPartnerId, loadProviderUsers]);
+
+  function openManageUsers(p: PartnerRow) {
+    setProviderUsersError(null);
+    setManageUsersPartnerId(p.id);
+    setManageUsersPartnerName(p.name);
+    setManageUsersOpen(true);
+  }
+
+  async function handleEditProvUser(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeProvUser) return;
+    setEditProvError(null);
+    const name = editProvName.trim();
+    const email = editProvEmail.trim().toLowerCase();
+    if (!name) {
+      setEditProvError("Name is required.");
+      return;
+    }
+    if (!editProvPartnerId) {
+      setEditProvError("Select a provider organization.");
+      return;
+    }
+    if (!email) {
+      setEditProvError("Email is required.");
+      return;
+    }
+    setEditProvSubmitting(true);
+    try {
+      const payload: { full_name: string; email?: string; partner_id?: string } = { full_name: name };
+      if (email !== (activeProvUser.email ?? "").toLowerCase()) {
+        payload.email = email;
+      }
+      if (editProvPartnerId !== activeProvUser.partner_id) {
+        payload.partner_id = editProvPartnerId;
+      }
+      const res = await fetch(`/api/admin/provider-users/${activeProvUser.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        setEditProvError(typeof data.error === "string" ? data.error : "Failed to update.");
+        setEditProvSubmitting(false);
+        return;
+      }
+      setEditProvUserOpen(false);
+      setActiveProvUser(null);
+      setEditProvSubmitting(false);
+      if (manageUsersPartnerId) void loadProviderUsers(manageUsersPartnerId);
+      router.refresh();
+    } catch (err) {
+      setEditProvError(err instanceof Error ? err.message : "Failed to update.");
+      setEditProvSubmitting(false);
+    }
+  }
 
   const filteredAndSortedPartners = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -92,6 +218,72 @@ export function AdminProvidersClient({
     }
   }
 
+  function openEditPartner(p: PartnerRow) {
+    setEditError(null);
+    setEditPartner(p);
+    setEditForm({
+      name: p.name,
+      slug: p.slug,
+      logo_url: p.logo_url ?? "",
+      primary_color: p.primary_color || "#ffffff",
+      accent_color: p.accent_color ?? "",
+      cta_consult_url: p.cta_consult_url ?? "",
+      cta_retest_url: p.cta_retest_url ?? "",
+      enabled_modules: (p.enabled_modules ?? []).join(", "),
+    });
+    setEditModalOpen(true);
+  }
+
+  async function handleEditSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editPartner) return;
+    setEditError(null);
+    const name = editForm.name.trim();
+    const slug = editForm.slug.trim();
+    if (!name) {
+      setEditError("Name is required.");
+      return;
+    }
+    if (!slug) {
+      setEditError("Slug is required.");
+      return;
+    }
+    setEditSubmitting(true);
+    try {
+      const modules = editForm.enabled_modules
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const res = await fetch(`/api/admin/partners/${editPartner.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          slug,
+          logo_url: editForm.logo_url.trim() || null,
+          primary_color: editForm.primary_color.trim() || "#ffffff",
+          accent_color: editForm.accent_color.trim() || null,
+          cta_consult_url: editForm.cta_consult_url.trim() || null,
+          cta_retest_url: editForm.cta_retest_url.trim() || null,
+          enabled_modules: modules.length ? modules : null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        setEditError(typeof data?.error === "string" ? data.error : "Failed to update provider.");
+        setEditSubmitting(false);
+        return;
+      }
+      setEditModalOpen(false);
+      setEditPartner(null);
+      setEditSubmitting(false);
+      router.refresh();
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Failed to update provider.");
+      setEditSubmitting(false);
+    }
+  }
+
   async function handleUserSubmit(e: React.FormEvent) {
     e.preventDefault();
     setUserError(null);
@@ -125,8 +317,12 @@ export function AdminProvidersClient({
       }
       setUserForm({ full_name: "", email: "" });
       setUserModalOpen(false);
+      const invitedFor = activePartnerId;
       setActivePartnerId(null);
       setUserSubmitting(false);
+      if (invitedFor && manageUsersOpen && manageUsersPartnerId === invitedFor) {
+        void loadProviderUsers(invitedFor);
+      }
       router.refresh();
     } catch (err) {
       setUserError(err instanceof Error ? err.message : "Failed to create provider user.");
@@ -192,6 +388,20 @@ export function AdminProvidersClient({
                   <p className="text-xs text-slate-500">Slug: {p.slug}</p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEditPartner(p)}
+                    className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openManageUsers(p)}
+                    className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    View users
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -294,9 +504,333 @@ export function AdminProvidersClient({
         </div>
       )}
 
-      {userModalOpen && (
+      {editModalOpen && editPartner && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={(e) => e.target === e.currentTarget && setEditModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-provider-title"
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="edit-provider-title" className="text-lg font-semibold text-slate-900">
+              Edit provider organization
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Update branding fields and URLs. Slug must stay unique across organizations.
+            </p>
+            <form onSubmit={handleEditSubmit} className="mt-4 space-y-3">
+              {editError && (
+                <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">{editError}</p>
+              )}
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">Name</span>
+                <input
+                  type="text"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                  required
+                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">Slug</span>
+                <input
+                  type="text"
+                  value={editForm.slug}
+                  onChange={(e) => setEditForm((f) => ({ ...f, slug: e.target.value }))}
+                  required
+                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">Logo URL</span>
+                <input
+                  type="url"
+                  value={editForm.logo_url}
+                  onChange={(e) => setEditForm((f) => ({ ...f, logo_url: e.target.value }))}
+                  placeholder="https://..."
+                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-sm font-medium text-slate-700">Primary color</span>
+                  <input
+                    type="text"
+                    value={editForm.primary_color}
+                    onChange={(e) => setEditForm((f) => ({ ...f, primary_color: e.target.value }))}
+                    className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs text-slate-900"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-medium text-slate-700">Accent color</span>
+                  <input
+                    type="text"
+                    value={editForm.accent_color}
+                    onChange={(e) => setEditForm((f) => ({ ...f, accent_color: e.target.value }))}
+                    placeholder="#1d4ed8"
+                    className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs text-slate-900"
+                  />
+                </label>
+              </div>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">Consult CTA URL</span>
+                <input
+                  type="url"
+                  value={editForm.cta_consult_url}
+                  onChange={(e) => setEditForm((f) => ({ ...f, cta_consult_url: e.target.value }))}
+                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">Retest CTA URL</span>
+                <input
+                  type="url"
+                  value={editForm.cta_retest_url}
+                  onChange={(e) => setEditForm((f) => ({ ...f, cta_retest_url: e.target.value }))}
+                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">Enabled modules (comma-separated)</span>
+                <input
+                  type="text"
+                  value={editForm.enabled_modules}
+                  onChange={(e) => setEditForm((f) => ({ ...f, enabled_modules: e.target.value }))}
+                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                />
+              </label>
+              <div className="mt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditModalOpen(false);
+                    setEditPartner(null);
+                  }}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editSubmitting}
+                  className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+                >
+                  {editSubmitting && (
+                    <Spinner size="sm" className="border-white/30 border-t-white" />
+                  )}
+                  Save
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {manageUsersOpen && manageUsersPartnerId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={(e) => e.target === e.currentTarget && setManageUsersOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="provider-users-title"
+        >
+          <div
+            className="flex max-h-[min(90vh,900px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 border-b border-slate-100 px-6 py-5">
+              <h2 id="provider-users-title" className="text-lg font-semibold text-slate-900">
+                Provider users — {manageUsersPartnerName}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Accounts that can sign in to the provider portal for this organization. You can change name, email, or
+                move a user to another organization.
+              </p>
+              {providerUsersError && (
+                <p className="mt-3 text-sm text-red-600">{providerUsersError}</p>
+              )}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+              <div className="overflow-x-auto rounded-lg border border-slate-200">
+                {providerUsersLoading ? (
+                  <div className="flex justify-center py-12">
+                    <Spinner />
+                  </div>
+                ) : providerUsers.length === 0 ? (
+                  <p className="p-6 text-sm text-slate-500">
+                    No provider users yet. Use &ldquo;Add provider user&rdquo;.
+                  </p>
+                ) : (
+                  <table className="w-full min-w-[36rem] table-fixed text-left text-sm text-slate-800">
+                    <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                      <tr>
+                        <th className="min-w-0 w-[26%] px-4 py-3">Name</th>
+                        <th className="min-w-0 w-[38%] px-4 py-3">Email</th>
+                        <th className="min-w-0 w-[16%] px-4 py-3">Status</th>
+                        <th className="min-w-0 w-[20%] px-4 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {providerUsers.map((u) => (
+                        <tr key={u.id} className="border-t border-slate-100">
+                          <td className="min-w-0 overflow-hidden px-4 py-3 font-medium align-top">
+                            <span
+                              className="block truncate"
+                              title={u.full_name || undefined}
+                            >
+                              {u.full_name || "—"}
+                            </span>
+                          </td>
+                          <td className="min-w-0 px-4 py-3 align-top text-slate-600">
+                            <span className="block break-all">{u.email || "—"}</span>
+                          </td>
+                          <td className="min-w-0 px-4 py-3 align-top">
+                            <span
+                              className={
+                                u.status === "active"
+                                  ? "rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800"
+                                  : "rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800"
+                              }
+                            >
+                              {u.status}
+                            </span>
+                          </td>
+                          <td className="min-w-0 px-4 py-3 text-right align-top">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditProvError(null);
+                                setActiveProvUser(u);
+                                setEditProvName(u.full_name || "");
+                                setEditProvEmail(u.email ?? "");
+                                setEditProvPartnerId(u.partner_id ?? manageUsersPartnerId);
+                                setEditProvUserOpen(true);
+                              }}
+                              className="text-xs font-medium text-brand hover:underline"
+                            >
+                              Edit
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-100 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setManageUsersOpen(false);
+                  setManageUsersPartnerId(null);
+                }}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setUserError(null);
+                  setActivePartnerId(manageUsersPartnerId);
+                  setUserModalOpen(true);
+                }}
+                className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+              >
+                Add provider user
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editProvUserOpen && activeProvUser && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+          onClick={(e) => e.target === e.currentTarget && setEditProvUserOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-provider-user-title"
+        >
+          <div
+            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="edit-provider-user-title" className="text-lg font-semibold text-slate-900">
+              Edit provider user
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Organization: {partnerById.get(editProvPartnerId)?.name ?? editProvPartnerId}
+            </p>
+            <form onSubmit={handleEditProvUser} className="mt-4 space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600">Provider organization</label>
+                <select
+                  required
+                  value={editProvPartnerId}
+                  onChange={(e) => setEditProvPartnerId(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                >
+                  {partners.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600">Full name</label>
+                <input
+                  required
+                  value={editProvName}
+                  onChange={(e) => setEditProvName(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600">Email</label>
+                <input
+                  required
+                  type="email"
+                  value={editProvEmail}
+                  onChange={(e) => setEditProvEmail(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              {editProvError && <p className="text-sm text-red-600">{editProvError}</p>}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditProvUserOpen(false);
+                    setActiveProvUser(null);
+                  }}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editProvSubmitting}
+                  className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+                >
+                  {editProvSubmitting ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {userModalOpen && (
+        <div
+          className="fixed inset-0 z-[55] flex items-center justify-center bg-black/40 p-4"
           onClick={(e) => e.target === e.currentTarget && setUserModalOpen(false)}
           role="dialog"
           aria-modal="true"

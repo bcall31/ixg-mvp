@@ -28,6 +28,8 @@ export function AdminIndividualsClient({ partners }: { partners: PartnerRow[] })
     email: "",
   });
   const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPartnerId, setEditPartnerId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,16 +100,32 @@ export function AdminIndividualsClient({ partners }: { partners: PartnerRow[] })
     if (!activeIndividual) return;
     setError(null);
     const name = editName.trim();
+    const email = editEmail.trim().toLowerCase();
     if (!name) {
       setError("Name is required.");
       return;
     }
+    if (!editPartnerId) {
+      setError("Select a provider organization.");
+      return;
+    }
+    if (!email) {
+      setError("Email is required.");
+      return;
+    }
     setSubmitting(true);
     try {
+      const payload: { full_name: string; email?: string; partner_id?: string } = { full_name: name };
+      if (email !== (activeIndividual.email ?? "").toLowerCase()) {
+        payload.email = email;
+      }
+      if (editPartnerId !== activeIndividual.partner_id) {
+        payload.partner_id = editPartnerId;
+      }
       const res = await fetch(`/api/admin/individuals/${activeIndividual.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ full_name: name }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.ok) {
@@ -226,6 +244,8 @@ export function AdminIndividualsClient({ partners }: { partners: PartnerRow[] })
                         setError(null);
                         setActiveIndividual(p);
                         setEditName(p.full_name || "");
+                        setEditEmail(p.email ?? "");
+                        setEditPartnerId(p.partner_id ?? "");
                         setEditOpen(true);
                       }}
                       className="mr-2 text-brand hover:underline"
@@ -318,15 +338,41 @@ export function AdminIndividualsClient({ partners }: { partners: PartnerRow[] })
       {editOpen && activeIndividual && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <h2 className="text-lg font-semibold text-slate-900">Edit individual name</h2>
-            <p className="mt-1 text-sm text-slate-600">{activeIndividual.email}</p>
+            <h2 className="text-lg font-semibold text-slate-900">Edit individual</h2>
+            <p className="mt-1 text-sm text-slate-600">Update name, email, or organization.</p>
             <form onSubmit={handleEdit} className="mt-4 space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600">Provider organization</label>
+                <select
+                  required
+                  value={editPartnerId}
+                  onChange={(e) => setEditPartnerId(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                >
+                  <option value="">Select…</option>
+                  {partners.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600">Full name</label>
                 <input
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600">Email</label>
+                <input
+                  required
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>

@@ -51,49 +51,25 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
     });
   }, [partner]);
 
-  function extractStoragePathFromUrl(url: string | null): string | null {
-    if (!url) return null;
-    try {
-      const u = new URL(url);
-      const idx = u.pathname.indexOf("/object/public/");
-      if (idx === -1) return null;
-      const after = u.pathname.slice(idx + "/object/public/".length);
-      const parts = after.split("/");
-      const bucketId = parts.shift();
-      if (bucketId !== "provider-assets") return null;
-      return parts.join("/");
-    } catch {
-      return null;
-    }
-  }
-
   async function handleLogoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !partner) return;
     setUploadingLogo(true);
     setLogoError(null);
-    const supabase = createClient();
     try {
-      const ext = file.name.split(".").pop() || "png";
-      // One logo per provider org: always write to the same key for this partner
-      const path = `logos/${partner.id}/logo.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from("provider-assets")
-        .upload(path, file, {
-          cacheControl: "3600",
-          upsert: true,
-        });
-      if (uploadError) {
-        setLogoError(uploadError.message || "Logo upload failed. Check your storage bucket.");
+      const fd = new FormData();
+      fd.set("file", file);
+      const res = await fetch("/api/provider/partner-logo", {
+        method: "POST",
+        body: fd,
+      });
+      const data = (await res.json()) as { error?: string; logo_url?: string };
+      if (!res.ok || !data.logo_url) {
+        setLogoError(data.error || "Logo upload failed.");
         setUploadingLogo(false);
         return;
       }
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("provider-assets").getPublicUrl(path);
-      // Bust caches by appending a timestamp query param so new uploads show immediately
-      const cacheBustedUrl = `${publicUrl}?v=${Date.now()}`;
-      setPartnerForm((p) => ({ ...p, logo_url: cacheBustedUrl }));
+      setPartnerForm((p) => ({ ...p, logo_url: data.logo_url! }));
       setUploadingLogo(false);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Logo upload failed";
@@ -206,11 +182,13 @@ export function ProviderDashboardClient({ partner }: { partner: PartnerRow }) {
                     if (!partnerForm.logo_url || !partner) return;
                     setUploadingLogo(true);
                     setLogoError(null);
-                    const supabase = createClient();
                     try {
-                      const path = extractStoragePathFromUrl(partnerForm.logo_url);
-                      if (path) {
-                        await supabase.storage.from("provider-assets").remove([path]);
+                      const res = await fetch("/api/provider/partner-logo", { method: "DELETE" });
+                      const data = (await res.json().catch(() => ({}))) as { error?: string };
+                      if (!res.ok) {
+                        setLogoError(data.error || "Failed to delete logo");
+                        setUploadingLogo(false);
+                        return;
                       }
                       setPartnerForm((p) => ({ ...p, logo_url: "" }));
                     } catch (err) {

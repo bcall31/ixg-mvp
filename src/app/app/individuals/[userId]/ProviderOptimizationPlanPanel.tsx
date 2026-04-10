@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { OptimizationPlanSummary } from "@/lib/optimizationPlans";
 import { OPTIMIZATION_PLAN_TITLE_MAX } from "@/lib/optimizationPlanConstants";
+import { INTERVENTION_FRAMEWORK_OPTIONS } from "@/lib/interventionFrameworks";
 
 type Props = {
   panelResultId: string;
@@ -27,6 +28,7 @@ export function ProviderOptimizationPlanPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasAutoOpened, setHasAutoOpened] = useState(false);
+  const [interventionFramework, setInterventionFramework] = useState<string>("");
 
   const openCreate = () => {
     setPlanTitle("");
@@ -64,7 +66,12 @@ export function ProviderOptimizationPlanPanel({
       const res = await fetch("/api/provider/optimization-plan-draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ panel_result_id: panelResultId }),
+        body: JSON.stringify({
+          panel_result_id: panelResultId,
+          ...(interventionFramework.trim()
+            ? { intervention_framework: interventionFramework.trim() }
+            : {}),
+        }),
       });
       const data = (await res.json()) as { error?: string; content_md?: string };
       if (!res.ok) throw new Error(data.error ?? "Could not generate draft");
@@ -208,6 +215,24 @@ export function ProviderOptimizationPlanPanel({
                     Sends de-identified marker data for this test to the configured GPT API and pastes the reply into
                     the editor. Review and edit before saving.
                   </p>
+                  <label className="mt-3 block">
+                    <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      Intervention Framework
+                    </span>
+                    <select
+                      value={interventionFramework}
+                      onChange={(e) => setInterventionFramework(e.target.value)}
+                      disabled={busy}
+                      className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+                    >
+                      <option value="">General (no specific emphasis)</option>
+                      {INTERVENTION_FRAMEWORK_OPTIONS.map((label) => (
+                        <option key={label} value={label}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <button
                     type="button"
                     disabled={busy}

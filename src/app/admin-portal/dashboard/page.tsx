@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { ProviderDashboardClient } from "../providers/ProviderDashboardClient";
+import { AdminInviteAdminSection } from "./AdminInviteAdminSection";
 
 export default async function AdminPortalDashboardPage() {
   const appUser = await getAppUser();
@@ -48,6 +49,8 @@ export default async function AdminPortalDashboardPage() {
           Quick links to manage your program for {appUser.partnerName}.
         </p>
       </div>
+
+      <AdminInviteAdminSection />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Link

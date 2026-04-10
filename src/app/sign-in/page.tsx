@@ -25,7 +25,13 @@ function SignInForm() {
   useLayoutEffect(() => {
     if (typeof window === "undefined") return;
     const h = window.location.hash;
-    if (!h || (!h.includes("access_token") && !h.includes("type=recovery"))) return;
+    if (
+      !h ||
+      (!h.includes("access_token") &&
+        !h.includes("type=recovery") &&
+        !h.includes("type=invite"))
+    )
+      return;
     const q = new URLSearchParams(window.location.search);
     q.set("next", "/set-password");
     window.location.replace(`/auth/confirm?${q.toString()}${h}`);
@@ -39,7 +45,11 @@ function SignInForm() {
     if (authError === "auth") return;
     if (typeof window !== "undefined") {
       const h = window.location.hash;
-      if (h && (h.includes("access_token") || h.includes("type=recovery"))) return;
+      if (
+        h &&
+        (h.includes("access_token") || h.includes("type=recovery") || h.includes("type=invite"))
+      )
+        return;
     }
     let cancelled = false;
     const supabase = createClient();
@@ -102,18 +112,18 @@ function SignInForm() {
         ) : null}
         {authError === "auth" && next === "/set-password" ? (
           <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-950">
-            <p className="font-medium">Password reset link didn&apos;t finish</p>
+            <p className="font-medium">Invite or reset link didn&apos;t finish</p>
             <p className="mt-1 text-rose-900">
               The link may have expired, already been used, or didn&apos;t open in this browser. If another account is
               signed in here,{" "}
               <a href="/auth/sign-out" className="font-medium underline">
                 sign out
               </a>{" "}
-              first.
+              first, then open the invite link again.
             </p>
             <p className="mt-2">
               <Link href="/forgot-password" className="font-medium text-brand underline">
-                Send a new reset link
+                Send a new password reset link
               </Link>
             </p>
           </div>

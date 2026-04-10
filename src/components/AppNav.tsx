@@ -194,11 +194,11 @@ export function AppNav({ appName, role, logoUrl, lightPrimary }: AppNavProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-brand-accent/30 bg-brand text-white shadow-sm backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-white/25 bg-brand text-white shadow-sm backdrop-blur">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
           <Link
             href="/app"
-            className="flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-brand-accent focus:ring-offset-2 focus:ring-offset-transparent"
+            className="flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-transparent"
           >
             {logoUrl ? (
               <img

@@ -47,7 +47,7 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
         </div>
       </section>
 
-      <section className="rounded-xl border border-brand-accent/30 bg-white p-4">
+      <section className="rounded-xl border border-brand/30 bg-white p-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-slate-900">Recent program activity</p>
@@ -76,7 +76,7 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
         </div>
       </section>
 
-      <section className="rounded-xl border border-brand-accent/30 bg-white p-4">
+      <section className="rounded-xl border border-brand/30 bg-white p-4">
         <p className="text-sm font-medium text-slate-900">How to use this dashboard</p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
           <li>Watch for rising retest engagement after you roll out new programs or campaigns.</li>

@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner, SpinnerScreen } from "@/components/Spinner";
 
+/** Prevents duplicate PKCE code exchange (e.g. React Strict Mode double mount) which invalidates the code. */
+let pkceExchangeInFlight: string | null = null;
+
 function safeNextFromSearch(nextRaw: string | null): string {
   if (nextRaw === "/set-password") return "/set-password";
   if (typeof nextRaw === "string" && (nextRaw.startsWith("/app") || nextRaw.startsWith("/admin-portal"))) {
@@ -40,15 +43,30 @@ function AuthConfirmInner() {
     const hashStr = typeof window !== "undefined" ? window.location.hash : "";
     const hashParamsEarly = hashStr ? new URLSearchParams(hashStr.replace(/^#/, "")) : null;
     let nextParam = safeNextFromSearch(searchParams.get("next"));
-    // Implicit tokens: recovery sessions must land on set-password even if ?next= is missing (defaults to /app).
-    if (hashParamsEarly?.get("type") === "recovery") {
+    // Implicit tokens: recovery / invite sessions must land on set-password even if ?next= is missing.
+    const hashTypeEarly = hashParamsEarly?.get("type");
+    if (hashTypeEarly === "recovery" || hashTypeEarly === "invite") {
       nextParam = "/set-password";
     }
 
-    // 0) PKCE: if Supabase sent ?code=..., the server must exchange it. Send to callback.
+    // 0) PKCE: exchange in the browser so session cookies are set reliably (server callback can race or miss cookies).
     const code = searchParams.get("code");
     if (code) {
-      window.location.href = `/auth/callback?code=${encodeURIComponent(code)}&next=${encodeURIComponent(nextParam)}`;
+      if (pkceExchangeInFlight === code) {
+        return;
+      }
+      pkceExchangeInFlight = code;
+      supabase.auth
+        .exchangeCodeForSession(code)
+        .then(({ error }) => {
+          pkceExchangeInFlight = null;
+          if (error) redirectToError();
+          else redirectAfterSession(nextParam);
+        })
+        .catch(() => {
+          pkceExchangeInFlight = null;
+          redirectToError();
+        });
       return;
     }
 

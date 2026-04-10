@@ -12,7 +12,9 @@ export default async function AdminProvidersPage() {
   const admin = createAdminClient();
   const { data: partners } = await admin
     .from("partners")
-    .select("id, name, slug, logo_url, primary_color, accent_color")
+    .select(
+      "id, name, slug, logo_url, primary_color, accent_color, cta_consult_url, cta_retest_url, enabled_modules"
+    )
     .order("created_at", { ascending: false });
 
   return (

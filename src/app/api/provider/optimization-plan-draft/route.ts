@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAppUser, type PanelResultView } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isValidInterventionFramework } from "@/lib/interventionFrameworks";
 import { panelScoreFromMarkers, severityFromScore, severityLabel } from "@/lib/panelScore";
 
 const PANEL_LABELS: Record<number, string> = {
@@ -170,7 +171,8 @@ Hard rules:
 
 function buildUserPrompt(
   individualName: string | null,
-  view: PanelResultView
+  view: PanelResultView,
+  interventionFramework: string | null
 ): string {
   const lines: string[] = [];
   lines.push("CONTEXT FOR DRAFT OPTIMIZATION PLAN");
@@ -209,6 +211,13 @@ function buildUserPrompt(
   }
 
   lines.push("");
+  if (interventionFramework) {
+    lines.push("INTERVENTION FRAMEWORK EMPHASIS");
+    lines.push(
+      `The provider selected this intervention framework for emphasis: ${interventionFramework}. Tailor priorities, language, and examples toward this domain while staying within educational wellness guidance, the hard rules in your system prompt, and the intervention categories listed above.`
+    );
+    lines.push("");
+  }
   lines.push("REQUEST");
   lines.push(
     "Write a single plain-text optimization plan suitable for the patient app. Do not repeat raw tables; interpret patterns and give practical steps."
@@ -228,7 +237,7 @@ function buildUserPrompt(
 
 /**
  * POST: Generate draft optimization-plan text from panel result data via OpenAI.
- * Body: { panel_result_id: string }
+ * Body: { panel_result_id: string, intervention_framework?: string }
  * Auth: provider or admin with partner_id.
  * Env: IXG_OPTIMIZATION_PLAN_OPENAI_API_KEY (preferred) or OPENAI_API_KEY
  */
@@ -243,7 +252,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Account must belong to a partner organization" }, { status: 400 });
   }
 
-  let body: { panel_result_id?: string };
+  let body: { panel_result_id?: string; intervention_framework?: string };
   try {
     body = await request.json();
   } catch {
@@ -253,6 +262,14 @@ export async function POST(request: Request) {
   const panelResultId = body.panel_result_id;
   if (!panelResultId || typeof panelResultId !== "string") {
     return NextResponse.json({ error: "panel_result_id is required" }, { status: 400 });
+  }
+
+  let interventionFramework: string | null = null;
+  if (body.intervention_framework != null && body.intervention_framework !== "") {
+    if (!isValidInterventionFramework(body.intervention_framework)) {
+      return NextResponse.json({ error: "Invalid intervention_framework value" }, { status: 400 });
+    }
+    interventionFramework = body.intervention_framework;
   }
 
   const apiKey = resolveOpenAIKey();
@@ -271,7 +288,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Panel result not found or not in your organization" }, { status: 404 });
   }
 
-  const userPrompt = buildUserPrompt(loaded.individualName, loaded.view);
+  const userPrompt = buildUserPrompt(loaded.individualName, loaded.view, interventionFramework);
   const model =
     process.env.IXG_OPTIMIZATION_PLAN_OPENAI_MODEL?.trim() || "gpt-4o-mini";
 

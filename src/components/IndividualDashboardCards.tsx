@@ -133,14 +133,14 @@ export function IndividualDashboardCards({
             <Link
               key={panel.formType}
               href={href}
-              className="block rounded-xl border border-brand-accent/20 bg-brand-accent/5 p-5 shadow-sm transition hover:border-brand-accent/40 hover:shadow-md"
+              className="block rounded-xl border border-brand/20 bg-brand/5 p-5 shadow-sm transition hover:border-brand/40 hover:shadow-md"
             >
               {content}
             </Link>
           ) : (
             <div
               key={panel.formType}
-              className="block rounded-xl border border-brand-accent/20 bg-brand-accent/5 p-5 shadow-sm"
+              className="block rounded-xl border border-brand/20 bg-brand/5 p-5 shadow-sm"
             >
               {content}
             </div>
