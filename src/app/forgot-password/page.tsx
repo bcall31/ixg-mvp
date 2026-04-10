@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { AuthShell } from "@/components/AuthShell";
+import { authConfirmSetPasswordUrl } from "@/lib/auth/authConfirmRedirect";
 import { capturePosthogEvent } from "@/lib/posthog/capture";
 import { PosthogEvents } from "@/lib/posthog/events";
 
@@ -18,8 +19,8 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setError(null);
     const supabase = createClient();
-    // Use server /auth/callback so PKCE code exchange sets cookies reliably (hash-only /auth/confirm is fragile in some clients).
-    const redirectTo = `${typeof window !== "undefined" ? window.location.origin : ""}/auth/callback?next=/set-password`;
+    const redirectTo =
+      typeof window !== "undefined" ? authConfirmSetPasswordUrl(window.location.origin) : "";
     const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo,
     });
