@@ -110,7 +110,7 @@ function SignInForm() {
             </p>
           </div>
         ) : null}
-        {authError === "auth" && next === "/set-password" ? (
+        {authError === "auth" ? (
           <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-950">
             <p className="font-medium">Invite or reset link didn&apos;t finish</p>
             <p className="mt-1 text-rose-900">
@@ -119,13 +119,19 @@ function SignInForm() {
               <a href="/auth/sign-out" className="font-medium underline">
                 sign out
               </a>{" "}
-              first, then open the invite link again.
+              first, then open the email link again.
             </p>
             <p className="mt-2">
               <Link href="/forgot-password" className="font-medium text-brand underline">
                 Send a new password reset link
               </Link>
             </p>
+            {next !== "/set-password" ? (
+              <p className="mt-2 text-xs text-rose-800">
+                If you were setting a password, try the reset link again — you should land on the set-password page, not
+                sign-in.
+              </p>
+            ) : null}
           </div>
         ) : null}
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">

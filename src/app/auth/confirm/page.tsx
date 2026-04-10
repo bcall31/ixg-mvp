@@ -8,10 +8,21 @@ import { Spinner, SpinnerScreen } from "@/components/Spinner";
 /** Prevents duplicate PKCE code exchange (e.g. React Strict Mode double mount) which invalidates the code. */
 let pkceExchangeInFlight: string | null = null;
 
-function safeNextFromSearch(nextRaw: string | null): string {
-  if (nextRaw === "/set-password") return "/set-password";
-  if (typeof nextRaw === "string" && (nextRaw.startsWith("/app") || nextRaw.startsWith("/admin-portal"))) {
-    return nextRaw;
+/**
+ * Supabase often redirects to `/auth/confirm?code=...` without preserving `?next=` from redirect_to.
+ * Invite + password-reset flows must still land on set-password, not default `/app`.
+ */
+function safeNextFromSearch(
+  nextRaw: string | null,
+  opts?: { pkceCodePresent?: boolean }
+): string {
+  const trimmed = typeof nextRaw === "string" ? nextRaw.trim() : "";
+  if (trimmed === "/set-password") return "/set-password";
+  if (trimmed.startsWith("/app") || trimmed.startsWith("/admin-portal")) {
+    return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  }
+  if (opts?.pkceCodePresent && !trimmed) {
+    return "/set-password";
   }
   return "/app";
 }
@@ -42,7 +53,8 @@ function AuthConfirmInner() {
 
     const hashStr = typeof window !== "undefined" ? window.location.hash : "";
     const hashParamsEarly = hashStr ? new URLSearchParams(hashStr.replace(/^#/, "")) : null;
-    let nextParam = safeNextFromSearch(searchParams.get("next"));
+    const code = searchParams.get("code");
+    let nextParam = safeNextFromSearch(searchParams.get("next"), { pkceCodePresent: !!code });
     // Implicit tokens: recovery / invite sessions must land on set-password even if ?next= is missing.
     const hashTypeEarly = hashParamsEarly?.get("type");
     if (hashTypeEarly === "recovery" || hashTypeEarly === "invite") {
@@ -50,7 +62,6 @@ function AuthConfirmInner() {
     }
 
     // 0) PKCE: exchange in the browser so session cookies are set reliably (server callback can race or miss cookies).
-    const code = searchParams.get("code");
     if (code) {
       if (pkceExchangeInFlight === code) {
         return;
