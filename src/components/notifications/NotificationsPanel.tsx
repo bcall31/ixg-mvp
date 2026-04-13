@@ -62,6 +62,27 @@ export function NotificationsPanel({ open, onClose, onUnreadCountChange, role }:
     };
   }, [open, refreshToken, onUnreadCountChange]);
 
+  function removeFromList(id: string) {
+    setItems((prev) => {
+      const next = prev.filter((n) => n.id !== id);
+      onUnreadCountChange?.(next.filter((n) => !n.read_at).length);
+      return next;
+    });
+    setExpandedId((cur) => (cur === id ? null : cur));
+  }
+
+  async function markReadInDb(id: string) {
+    const now = new Date().toISOString();
+    const supabase = createClient();
+    await supabase.from("notifications").update({ read_at: now }).eq("id", id);
+  }
+
+  /** Mark read and remove from the drawer list (does not clear patient discuss lock). */
+  async function dismissFromInbox(id: string) {
+    await markReadInDb(id);
+    removeFromList(id);
+  }
+
   async function clearDiscussRequest(patientId: string, notificationId: string) {
     setClearingId(notificationId);
     try {
@@ -75,7 +96,8 @@ export function NotificationsPanel({ open, onClose, onUnreadCountChange, role }:
         console.warn("clear-discuss-request failed", data);
         return;
       }
-      setRefreshToken((v) => v + 1);
+      await markReadInDb(notificationId);
+      removeFromList(notificationId);
     } finally {
       setClearingId(null);
     }
@@ -174,43 +196,65 @@ export function NotificationsPanel({ open, onClose, onUnreadCountChange, role }:
                     </div>
                   </button>
                   {isExpanded && (
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <p className="text-xs text-slate-500">Click again to collapse.</p>
-                      {n.kind === "optimization_plan_published" && n.panel_result_id ? (
-                        <Link
-                          href={`/app/plan?openResultId=${encodeURIComponent(n.panel_result_id)}`}
-                          className="inline-flex items-center rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:opacity-90"
-                          onClick={onClose}
-                        >
-                          Open plan
-                        </Link>
-                      ) : null}
-                      {(role === "provider" || role === "admin") &&
-                      n.kind === "optimization_plan_requested" &&
-                      n.panel_result_id &&
-                      n.actor_id ? (
-                        <Link
-                          href={`/app/individuals/${encodeURIComponent(n.actor_id)}?openResultId=${encodeURIComponent(n.panel_result_id)}`}
-                          className="inline-flex items-center rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:opacity-90"
-                          onClick={onClose}
-                        >
-                          Open upload
-                        </Link>
-                      ) : null}
+                    <div className="mt-2 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs text-slate-500">Click again to collapse.</p>
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {n.kind === "optimization_plan_published" && n.panel_result_id ? (
+                            <Link
+                              href={`/app/plan?openResultId=${encodeURIComponent(n.panel_result_id)}`}
+                              className="inline-flex items-center rounded-md bg-neutral-950 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
+                              onClick={onClose}
+                            >
+                              Open plan
+                            </Link>
+                          ) : null}
+                          {(role === "provider" || role === "admin") &&
+                          n.kind === "optimization_plan_requested" &&
+                          n.panel_result_id &&
+                          n.actor_id ? (
+                            <Link
+                              href={`/app/individuals/${encodeURIComponent(n.actor_id)}?openResultId=${encodeURIComponent(n.panel_result_id)}`}
+                              className="inline-flex items-center rounded-md bg-neutral-950 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
+                              onClick={onClose}
+                            >
+                              Open upload
+                            </Link>
+                          ) : null}
+                          {(role === "provider" || role === "admin") &&
+                          n.kind === "discuss_with_provider_requested" &&
+                          n.actor_id ? (
+                            <button
+                              type="button"
+                              disabled={clearingId === n.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void clearDiscussRequest(n.actor_id!, n.id);
+                              }}
+                              className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                            >
+                              {clearingId === n.id ? "Saving…" : "Mark resolved"}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void dismissFromInbox(n.id);
+                            }}
+                            className="text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-800"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      </div>
                       {(role === "provider" || role === "admin") &&
                       n.kind === "discuss_with_provider_requested" &&
                       n.actor_id ? (
-                        <button
-                          type="button"
-                          disabled={clearingId === n.id}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void clearDiscussRequest(n.actor_id!, n.id);
-                          }}
-                          className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-                        >
-                          {clearingId === n.id ? "Clearing…" : "Clear patient request"}
-                        </button>
+                        <p className="text-[11px] leading-snug text-slate-500">
+                          Mark resolved clears the patient&apos;s lock so they can send another request. Dismiss only
+                          hides this alert for you.
+                        </p>
                       ) : null}
                     </div>
                   )}
