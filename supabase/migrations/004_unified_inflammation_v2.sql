@@ -396,7 +396,7 @@ order by subject_id, reported_at desc;
 
 -- Read access for PostgREST / app (reference config + future v2 result reads)
 -- Note: expose schema "unified_inflammation" in Supabase API settings for client access.
-grant usage on schema unified_inflammation to authenticated, anon;
+grant usage on schema unified_inflammation to authenticated, anon, service_role;
 grant select on all tables in schema unified_inflammation to authenticated, anon;
 grant select on all tables in schema unified_inflammation to service_role;
 

@@ -280,7 +280,7 @@ export async function ingestPanelResultToUnifiedTest(
     .schema(SCHEMA)
     .from("tests")
     .select("id")
-    .contains("metadata", { v1_panel_result_id: panelResultId })
+    .eq("metadata->>v1_panel_result_id", panelResultId)
     .maybeSingle();
 
   if (existing?.id) {

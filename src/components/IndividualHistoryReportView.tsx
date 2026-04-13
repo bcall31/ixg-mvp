@@ -4,8 +4,10 @@ import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import type { ResultInterventions } from "@/lib/interventions";
 import type { UnifiedV2LensReport } from "@/lib/unifiedInflammation";
+import type { SupplementationWirePayload } from "@/lib/supplementationInterventionsCore";
 import { IndividualLensExplorer } from "@/components/IndividualLensExplorer";
 import { ResultInterventionsSection } from "@/components/ResultInterventionsSection";
+import { SupplementationInterventionsPanel } from "@/components/SupplementationInterventionsPanel";
 import { RequestPlanButton } from "@/app/app/plan/RequestPlanButton";
 import type { ScoreSeverity } from "@/lib/panelScore";
 import { severityColors, severityLabel } from "@/lib/panelScore";
@@ -36,6 +38,8 @@ type IndividualHistoryReportViewProps = {
   signalRows: HistoryReportSignalRow[];
   markerRows: HistoryReportMarkerRow[];
   interventions: ResultInterventions;
+  /** Supplementation / IV education layer (migration 012); omit or null when not applicable. */
+  supplementation?: SupplementationWirePayload | null;
   planHref: string;
   hasOptimizationPlan: boolean;
   panelResultId: string;
@@ -110,6 +114,7 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
     signalRows,
     markerRows,
     interventions,
+    supplementation = null,
     planHref,
     hasOptimizationPlan,
     panelResultId,
@@ -276,6 +281,23 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
           <p className="text-sm text-slate-600">Ask your provider if you expected detailed marker values.</p>
         </MarkersSection>
       )}
+
+      {supplementation && supplementation.elevatedMarkers.length > 0 ? (
+        <StaticSection
+          title="Supplementation & IV therapy"
+          subtitle="Educational compound references for above-reference markers — not medical advice."
+        >
+          {!supplementation.hasData ? (
+            <p className="text-sm text-slate-600">
+              We don't have educational supplement or IV therapy references in the app for these markers yet. You
+              can check back after future updates, or ask your provider what might be worth discussing for your
+              results.
+            </p>
+          ) : (
+            <SupplementationInterventionsPanel payload={supplementation} variant="full" />
+          )}
+        </StaticSection>
+      ) : null}
 
       <StaticSection
         title="What this may mean for you"

@@ -1,0 +1,143 @@
+{
+  "$schema_comment": "MVP extension for ixg_supplementation_framework — mirrors intervention_config.config_key ixg_supplementation_framework (global partner_id null).",
+  "intervention_areas": {
+    "supplementation_therapy": {
+      "label": "Supplementation & IV therapy",
+      "category_id": "supplementation_therapy",
+      "subareas": ["oral_supplementation", "iv_therapy"]
+    }
+  },
+  "supplementation_display_rules": {
+    "default_visible_evidence_grades": ["strong", "moderate"],
+    "clinician_optional_evidence_grades": ["emerging", "weak"],
+    "show_emerging_only_when_enabled": true,
+    "max_top_recommendations": 5
+  },
+  "intervention_filters_defaults": {
+    "oral_supplementation": true,
+    "iv_therapy": false,
+    "include_emerging": false
+  },
+  "intervention_filters": {
+    "_comment": "Persist per user in profiles.intervention_filters; API merges with intervention_filters_defaults.",
+    "oral_supplementation": true,
+    "iv_therapy": false,
+    "include_emerging": false
+  },
+  "result_payload_extensions": {
+    "marker_level_recommendations": "Array keyed by marker_code from compound_marker_mappings + intervention_compounds.",
+    "aggregated_top_recommendations": "Top N rows from panel_result_compound_recommendations where display_context = top5, ordered by display_rank."
+  },
+  "compound_library": {
+    "omega3_epa_dha": {
+      "label": "Omega-3 fatty acids (EPA/DHA)",
+      "modality": "oral",
+      "category": "anti_inflammatory_core",
+      "evidence_grade": "strong"
+    },
+    "curcumin": {
+      "label": "Curcumin",
+      "modality": "oral",
+      "category": "anti_inflammatory_core",
+      "evidence_grade": "strong"
+    },
+    "zinc": {
+      "label": "Zinc",
+      "modality": "oral",
+      "category": "immune_metabolic_support",
+      "evidence_grade": "moderate"
+    },
+    "alpha_lipoic_acid": {
+      "label": "Alpha-lipoic acid",
+      "modality": "oral",
+      "category": "oxidative_metabolic_support",
+      "evidence_grade": "moderate"
+    },
+    "vitamin_d3": {
+      "label": "Vitamin D3",
+      "modality": "oral",
+      "category": "immune_metabolic_support",
+      "evidence_grade": "strong"
+    },
+    "nac": {
+      "label": "N-acetylcysteine (NAC)",
+      "modality": "oral",
+      "category": "oxidative_metabolic_support",
+      "evidence_grade": "moderate"
+    },
+    "sulforaphane": {
+      "label": "Sulforaphane / broccoli sprout extract",
+      "modality": "oral",
+      "category": "anti_inflammatory_core",
+      "evidence_grade": "emerging"
+    },
+    "iv_vitamin_c": {
+      "label": "IV vitamin C (high-dose)",
+      "modality": "iv",
+      "category": "iv_therapy",
+      "evidence_grade": "strong"
+    },
+    "iv_glutathione": {
+      "label": "IV glutathione",
+      "modality": "iv",
+      "category": "iv_therapy",
+      "evidence_grade": "moderate"
+    },
+    "iv_nac": {
+      "label": "IV NAC",
+      "modality": "iv",
+      "category": "iv_therapy",
+      "evidence_grade": "moderate"
+    },
+    "iv_omega3_lipid_emulsion": {
+      "label": "IV omega-3 lipid emulsion",
+      "modality": "iv",
+      "category": "iv_therapy",
+      "evidence_grade": "moderate"
+    },
+    "iv_b_vitamin_complex": {
+      "label": "IV B-vitamin complex",
+      "modality": "iv",
+      "category": "iv_therapy",
+      "evidence_grade": "weak"
+    }
+  },
+  "marker_to_compounds": {
+    "IL-6": [
+      "iv_vitamin_c",
+      "iv_nac",
+      "curcumin",
+      "omega3_epa_dha",
+      "alpha_lipoic_acid",
+      "sulforaphane",
+      "zinc"
+    ],
+    "CRP": [
+      "iv_vitamin_c",
+      "iv_glutathione",
+      "iv_omega3_lipid_emulsion",
+      "omega3_epa_dha",
+      "curcumin",
+      "alpha_lipoic_acid",
+      "vitamin_d3",
+      "zinc"
+    ]
+  },
+  "aggregation": {
+    "default_formula": "marker_severity_points * evidence_weight * modality_match",
+    "compound_marker_mapping_fields": [
+      "rank_weight",
+      "aggregation_score_formula",
+      "supports_top5",
+      "supports_marker_card",
+      "modality",
+      "evidence_grade"
+    ]
+  },
+  "guardrails": {
+    "education_only": true,
+    "requires_disclaimer": true,
+    "no_dosing": true,
+    "discuss_with_provider": true
+  }
+}

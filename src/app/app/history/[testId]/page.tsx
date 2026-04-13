@@ -12,6 +12,7 @@ import { getSignalDisplayRowsForPanelResult } from "@/lib/signalPatterns";
 import { getUnifiedV2LensReportForPanelResult } from "@/lib/unifiedInflammation";
 import { getGuidanceFlagsForResults } from "@/lib/optimizationPlans";
 import { aggregateScoreFromPanels, severityFromScore } from "@/lib/panelScore";
+import { getSupplementationWirePayload } from "@/lib/supplementationInterventionsServer";
 
 /** Patient-facing focus labels (no acronym branding in UI). */
 const FOCUS_LABEL_BY_FORM_TYPE: Record<number, string> = {
@@ -55,10 +56,10 @@ export default async function HistoryReportPage({
   const result = await getPanelResultByIdForUser(appUser.id, resultId);
   if (!result) notFound();
 
-  const interventions = await getInterventionsForResult(
-    result,
-    appUser.profile.partner_id
-  );
+  const [interventions, supplementation] = await Promise.all([
+    getInterventionsForResult(result, appUser.profile.partner_id),
+    getSupplementationWirePayload(appUser.id, result),
+  ]);
 
   const dateLabel =
     formatDate(result.report_date) || formatDate(result.created_at);
@@ -130,6 +131,7 @@ export default async function HistoryReportPage({
         signalRows={signalRows}
         markerRows={markerRows}
         interventions={interventions}
+        supplementation={supplementation.hasData || supplementation.elevatedMarkers.length > 0 ? supplementation : null}
         planHref={`/app/plan/${result.id}`}
         hasOptimizationPlan={hasOptimizationPlan}
         panelResultId={result.id}

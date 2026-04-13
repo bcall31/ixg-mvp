@@ -65,7 +65,9 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
   const [partnerId, setPartnerId] = useState("");
   const [foldValues, setFoldValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [pendingReload, setPendingReload] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
 
   const [pdfParsed, setPdfParsed] = useState(false);
   const [parseBusy, setParseBusy] = useState(false);
@@ -261,6 +263,7 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaveError(null);
+    setSaveSuccess(null);
     const userId = pdfParsed ? await resolveUserForPanelSave() : await verifyUserMatch();
     if (!userId) return;
 
@@ -332,10 +335,18 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
           console.warn("[data-entry] unified v2 ingest:", ingestJson.error);
         }
       }
-      window.location.reload();
+      const ingestNote =
+        !ingestRes.ok || !ingestJson.ok
+          ? " Unified v2 ingest reported a warning; check server logs if lenses do not appear."
+          : "";
+      setSaveSuccess(`Panel saved successfully.${ingestNote} Refreshing the page…`);
+      setPendingReload(true);
+      setSaving(false);
+      window.setTimeout(() => {
+        window.location.reload();
+      }, 1800);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Failed to save results.");
-    } finally {
       setSaving(false);
     }
   }
@@ -707,22 +718,30 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
         </section>
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4">
-        {saveError && <p className="text-xs text-red-600">{saveError}</p>}
-        <button
-          type="button"
-          onClick={handlePrintForm}
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Print form
-        </button>
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-        >
-          {saving ? "Saving…" : "Save entry"}
-        </button>
+      <div className="space-y-3 border-t border-slate-200 pt-4">
+        {saveSuccess ? (
+          <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+            {saveSuccess}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {saveError ? <p className="mr-auto text-xs text-red-600">{saveError}</p> : null}
+          <button
+            type="button"
+            onClick={handlePrintForm}
+            disabled={pendingReload}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Print form
+          </button>
+          <button
+            type="submit"
+            disabled={saving || pendingReload}
+            className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {pendingReload ? "Refreshing…" : saving ? "Saving…" : "Save entry"}
+          </button>
+        </div>
       </div>
     </form>
   );

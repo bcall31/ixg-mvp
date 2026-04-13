@@ -2,7 +2,7 @@
  * Unified Inflammation v2 — read helpers (schema `unified_inflammation`).
  *
  * Prerequisites:
- * - Migrations 004 + 005 applied
+ * - Migrations 004 + 005 + 013 applied (013 enables RLS; `anon` no longer reads this schema)
  * - PostgREST exposes `unified_inflammation` (dashboard or `expose-unified-inflammation-api.sql`)
  * - Admin snapshot: `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` (recommended; same project as URL/anon key)
  *
@@ -114,8 +114,19 @@ export async function ensureUnifiedInflammationSubjectForIndividual(
     );
 
   if (error) {
-    console.warn("[unifiedInflammation] ensureUnifiedInflammationSubjectForIndividual:", error.message);
-    return { ok: false, error: error.message };
+    const msg = error.message;
+    console.warn("[unifiedInflammation] ensureUnifiedInflammationSubjectForIndividual:", msg);
+    if (msg.includes("Invalid schema") || (error as { code?: string }).code === "PGRST106") {
+      console.warn(
+        "[unifiedInflammation] Fix: expose schema `unified_inflammation` to PostgREST — Supabase Dashboard → Settings → API → Exposed schemas, or run `supabase/scripts/expose-unified-inflammation-api.sql`. Requires migration 004 applied."
+      );
+    }
+    if (msg.includes("permission denied for schema unified_inflammation")) {
+      console.warn(
+        "[unifiedInflammation] Fix: grant schema USAGE to service_role — apply migration `011_unified_inflammation_service_role_schema_usage.sql`, or run: GRANT USAGE ON SCHEMA unified_inflammation TO service_role; (and run `expose-unified-inflammation-api.sql` which includes this grant)."
+      );
+    }
+    return { ok: false, error: msg };
   }
 
   return { ok: true };
@@ -494,8 +505,8 @@ export async function getUnifiedV2LensReportForPanelResult(
     .from("tests")
     .select("id, config_version, status")
     .eq("subject_id", subject.id)
-    .contains("metadata", { v1_panel_result_id: panelResultId })
     .eq("status", "final")
+    .eq("metadata->>v1_panel_result_id", panelResultId)
     .maybeSingle();
 
   if (!test?.id) return null;
