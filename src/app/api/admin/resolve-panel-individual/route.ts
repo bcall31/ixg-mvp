@@ -83,26 +83,64 @@ export async function POST(request: Request) {
         );
       }
 
-      if (profile.partner_id !== partner_id) {
-        return NextResponse.json(
-          { error: "This email is registered under a different provider organization." },
-          { status: 400 }
-        );
+      if (profile.partner_id === partner_id) {
+        const profileName = (profile.full_name ?? "").trim();
+        if (!adminIndividualNamesMatch(profileName, name)) {
+          return NextResponse.json(
+            { error: "Name does not match the individual for this email under this provider." },
+            { status: 400 }
+          );
+        }
+
+        return NextResponse.json({
+          ok: true,
+          user_id: authUser.id,
+          created: false,
+        });
       }
 
-      const profileName = (profile.full_name ?? "").trim();
-      if (!adminIndividualNamesMatch(profileName, name)) {
-        return NextResponse.json(
-          { error: "Name does not match the individual for this email under this provider." },
-          { status: 400 }
-        );
+      if (profile.partner_id == null) {
+        const profileName = (profile.full_name ?? "").trim();
+        if (profileName && !adminIndividualNamesMatch(profileName, name)) {
+          return NextResponse.json(
+            { error: "Name does not match the individual for this email." },
+            { status: 400 }
+          );
+        }
+
+        const nextFullName = profileName ? profile.full_name : name;
+        const { error: linkErr } = await admin
+          .from("profiles")
+          .update({
+            partner_id,
+            full_name: nextFullName,
+          })
+          .eq("id", authUser.id);
+        if (linkErr) {
+          return NextResponse.json(
+            { error: "Could not link this account to the provider: " + linkErr.message },
+            { status: 500 }
+          );
+        }
+
+        void ensureUnifiedInflammationSubjectForIndividual(authUser.id, partner_id).then((r) => {
+          if (!r.ok && r.error) {
+            console.warn("[resolve-panel-individual] unified subject after link:", r.error);
+          }
+        });
+
+        return NextResponse.json({
+          ok: true,
+          user_id: authUser.id,
+          created: false,
+          linked_to_provider: true,
+        });
       }
 
-      return NextResponse.json({
-        ok: true,
-        user_id: authUser.id,
-        created: false,
-      });
+      return NextResponse.json(
+        { error: "This email is registered under a different provider organization." },
+        { status: 400 }
+      );
     }
 
     if (!allow_create) {

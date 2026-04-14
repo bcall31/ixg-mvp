@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/Spinner";
 
@@ -46,6 +46,16 @@ interface DataEntryClientProps {
 
 export function DataEntryClient({ partners, markers, mappings }: DataEntryClientProps) {
   const supabase = useMemo(() => createClient(), []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.scrollTo(0, 0);
+    const prev = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    return () => {
+      window.history.scrollRestoration = prev;
+    };
+  }, []);
 
   const [individualName, setIndividualName] = useState("");
   const [email, setEmail] = useState("");
@@ -142,6 +152,35 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
 
   function keyForValue(reportFormId: string, markerId: string) {
     return `${reportFormId}:${markerId}`;
+  }
+
+  /** All Individual & sample fields except Comments; partner is validated separately. */
+  function validateRequiredSampleFields(): boolean {
+    const checks: [string, string][] = [
+      ["Individual name", individualName.trim()],
+      ["Email", email.trim()],
+      ["Accession number", accessionNumber.trim()],
+      ["Sex", sex.trim()],
+      ["Date of birth", dob.trim()],
+      ["Accession date", accessionDate.trim()],
+      ["Report date", reportDate.trim()],
+      ["Sample type", sampleType.trim()],
+      ["Test performed", testPerformed.trim()],
+      ["Methodology", methodology.trim()],
+      ["Provider name", providerName.trim()],
+      ["Report published by", reportPublishedBy.trim()],
+    ];
+    for (const [label, value] of checks) {
+      if (!value) {
+        setSaveError(`${label} is required.`);
+        return false;
+      }
+    }
+    if (!partnerId) {
+      setSaveError("Select a provider organization.");
+      return false;
+    }
+    return true;
   }
 
   function handleChangeFold(reportFormId: string, markerId: string, value: string) {
@@ -264,6 +303,7 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
     e.preventDefault();
     setSaveError(null);
     setSaveSuccess(null);
+    if (!validateRequiredSampleFields()) return;
     const userId = pdfParsed ? await resolveUserForPanelSave() : await verifyUserMatch();
     if (!userId) return;
 
@@ -361,10 +401,7 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
 
   async function handlePrintForm() {
     setSaveError(null);
-    if (!partnerId) {
-      setSaveError("Select a provider organization.");
-      return;
-    }
+    if (!validateRequiredSampleFields()) return;
     if (!(await verifyUserMatch())) return;
 
     const lines: string[] = [];
@@ -421,12 +458,15 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
       </section>
 
       <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-sm font-semibold text-slate-800">Provider organization</h2>
+        <h2 className="text-sm font-semibold text-slate-800">
+          Provider organization <span className="text-red-600">*</span>
+        </h2>
         <p className="text-xs text-slate-600">
           Required for every save. The individual must belong to this organization (manual entry), or will be created
-          under it when the PDF flow creates a new account.
+          or linked under it when saving after a PDF upload.
         </p>
         <select
+          required
           value={partnerId}
           onChange={(e) => setPartnerId(e.target.value)}
           className="mt-1 block w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
@@ -457,15 +497,21 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
           )}
         </div>
         <p className="text-xs text-slate-600">
-          Upload your standard report PDF. Parsed name, email, dates, and fold values fill the form. If the email is not
-          already registered under the selected provider, save will create the individual and send an invite email to set
-          their password.
+          Upload your standard report PDF. Parsed name, email, dates, and fold values fill the form. Choose the provider
+          organization first so existing accounts without an organization can be linked, and new individuals are created
+          under the correct organization. If the email is not already registered under that provider, save will create
+          the individual and send an invite email to set their password.
         </p>
+        {!partnerId ? (
+          <p className="text-xs font-medium text-amber-800">
+            Select a provider organization above before uploading a PDF.
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <input
             type="file"
             accept="application/pdf,.pdf"
-            disabled={parseBusy}
+            disabled={parseBusy || !partnerId}
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = "";
@@ -489,21 +535,30 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
         {/* Left: individual & sample info */}
         <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-sm font-semibold text-slate-800">Individual & sample information</h2>
+          <p className="text-xs text-slate-500">
+            Fields marked with <span className="text-red-600">*</span> are required. Comments are optional.
+          </p>
           <div className="space-y-3 text-sm">
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <label className="block text-slate-700">Individual name</label>
+                <label className="block text-slate-700">
+                  Individual name <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="text"
+                  required
                   value={individualName}
                   onChange={(e) => setIndividualName(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
                 />
               </div>
               <div>
-                <label className="block text-slate-700">Email</label>
+                <label className="block text-slate-700">
+                  Email <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="email"
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
@@ -518,18 +573,24 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
             </p>
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <label className="block text-slate-700">Accession number</label>
+                <label className="block text-slate-700">
+                  Accession number <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="text"
+                  required
                   value={accessionNumber}
                   onChange={(e) => setAccessionNumber(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
                 />
               </div>
               <div>
-                <label className="block text-slate-700">Sex</label>
+                <label className="block text-slate-700">
+                  Sex <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="text"
+                  required
                   value={sex}
                   onChange={(e) => setSex(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
@@ -539,18 +600,24 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <label className="block text-slate-700">Date of birth</label>
+                <label className="block text-slate-700">
+                  Date of birth <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="date"
+                  required
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
                 />
               </div>
               <div>
-                <label className="block text-slate-700">Accession date</label>
+                <label className="block text-slate-700">
+                  Accession date <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="date"
+                  required
                   value={accessionDate}
                   onChange={(e) => setAccessionDate(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
@@ -559,18 +626,24 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <label className="block text-slate-700">Report date</label>
+                <label className="block text-slate-700">
+                  Report date <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="date"
+                  required
                   value={reportDate}
                   onChange={(e) => setReportDate(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
                 />
               </div>
               <div>
-                <label className="block text-slate-700">Sample type</label>
+                <label className="block text-slate-700">
+                  Sample type <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="text"
+                  required
                   value={sampleType}
                   onChange={(e) => setSampleType(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
@@ -579,9 +652,12 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
               </div>
             </div>
             <div>
-              <label className="block text-slate-700">Test performed</label>
+              <label className="block text-slate-700">
+                Test performed <span className="text-red-600">*</span>
+              </label>
               <input
                 type="text"
+                required
                 value={testPerformed}
                 onChange={(e) => setTestPerformed(e.target.value)}
                 className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
@@ -589,18 +665,24 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <label className="block text-slate-700">Methodology</label>
+                <label className="block text-slate-700">
+                  Methodology <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="text"
+                  required
                   value={methodology}
                   onChange={(e) => setMethodology(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
                 />
               </div>
               <div>
-                <label className="block text-slate-700">Provider name</label>
+                <label className="block text-slate-700">
+                  Provider name <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="text"
+                  required
                   value={providerName}
                   onChange={(e) => setProviderName(e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
@@ -608,9 +690,12 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
               </div>
             </div>
             <div>
-              <label className="block text-slate-700">Report published by</label>
+              <label className="block text-slate-700">
+                Report published by <span className="text-red-600">*</span>
+              </label>
               <input
                 type="text"
+                required
                 value={reportPublishedBy}
                 onChange={(e) => setReportPublishedBy(e.target.value)}
                 className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"

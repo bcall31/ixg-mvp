@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminIndividualNamesMatch } from "@/lib/adminIndividualNameMatch";
+import { ensureUnifiedInflammationSubjectForIndividual } from "@/lib/unifiedInflammation";
 
 /**
  * POST /api/admin/verify-data-entry-user
@@ -81,22 +82,54 @@ export async function POST(request: Request) {
       });
     }
 
-    if (profile.partner_id !== partner_id) {
-      return NextResponse.json({
-        valid: false,
-        error: "This individual is not under the selected provider organization.",
-      });
+    if (profile.partner_id === partner_id) {
+      const profileName = (profile.full_name ?? "").trim();
+      if (!adminIndividualNamesMatch(profileName, name)) {
+        return NextResponse.json({
+          valid: false,
+          error: "Name does not match the user for this email.",
+        });
+      }
+      return NextResponse.json({ valid: true, user_id: authUser.id });
     }
 
-    const profileName = (profile.full_name ?? "").trim();
-    if (!adminIndividualNamesMatch(profileName, name)) {
-      return NextResponse.json({
-        valid: false,
-        error: "Name does not match the user for this email.",
+    if (profile.partner_id == null) {
+      const profileName = (profile.full_name ?? "").trim();
+      if (profileName && !adminIndividualNamesMatch(profileName, name)) {
+        return NextResponse.json({
+          valid: false,
+          error: "Name does not match the user for this email.",
+        });
+      }
+
+      const nextFullName = profileName ? profile.full_name : name;
+      const { error: linkErr } = await admin
+        .from("profiles")
+        .update({
+          partner_id,
+          full_name: nextFullName,
+        })
+        .eq("id", authUser.id);
+      if (linkErr) {
+        return NextResponse.json({
+          valid: false,
+          error: "Could not link this account to the provider: " + linkErr.message,
+        });
+      }
+
+      void ensureUnifiedInflammationSubjectForIndividual(authUser.id, partner_id).then((r) => {
+        if (!r.ok && r.error) {
+          console.warn("[verify-data-entry-user] unified subject after link:", r.error);
+        }
       });
+
+      return NextResponse.json({ valid: true, user_id: authUser.id, linked_to_provider: true });
     }
 
-    return NextResponse.json({ valid: true, user_id: authUser.id });
+    return NextResponse.json({
+      valid: false,
+      error: "This individual is not under the selected provider organization.",
+    });
   } catch {
     return NextResponse.json({ valid: false, error: "Could not verify user." }, { status: 500 });
   }
