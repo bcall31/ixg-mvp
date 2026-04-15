@@ -1,5 +1,5 @@
 {
-  "$schema_comment": "MVP extension for ixg_supplementation_framework — mirrors intervention_config.config_key ixg_supplementation_framework (global partner_id null).",
+  "$schema_comment": "MVP extension for ixg_supplementation_framework — mirrors intervention_config.config_key ixg_supplementation_framework (global partner_id null). Updated April 2026 full marker map (see migration 019 + ixg_supplementation_framework.pdf).",
   "intervention_areas": {
     "supplementation_therapy": {
       "label": "Supplementation & IV therapy",
@@ -69,7 +69,49 @@
       "label": "Sulforaphane / broccoli sprout extract",
       "modality": "oral",
       "category": "anti_inflammatory_core",
+      "evidence_grade": "strong"
+    },
+    "resveratrol": {
+      "label": "Resveratrol",
+      "modality": "oral",
+      "category": "anti_inflammatory_core",
+      "evidence_grade": "moderate"
+    },
+    "probiotics_gut_microbiome": {
+      "label": "Probiotics / gut microbiome support",
+      "modality": "oral",
+      "category": "gut_immune_axis",
+      "evidence_grade": "moderate"
+    },
+    "green_tea_egcg": {
+      "label": "Green tea catechins (EGCG)",
+      "modality": "oral",
+      "category": "polyphenol",
+      "evidence_grade": "moderate"
+    },
+    "magnesium_glycinate": {
+      "label": "Magnesium (glycinate or threonate)",
+      "modality": "oral",
+      "category": "micronutrient",
+      "evidence_grade": "moderate"
+    },
+    "nad_precursor_nr_nmn": {
+      "label": "NAD+ precursor (NR or NMN)",
+      "modality": "oral",
+      "category": "mitochondrial_support",
       "evidence_grade": "emerging"
+    },
+    "coq10": {
+      "label": "Coenzyme Q10 (CoQ10)",
+      "modality": "oral",
+      "category": "oxidative_metabolic_support",
+      "evidence_grade": "moderate"
+    },
+    "curcumin_quercetin_polyphenol": {
+      "label": "Curcumin / quercetin (polyphenol blend)",
+      "modality": "oral",
+      "category": "polyphenol",
+      "evidence_grade": "moderate"
     },
     "iv_vitamin_c": {
       "label": "IV vitamin C (high-dose)",
@@ -99,19 +141,49 @@
       "label": "IV B-vitamin complex",
       "modality": "iv",
       "category": "iv_therapy",
-      "evidence_grade": "weak"
+      "evidence_grade": "moderate"
     }
   },
   "marker_to_compounds": {
-    "IL-6": [
+    "IL6": [
       "iv_vitamin_c",
       "iv_nac",
       "curcumin",
       "omega3_epa_dha",
       "alpha_lipoic_acid",
-      "sulforaphane",
+      "resveratrol",
+      "zinc",
+      "magnesium_glycinate"
+    ],
+    "TNFA": [
+      "iv_vitamin_c",
+      "iv_nac",
+      "resveratrol",
+      "curcumin",
+      "omega3_epa_dha",
+      "alpha_lipoic_acid",
+      "zinc",
+      "magnesium_glycinate"
+    ],
+    "IL1B": [
+      "iv_vitamin_c",
+      "iv_nac",
+      "curcumin",
+      "resveratrol",
+      "omega3_epa_dha",
+      "vitamin_d3",
       "zinc"
     ],
+    "IL8": [
+      "iv_vitamin_c",
+      "iv_omega3_lipid_emulsion",
+      "omega3_epa_dha",
+      "curcumin",
+      "zinc"
+    ],
+    "IL10": ["iv_vitamin_c", "omega3_epa_dha", "probiotics_gut_microbiome"],
+    "IL17": ["vitamin_d3", "omega3_epa_dha", "curcumin"],
+    "IL18": ["nad_precursor_nr_nmn", "omega3_epa_dha", "alpha_lipoic_acid", "curcumin"],
     "CRP": [
       "iv_vitamin_c",
       "iv_glutathione",
@@ -120,8 +192,22 @@
       "curcumin",
       "alpha_lipoic_acid",
       "vitamin_d3",
-      "zinc"
-    ]
+      "zinc",
+      "magnesium_glycinate",
+      "probiotics_gut_microbiome"
+    ],
+    "IFNG": ["curcumin", "omega3_epa_dha", "vitamin_d3"],
+    "MCP1": ["omega3_epa_dha", "curcumin", "resveratrol"],
+    "TLR4": ["zinc", "curcumin", "omega3_epa_dha", "probiotics_gut_microbiome"],
+    "NOS2": ["iv_vitamin_c", "iv_glutathione", "alpha_lipoic_acid", "curcumin", "resveratrol"],
+    "COX2": ["iv_vitamin_c", "omega3_epa_dha", "curcumin", "resveratrol", "green_tea_egcg"],
+    "NLRP3": ["iv_nac", "iv_vitamin_c", "curcumin", "resveratrol", "omega3_epa_dha", "zinc", "alpha_lipoic_acid"],
+    "CASP1": ["iv_nac", "zinc", "curcumin", "resveratrol", "omega3_epa_dha"],
+    "HMOX1": ["iv_vitamin_c", "iv_nac", "iv_glutathione", "sulforaphane", "curcumin", "resveratrol"],
+    "LDHA": ["iv_b_vitamin_complex", "curcumin_quercetin_polyphenol", "coq10"],
+    "LDHB": ["iv_b_vitamin_complex", "coq10"],
+    "MMP9": ["curcumin", "resveratrol", "omega3_epa_dha"],
+    "CD163": ["omega3_epa_dha"]
   },
   "aggregation": {
     "default_formula": "marker_severity_points * evidence_weight * modality_match",

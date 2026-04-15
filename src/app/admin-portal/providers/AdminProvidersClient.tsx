@@ -74,6 +74,9 @@ export function AdminProvidersClient({
   const [editProvSubmitting, setEditProvSubmitting] = useState(false);
   const [editProvError, setEditProvError] = useState<string | null>(null);
   const [deleteProvUserId, setDeleteProvUserId] = useState<string | null>(null);
+  const [deleteOrgSlugConfirm, setDeleteOrgSlugConfirm] = useState("");
+  const [deleteOrgSubmitting, setDeleteOrgSubmitting] = useState(false);
+  const [deleteOrgError, setDeleteOrgError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState<"name" | "created">("name");
 
@@ -255,6 +258,8 @@ export function AdminProvidersClient({
 
   function openEditPartner(p: PartnerRow) {
     setEditError(null);
+    setDeleteOrgError(null);
+    setDeleteOrgSlugConfirm("");
     setEditPartner(p);
     setEditForm({
       name: p.name,
@@ -316,6 +321,53 @@ export function AdminProvidersClient({
     } catch (err) {
       setEditError(err instanceof Error ? err.message : "Failed to update provider.");
       setEditSubmitting(false);
+    }
+  }
+
+  async function handleDeleteOrganization() {
+    if (!editPartner) return;
+    setDeleteOrgError(null);
+    const partnerId = editPartner.id;
+    const partnerSlug = editPartner.slug;
+    const partnerName = editPartner.name;
+    const typed = deleteOrgSlugConfirm.trim();
+    if (typed !== partnerSlug) {
+      setDeleteOrgError(`Slug must exactly match "${partnerSlug}".`);
+      return;
+    }
+    if (
+      !window.confirm(
+        `Permanently delete organization "${partnerName}"?\n\n` +
+          "This will remove all provider accounts for this org and delete tests, consents, and optimization plans tied to this partner. Patients will be unlinked from the organization (their logins remain). This cannot be undone."
+      )
+    ) {
+      return;
+    }
+    setDeleteOrgSubmitting(true);
+    try {
+      const res = await fetch(`/api/admin/partners/${encodeURIComponent(partnerId)}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmSlug: typed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        setDeleteOrgError(typeof data.error === "string" ? data.error : "Delete failed.");
+        setDeleteOrgSubmitting(false);
+        return;
+      }
+      setEditModalOpen(false);
+      setEditPartner(null);
+      setDeleteOrgSlugConfirm("");
+      setDeleteOrgSubmitting(false);
+      if (manageUsersOpen && manageUsersPartnerId === partnerId) {
+        setManageUsersOpen(false);
+        setManageUsersPartnerId(null);
+      }
+      router.refresh();
+    } catch (err) {
+      setDeleteOrgError(err instanceof Error ? err.message : "Delete failed.");
+      setDeleteOrgSubmitting(false);
     }
   }
 
@@ -542,7 +594,14 @@ export function AdminProvidersClient({
       {editModalOpen && editPartner && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={(e) => e.target === e.currentTarget && setEditModalOpen(false)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setEditModalOpen(false);
+              setEditPartner(null);
+              setDeleteOrgSlugConfirm("");
+              setDeleteOrgError(null);
+            }
+          }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-provider-title"
@@ -645,6 +704,8 @@ export function AdminProvidersClient({
                   onClick={() => {
                     setEditModalOpen(false);
                     setEditPartner(null);
+                    setDeleteOrgSlugConfirm("");
+                    setDeleteOrgError(null);
                   }}
                   className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                 >
@@ -662,6 +723,42 @@ export function AdminProvidersClient({
                 </button>
               </div>
             </form>
+
+            <div className="mt-8 border-t border-red-200 pt-5">
+              <h3 className="text-sm font-semibold text-red-900">Danger zone</h3>
+              <p className="mt-1 text-xs leading-relaxed text-red-800/90">
+                Deletes this provider organization and every provider account under it. Patient accounts stay, but
+                their <span className="font-medium">partner_id</span> is cleared. Any tests, results, consents, and
+                optimization plans scoped to this partner are removed by the database (cascade). Type the organization
+                slug <span className="font-mono font-medium">{editPartner.slug}</span> to enable delete.
+              </p>
+              {deleteOrgError ? (
+                <p className="mt-2 rounded-md bg-red-50 p-2 text-xs text-red-700">{deleteOrgError}</p>
+              ) : null}
+              <label className="mt-3 block">
+                <span className="text-xs font-medium text-red-900">Confirm slug</span>
+                <input
+                  type="text"
+                  value={deleteOrgSlugConfirm}
+                  onChange={(e) => setDeleteOrgSlugConfirm(e.target.value)}
+                  autoComplete="off"
+                  className="mt-1 block w-full rounded-lg border border-red-200 bg-white px-3 py-2 font-mono text-sm text-slate-900"
+                  placeholder={editPartner.slug}
+                />
+              </label>
+              <button
+                type="button"
+                disabled={
+                  deleteOrgSubmitting ||
+                  deleteOrgSlugConfirm.trim() !== editPartner.slug ||
+                  editSubmitting
+                }
+                onClick={() => void handleDeleteOrganization()}
+                className="mt-3 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-800 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleteOrgSubmitting ? "Deleting…" : "Delete organization"}
+              </button>
+            </div>
           </div>
         </div>
       )}

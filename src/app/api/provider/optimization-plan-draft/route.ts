@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAppUser, type PanelResultView } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isValidInterventionFramework } from "@/lib/interventionFrameworks";
+import { parseInterventionFrameworksList } from "@/lib/interventionFrameworks";
 import { panelScoreFromMarkers, severityFromScore, severityLabel } from "@/lib/panelScore";
 
 const PANEL_LABELS: Record<number, string> = {
@@ -172,7 +172,7 @@ Hard rules:
 function buildUserPrompt(
   individualName: string | null,
   view: PanelResultView,
-  interventionFramework: string | null
+  interventionFrameworks: string[] | null
 ): string {
   const lines: string[] = [];
   lines.push("CONTEXT FOR DRAFT OPTIMIZATION PLAN");
@@ -211,10 +211,16 @@ function buildUserPrompt(
   }
 
   lines.push("");
-  if (interventionFramework) {
+  if (interventionFrameworks?.length) {
     lines.push("INTERVENTION FRAMEWORK EMPHASIS");
     lines.push(
-      `The provider selected this intervention framework for emphasis: ${interventionFramework}. Tailor priorities, language, and examples toward this domain while staying within educational wellness guidance, the hard rules in your system prompt, and the intervention categories listed above.`
+      "The provider selected the following intervention framework(s) for emphasis. Integrate insights across all selected domains where the biomarker data supports it; if themes conflict, prioritize safety and the hard rules in your system prompt."
+    );
+    for (const fw of interventionFrameworks) {
+      lines.push(`  - ${fw}`);
+    }
+    lines.push(
+      "Tailor priorities, language, and examples toward these domains while staying within educational wellness guidance and the intervention categories listed above."
     );
     lines.push("");
   }
@@ -237,7 +243,8 @@ function buildUserPrompt(
 
 /**
  * POST: Generate draft optimization-plan text from panel result data via OpenAI.
- * Body: { panel_result_id: string, intervention_framework?: string }
+ * Body: { panel_result_id: string, intervention_frameworks?: string[], intervention_framework?: string }
+ * (legacy single field still accepted)
  * Auth: provider or admin with partner_id.
  * Env: IXG_OPTIMIZATION_PLAN_OPENAI_API_KEY (preferred) or OPENAI_API_KEY
  */
@@ -252,7 +259,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Account must belong to a partner organization" }, { status: 400 });
   }
 
-  let body: { panel_result_id?: string; intervention_framework?: string };
+  let body: {
+    panel_result_id?: string;
+    intervention_framework?: string;
+    intervention_frameworks?: unknown;
+  };
   try {
     body = await request.json();
   } catch {
@@ -264,12 +275,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "panel_result_id is required" }, { status: 400 });
   }
 
-  let interventionFramework: string | null = null;
-  if (body.intervention_framework != null && body.intervention_framework !== "") {
-    if (!isValidInterventionFramework(body.intervention_framework)) {
+  let interventionFrameworks: string[] | null = null;
+  if (body.intervention_frameworks != null) {
+    const parsed = parseInterventionFrameworksList(body.intervention_frameworks);
+    if (parsed === null) {
+      return NextResponse.json({ error: "Invalid intervention_frameworks value" }, { status: 400 });
+    }
+    interventionFrameworks = parsed.length ? parsed : null;
+  } else if (body.intervention_framework != null && body.intervention_framework !== "") {
+    const parsed = parseInterventionFrameworksList(body.intervention_framework);
+    if (parsed === null) {
       return NextResponse.json({ error: "Invalid intervention_framework value" }, { status: 400 });
     }
-    interventionFramework = body.intervention_framework;
+    interventionFrameworks = parsed;
   }
 
   const apiKey = resolveOpenAIKey();
@@ -288,7 +306,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Panel result not found or not in your organization" }, { status: 404 });
   }
 
-  const userPrompt = buildUserPrompt(loaded.individualName, loaded.view, interventionFramework);
+  const userPrompt = buildUserPrompt(loaded.individualName, loaded.view, interventionFrameworks);
   const model =
     process.env.IXG_OPTIMIZATION_PLAN_OPENAI_MODEL?.trim() || "gpt-4o-mini";
 

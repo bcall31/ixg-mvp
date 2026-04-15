@@ -103,14 +103,19 @@ export default async function AppDashboardPage() {
         <h1 className="text-2xl font-bold text-slate-900">
           {greeting()}, {firstName}
         </h1>
+        {appUser.profile.partner_id ? (
+          <p className="mt-2 text-sm font-medium text-slate-700">
+            Provider: <span className="text-slate-900">{appUser.partnerName}</span>
+          </p>
+        ) : null}
         {latestTwo.length > 0 ? (
           <>
-            <p className="mt-1 text-slate-600">
+            <p className={`text-slate-600 ${appUser.profile.partner_id ? "mt-2" : "mt-1"}`}>
               Your latest results are ready
             </p>
           </>
         ) : (
-          <p className="mt-1 text-slate-600">
+          <p className={`text-slate-600 ${appUser.profile.partner_id ? "mt-2" : "mt-1"}`}>
             Your results will appear here once your provider has added them.
           </p>
         )}

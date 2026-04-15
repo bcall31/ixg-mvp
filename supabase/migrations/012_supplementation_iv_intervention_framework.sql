@@ -319,7 +319,7 @@ begin
       )
     ),
     'marker_to_compounds', jsonb_build_object(
-      'IL-6', jsonb_build_array(
+      'IL6', jsonb_build_array(
         'iv_vitamin_c', 'iv_nac', 'curcumin', 'omega3_epa_dha', 'alpha_lipoic_acid', 'sulforaphane', 'zinc'
       ),
       'CRP', jsonb_build_array(
@@ -476,25 +476,25 @@ insert into public.compound_marker_mappings (
   supports_marker_card, supports_top5, rank_weight, aggregation_score_formula, reference_codes
 ) values
   (
-    'omega3_epa_dha', 'IL-6', 'strong', 'oral',
+    'omega3_epa_dha', 'IL6', 'strong', 'oral',
     'Umbrella meta-analyses commonly report IL-6 reductions across varied populations (education-only summary).',
     true, true, 90, 'marker_severity_points * evidence_weight * modality_match',
     '["3","16","17"]'::jsonb
   ),
   (
-    'iv_vitamin_c', 'IL-6', 'strong', 'iv',
+    'iv_vitamin_c', 'IL6', 'strong', 'iv',
     'IV ascorbate discussed in advanced inflammatory contexts; clinician-directed only.',
     true, true, 88, 'marker_severity_points * evidence_weight * modality_match',
     '[]'::jsonb
   ),
   (
-    'iv_nac', 'IL-6', 'moderate', 'iv',
+    'iv_nac', 'IL6', 'moderate', 'iv',
     'IV thiol donors used in select protocols; educational cross-reference only.',
     true, true, 72, 'marker_severity_points * evidence_weight * modality_match',
     '[]'::jsonb
   ),
   (
-    'curcumin', 'IL-6', 'strong', 'oral',
+    'curcumin', 'IL6', 'strong', 'oral',
     'Curcuminoids studied for NF-κB–linked cytokine patterns.',
     true, true, 78, 'marker_severity_points * evidence_weight * modality_match',
     '[]'::jsonb

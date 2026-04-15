@@ -139,3 +139,88 @@ export async function PATCH(
 
   return NextResponse.json({ ok: true });
 }
+
+/**
+ * DELETE: Remove a provider organization (admin only).
+ * Deletes all provider-portal accounts for the org, then the partner row.
+ * Patients linked to the org are unlinked (partner_id → null). Tests and consents
+ * tied to this partner_id are removed per DB ON DELETE CASCADE — irreversible.
+ *
+ * Body: { confirmSlug: string } must exactly match the partner's current slug.
+ */
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ partnerId: string }> }
+) {
+  const appUser = await getAppUser();
+  if (!appUser || appUser.profile.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+
+  const { partnerId } = await params;
+  if (!partnerId) {
+    return NextResponse.json({ error: "Missing partner id" }, { status: 400 });
+  }
+
+  let body: { confirmSlug?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const confirmSlug = typeof body.confirmSlug === "string" ? body.confirmSlug.trim() : "";
+  if (!confirmSlug) {
+    return NextResponse.json({ error: "confirmSlug is required." }, { status: 400 });
+  }
+
+  const admin = createAdminClient();
+  const { data: partner, error: selErr } = await admin
+    .from("partners")
+    .select("id, slug, name")
+    .eq("id", partnerId)
+    .maybeSingle();
+
+  if (selErr || !partner) {
+    return NextResponse.json({ error: "Provider not found." }, { status: 404 });
+  }
+
+  if (confirmSlug !== partner.slug) {
+    return NextResponse.json(
+      { error: "Slug does not match this organization. Type the slug exactly as shown." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const { data: providerProfiles, error: listErr } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("partner_id", partnerId)
+      .eq("role", "provider");
+
+    if (listErr) {
+      return NextResponse.json({ error: listErr.message }, { status: 500 });
+    }
+
+    for (const row of providerProfiles ?? []) {
+      const { error: delAuthErr } = await admin.auth.admin.deleteUser(row.id);
+      if (delAuthErr) {
+        return NextResponse.json(
+          { error: `Could not remove provider account: ${delAuthErr.message}` },
+          { status: 400 }
+        );
+      }
+    }
+
+    const { error: delPartnerErr } = await admin.from("partners").delete().eq("id", partnerId);
+    if (delPartnerErr) {
+      return NextResponse.json({ error: delPartnerErr.message }, { status: 400 });
+    }
+
+    return NextResponse.json({ ok: true, deletedId: partnerId, name: partner.name });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
