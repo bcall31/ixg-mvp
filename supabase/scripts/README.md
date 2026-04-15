@@ -35,6 +35,9 @@ For a **single-file** bootstrap (migrations + scripts + marker CSV seed), see [`
 - `notifications.sql`  
   Legacy notification bootstrap (table + base policies). Keep for reference in existing environments.
 
+- `dummy_six_panel_results_trend_down.sql`  
+  Inserts six `panel_results` (~4 months apart) with fold values that trend toward **lower unified lens scores** on newer tests after `ingest-unified-panel`. Same tables as **Admin → Data entry** (`panel_results` + `panel_result_markers`); the UI also runs ingest automatically — after this script you must call ingest per panel. See file header for prerequisites and cleanup.
+
 ## Legacy Setup Scripts (reference only)
 
 These are retained for historical compatibility and one-off recovery:

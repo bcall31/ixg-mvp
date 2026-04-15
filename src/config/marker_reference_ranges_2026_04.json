@@ -1,0 +1,451 @@
+{
+  "reference_ranges": {
+    "version": "2026.04",
+    "source_file": "_data_260413NI_VA 1.xlsx",
+    "tier_method": "fixed_normal_plus_empirical_percentiles",
+    "global_rules": {
+      "tier1_normal_upper_limit_default": 1.4,
+      "tier2_definition": "greater than tier1 upper limit and less than or equal to marker-specific 90th percentile cutoff",
+      "tier3_definition": "greater than marker-specific 90th percentile cutoff and less than or equal to marker-specific 97.5th percentile cutoff",
+      "tier4_definition": "greater than marker-specific 97.5th percentile cutoff",
+      "methodology_note": "Percentile calculations follow CLSI EP28-A3c methodology.",
+      "sample_note": "Most percentile cutoffs are derived from the updated April 2026 uploaded dataset; IL18, TLR4, MMP9, and TIMP1 were restored from legacy data due to absence in the new dataset; IL1RA (IL1RN) remains insufficient."
+    },
+    "markers": {
+      "MCP1": {
+        "display_name": "MCP1 / CCL2",
+        "canonical_marker_code": "MCP1",
+        "gene_symbol": "CCL2",
+        "aliases": [
+          "MCP1",
+          "MCP1 / CCL2",
+          "CCL2"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 9.6,
+        "tier3_p97_5_cutoff": 27.82,
+        "max_observed": 3732.4,
+        "sample_count": 329,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "CD163": {
+        "display_name": "CD163",
+        "canonical_marker_code": "CD163",
+        "gene_symbol": "CD163",
+        "aliases": [
+          "CD163"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 6.4,
+        "tier3_p97_5_cutoff": 22.89,
+        "max_observed": 5175.2,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "IL8": {
+        "display_name": "IL8 / CXCL8",
+        "canonical_marker_code": "IL8",
+        "gene_symbol": "CXCL8",
+        "aliases": [
+          "IL8",
+          "IL8 / CXCL8",
+          "CXCL8"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 7.09,
+        "tier3_p97_5_cutoff": 32.01,
+        "max_observed": 5308.6,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "IL17": {
+        "display_name": "IL17",
+        "canonical_marker_code": "IL17",
+        "gene_symbol": "IL17",
+        "aliases": [
+          "IL17"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 34.94,
+        "tier3_p97_5_cutoff": 184.18,
+        "max_observed": 25639952.6,
+        "sample_count": 329,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "IFNG": {
+        "display_name": "IFNG",
+        "canonical_marker_code": "IFNG",
+        "gene_symbol": "IFNG",
+        "aliases": [
+          "IFNG"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 6.82,
+        "tier3_p97_5_cutoff": 22.16,
+        "max_observed": 6399.8,
+        "sample_count": 329,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "NLRP3": {
+        "display_name": "NLRP3",
+        "canonical_marker_code": "NLRP3",
+        "gene_symbol": "NLRP3",
+        "aliases": [
+          "NLRP3"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 5.09,
+        "tier3_p97_5_cutoff": 11.31,
+        "max_observed": 3311.7,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "CASP1": {
+        "display_name": "CASP1",
+        "canonical_marker_code": "CASP1",
+        "gene_symbol": "CASP1",
+        "aliases": [
+          "CASP1"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 5.16,
+        "tier3_p97_5_cutoff": 13.66,
+        "max_observed": 9236.3,
+        "sample_count": 329,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "IL1B": {
+        "display_name": "IL1B",
+        "canonical_marker_code": "IL1B",
+        "gene_symbol": "IL1B",
+        "aliases": [
+          "IL1B"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 5.3,
+        "tier3_p97_5_cutoff": 20.8,
+        "max_observed": 6101.2,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "IL6": {
+        "display_name": "IL6",
+        "canonical_marker_code": "IL6",
+        "gene_symbol": "IL6",
+        "aliases": [
+          "IL6"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 7.1,
+        "tier3_p97_5_cutoff": 21.07,
+        "max_observed": 4657.6,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "IL10": {
+        "display_name": "IL10",
+        "canonical_marker_code": "IL10",
+        "gene_symbol": "IL10",
+        "aliases": [
+          "IL10"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 28.89,
+        "tier3_p97_5_cutoff": 201.22,
+        "max_observed": 9319.6,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "TNFA": {
+        "display_name": "TNFA",
+        "canonical_marker_code": "TNFA",
+        "gene_symbol": "TNFA",
+        "aliases": [
+          "TNFA"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 11.66,
+        "tier3_p97_5_cutoff": 38.45,
+        "max_observed": 10277.7,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "TGFB1": {
+        "display_name": "TGFB1",
+        "canonical_marker_code": "TGFB1",
+        "gene_symbol": "TGFB1",
+        "aliases": [
+          "TGFB1"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 6.88,
+        "tier3_p97_5_cutoff": 20.23,
+        "max_observed": 14062.8,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "CRP": {
+        "display_name": "CRP",
+        "canonical_marker_code": "CRP",
+        "gene_symbol": "CRP",
+        "aliases": [
+          "CRP"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 6.97,
+        "tier3_p97_5_cutoff": 21.32,
+        "max_observed": 4633.8,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "COL1A1": {
+        "display_name": "COL1A1",
+        "canonical_marker_code": "COL1A1",
+        "gene_symbol": "COL1A1",
+        "aliases": [
+          "COL1A1"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 5.49,
+        "tier3_p97_5_cutoff": 10.4,
+        "max_observed": 2930.1,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "HMOX1": {
+        "display_name": "HMOX1",
+        "canonical_marker_code": "HMOX1",
+        "gene_symbol": "HMOX1",
+        "aliases": [
+          "HMOX1"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 14.69,
+        "tier3_p97_5_cutoff": 71.89,
+        "max_observed": 3691.5,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "COX2": {
+        "display_name": "COX2 / PTGS2",
+        "canonical_marker_code": "COX2",
+        "gene_symbol": "PTGS2",
+        "aliases": [
+          "COX2",
+          "COX2 / PTGS2",
+          "PTGS2"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 8.59,
+        "tier3_p97_5_cutoff": 22.6,
+        "max_observed": 5904.9,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "NOS2": {
+        "display_name": "NOS2",
+        "canonical_marker_code": "NOS2",
+        "gene_symbol": "NOS2",
+        "aliases": [
+          "NOS2"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 136.31,
+        "tier3_p97_5_cutoff": 627.24,
+        "max_observed": 36583.4,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "CYCS": {
+        "display_name": "CYCS",
+        "canonical_marker_code": "CYCS",
+        "gene_symbol": "CYCS",
+        "aliases": [
+          "CYCS"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 17.06,
+        "tier3_p97_5_cutoff": 55.74,
+        "max_observed": 57165.5,
+        "sample_count": 329,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "LDHA": {
+        "display_name": "LDHA",
+        "canonical_marker_code": "LDHA",
+        "gene_symbol": "LDHA",
+        "aliases": [
+          "LDHA"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 8.49,
+        "tier3_p97_5_cutoff": 22.62,
+        "max_observed": 9051.7,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "LDHB": {
+        "display_name": "LDHB",
+        "canonical_marker_code": "LDHB",
+        "gene_symbol": "LDHB",
+        "aliases": [
+          "LDHB"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "updated_dataset",
+        "reference_cohort_strength": "standard",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 4.3,
+        "tier3_p97_5_cutoff": 10.15,
+        "max_observed": 8560.0,
+        "sample_count": 352,
+        "reference_source_note": "Derived from updated April 2026 uploaded dataset."
+      },
+      "IL18": {
+        "display_name": "IL18",
+        "canonical_marker_code": "IL18",
+        "gene_symbol": "IL18",
+        "aliases": [
+          "IL18"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "legacy_restored",
+        "reference_cohort_strength": "limited",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 3.49,
+        "tier3_p97_5_cutoff": 7.85,
+        "max_observed": 11.7,
+        "sample_count": 28,
+        "reference_source_note": "Restored from prior legacy reference file because marker was not present in the updated April 2026 dataset."
+      },
+      "TLR4": {
+        "display_name": "TLR4",
+        "canonical_marker_code": "TLR4",
+        "gene_symbol": "TLR4",
+        "aliases": [
+          "TLR4"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "legacy_restored",
+        "reference_cohort_strength": "limited",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 5.79,
+        "tier3_p97_5_cutoff": 7.83,
+        "max_observed": 7.9,
+        "sample_count": 28,
+        "reference_source_note": "Restored from prior legacy reference file because marker was not present in the updated April 2026 dataset."
+      },
+      "MMP9": {
+        "display_name": "MMP9",
+        "canonical_marker_code": "MMP9",
+        "gene_symbol": "MMP9",
+        "aliases": [
+          "MMP9"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "legacy_restored",
+        "reference_cohort_strength": "limited",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 8.73,
+        "tier3_p97_5_cutoff": 13.55,
+        "max_observed": 14.7,
+        "sample_count": 28,
+        "reference_source_note": "Restored from prior legacy reference file because marker was not present in the updated April 2026 dataset."
+      },
+      "TIMP1": {
+        "display_name": "TIMP1",
+        "canonical_marker_code": "TIMP1",
+        "gene_symbol": "TIMP1",
+        "aliases": [
+          "TIMP1"
+        ],
+        "reference_method": "fixed_normal_plus_empirical_percentiles",
+        "reference_source_type": "legacy_restored",
+        "reference_cohort_strength": "limited",
+        "tier1_normal_upper_limit": 1.4,
+        "tier2_p90_cutoff": 4.06,
+        "tier3_p97_5_cutoff": 4.86,
+        "max_observed": 5.2,
+        "sample_count": 28,
+        "reference_source_note": "Restored from prior legacy reference file because marker was not present in the updated April 2026 dataset."
+      },
+      "IL1RA": {
+        "display_name": "IL1RA",
+        "canonical_marker_code": "IL1RA",
+        "gene_symbol": "IL1RN",
+        "aliases": [
+          "IL1RA",
+          "IL1RN",
+          "IL-1Ra"
+        ],
+        "reference_method": "insufficient_data",
+        "reference_source_type": "insufficient_data",
+        "reference_cohort_strength": "insufficient",
+        "tier1_normal_upper_limit": null,
+        "tier2_p90_cutoff": null,
+        "tier3_p97_5_cutoff": null,
+        "max_observed": null,
+        "sample_count": null,
+        "reference_source_note": "No usable data available in either the legacy or updated dataset. Suppress from scoring until sufficient reference data exists.",
+        "suppress_from_scoring": true
+      }
+    }
+  }
+}

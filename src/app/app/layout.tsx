@@ -68,6 +68,18 @@ export default async function AppLayout({
         className={`mx-auto max-w-4xl bg-white px-4 py-6 ${isPatient ? "pb-20" : ""}`}
       >
         {children}
+        <footer className="mt-8 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
+          <a
+            href="https://www.ixpressgenes.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"
+          >
+            Privacy policy
+          </a>
+          <span className="text-slate-400"> · </span>
+          <span className="text-slate-500">iXpressGenes</span>
+        </footer>
       </main>
       {isPatient && <IndividualBottomNav />}
     </div>

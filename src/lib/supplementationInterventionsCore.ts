@@ -3,6 +3,8 @@
  * Server loaders live in `supplementationInterventionsServer.ts`.
  */
 
+import { legacyV1SeverityPoints, severityPointsForFoldMarker } from "@/lib/markerReferenceDistribution";
+
 export const SUPPLEMENTATION_CONFIG_KEY = "ixg_supplementation_framework" as const;
 
 export type EvidenceGrade = "strong" | "moderate" | "emerging" | "weak";
@@ -81,19 +83,25 @@ export function mergeInterventionFilters(
   };
 }
 
-/** Same fold bands as `panelScoreFromMarkers` (per-marker severity 0–3). */
-export function foldChangeSeverityPoints(foldValue: number | null): 0 | 1 | 2 | 3 {
+/** Per-marker April 2026 tiers when `marker_code` is set; else legacy v1 cutoffs. */
+export function foldChangeSeverityPoints(
+  foldValue: number | null,
+  markerCode?: string | null
+): 0 | 1 | 2 | 3 {
   if (foldValue == null || !Number.isFinite(foldValue)) return 0;
-  const v = foldValue;
-  if (v <= 1.4) return 0;
-  if (v <= 2.0) return 1;
-  if (v <= 4.0) return 2;
-  return 3;
+  if (markerCode) {
+    const s = severityPointsForFoldMarker(markerCode, foldValue);
+    if (s !== null) return s as 0 | 1 | 2 | 3;
+  }
+  return legacyV1SeverityPoints(foldValue) as 0 | 1 | 2 | 3;
 }
 
 /** Mild-or-higher elevation: same threshold as first non-zero severity point. */
-export function isElevatedForSupplementationFold(foldValue: number | null): boolean {
-  return foldChangeSeverityPoints(foldValue) >= 1;
+export function isElevatedForSupplementationFold(
+  foldValue: number | null,
+  markerCode?: string | null
+): boolean {
+  return foldChangeSeverityPoints(foldValue, markerCode) >= 1;
 }
 
 export type SupplementationWireRow = {

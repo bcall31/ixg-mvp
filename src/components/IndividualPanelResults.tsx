@@ -2,6 +2,11 @@
 
 import { Fragment } from "react";
 import type { PanelResultView } from "@/lib/data";
+import { biomarkerRowClassName } from "@/lib/panelScore";
+import {
+  canonicalMarkerCodeFromV1Label,
+  foldThreeLevelFromFoldAndCode,
+} from "@/lib/markerReferenceDistribution";
 
 export function IndividualPanelResults({ result }: { result: PanelResultView }) {
   const unifiedMarkers = result.panels.flatMap((panel) => panel.markers);
@@ -62,7 +67,8 @@ export function IndividualPanelResults({ result }: { result: PanelResultView }) 
         <section className="space-y-4">
           <h2 className="text-sm font-semibold text-slate-800">Blood test results</h2>
           <p className="text-xs text-slate-600">
-            Biomarker fold values and reference ranges from your integrated marker panel.
+            Biomarker fold values and reference ranges from your integrated marker panel. Row color reflects fold level
+            (low / med / high).
           </p>
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="bg-neutral-950 px-4 py-2.5 text-left text-sm font-semibold text-white">Marker values</div>
@@ -76,17 +82,46 @@ export function IndividualPanelResults({ result }: { result: PanelResultView }) 
                   </tr>
                 </thead>
                 <tbody>
-                  {unifiedMarkers.map((m, i) => (
+                  {unifiedMarkers.map((m, i) => {
+                    const level = foldThreeLevelFromFoldAndCode(
+                      m.foldValue,
+                      canonicalMarkerCodeFromV1Label(m.name)
+                    );
+                    const levelLabel =
+                      level === "low" ? "Low" : level === "medium" ? "Med" : level === "high" ? "High" : null;
+                    const levelBadgeClass =
+                      level === "high"
+                        ? "text-[10px] font-semibold uppercase tracking-wide text-white drop-shadow-sm"
+                        : "text-[10px] font-semibold uppercase tracking-wide text-slate-500";
+                    return (
                     <Fragment key={`${m.id}-${i}`}>
-                      <tr className="border-t border-slate-100">
-                        <td className="px-3 py-2 font-medium text-slate-900">{m.name}</td>
-                        <td className="px-3 py-2">{m.foldValue != null ? String(m.foldValue) : "—"}</td>
-                        <td className="px-3 py-2 text-slate-600">{m.referenceRange || "—"}</td>
+                      <tr className={`border-t border-slate-100 ${biomarkerRowClassName(m.foldValue, m.name)}`}>
+                        <td
+                          className={`px-3 py-2 font-medium ${level === "high" ? "text-white" : "text-slate-900"}`}
+                        >
+                          <span className="mr-2">{m.name}</span>
+                          {levelLabel ? <span className={levelBadgeClass}>{levelLabel}</span> : null}
+                        </td>
+                        <td className={`px-3 py-2 ${level === "high" ? "text-red-50" : ""}`}>
+                          {m.foldValue != null ? String(m.foldValue) : "—"}
+                        </td>
+                        <td className={`px-3 py-2 ${level === "high" ? "text-red-100" : "text-slate-600"}`}>
+                          {m.referenceRange || "—"}
+                        </td>
                       </tr>
                       {m.description?.trim() ? (
-                        <tr className="border-t border-slate-50 bg-slate-50/60">
-                          <td colSpan={3} className="px-3 pb-3 pt-1 text-sm leading-relaxed text-slate-700">
-                            <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                        <tr className={`border-t border-slate-100/80 ${biomarkerRowClassName(m.foldValue, m.name)}`}>
+                          <td
+                            colSpan={3}
+                            className={`px-3 pb-3 pt-1 text-sm leading-relaxed ${
+                              level === "high" ? "text-red-50" : "text-slate-800"
+                            }`}
+                          >
+                            <span
+                              className={`text-xs font-medium uppercase tracking-wide ${
+                                level === "high" ? "text-red-200" : "text-slate-600"
+                              }`}
+                            >
                               Description{" "}
                             </span>
                             {m.description.trim()}
@@ -94,7 +129,8 @@ export function IndividualPanelResults({ result }: { result: PanelResultView }) 
                         </tr>
                       ) : null}
                     </Fragment>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

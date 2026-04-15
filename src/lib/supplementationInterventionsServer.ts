@@ -5,6 +5,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import type { PanelResultView } from "@/lib/data";
+import { canonicalMarkerCodeFromV1Label } from "@/lib/markerReferenceDistribution";
 import {
   SUPPLEMENTATION_CONFIG_KEY,
   mergeInterventionFilters,
@@ -102,13 +103,15 @@ export async function getSupplementationWirePayload(
   const elevatedMap = new Map<string, { fold_value: number; severity_points: 0 | 1 | 2 | 3 }>();
   for (const panel of result.panels) {
     for (const m of panel.markers) {
-      if (!isElevatedForSupplementationFold(m.foldValue)) continue;
+      const code = canonicalMarkerCodeFromV1Label(m.name);
+      if (!code) continue;
+      if (!isElevatedForSupplementationFold(m.foldValue, code)) continue;
       const fv = m.foldValue as number;
-      const sev = foldChangeSeverityPoints(fv);
+      const sev = foldChangeSeverityPoints(fv, code);
       if (sev < 1) continue;
-      const prev = elevatedMap.get(m.name);
+      const prev = elevatedMap.get(code);
       if (!prev || sev > prev.severity_points) {
-        elevatedMap.set(m.name, { fold_value: fv, severity_points: sev });
+        elevatedMap.set(code, { fold_value: fv, severity_points: sev });
       }
     }
   }

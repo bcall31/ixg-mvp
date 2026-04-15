@@ -30,8 +30,19 @@ were written as **greenfield** DDL. If applied verbatim on the same database as 
 | `supabase/migrations/004_unified_inflammation_v2.sql` | Single file: creates schema `unified_inflammation` (tables, enums, views), seeds `tenant_ixg` / config `2.0.0`, optional `partner_tenant_map`, `service_role` grants on v2 tables, and ingest idempotency index. **No collision** with `public.tests` / v1 tables. |
 | `supabase/migrations/005_provider_portal_rls_and_notifications.sql` | Provider access to `panel_results` / plans, non-recursive `profiles` policies (`SECURITY DEFINER` helpers), and `notifications` (`panel_result_id`, recipient update). |
 | `supabase/migrations/006_notifications_recipient_only.sql` | Removes actor-based notification reads so only recipients can read their notifications. |
+| `007`–`016` (see root `README.md`) | Marker copy, email dedupe, supplementation framework, unified RLS, **April 2026 reference ranges**, scoring **2.1.0**. |
 
-Apply order: existing `001`–`003` (or your current baseline) → `004_unified_inflammation_v2.sql` → `005_provider_portal_rls_and_notifications.sql` → `006_notifications_recipient_only.sql`.
+Apply order: existing `001`–`003` (or your current baseline) → `004_unified_inflammation_v2.sql` → `005_provider_portal_rls_and_notifications.sql` → `006_notifications_recipient_only.sql` → **007 through 016** as listed in the root [`README.md`](../../README.md) (section *Apply database migrations*).
+
+### April 2026 marker reference + scoring 2.1.0
+
+After **`014_marker_reference_ranges_2026_04.sql`** and **`015_seed_marker_reference_ranges_2026_04.sql`**, `unified_inflammation` holds versioned reference rows for `tenant_ixg` (`reference_version` **2026.04**). **`016_scoring_config_2_1_0_reference_2026_04.sql`** activates **`scoring_configs` 2.1.0** (same interpretation catalog as 2.0.0) with `config_json.reference_distribution_version` set to **`2026.04`**.
+
+**Canonical app source for bands and display** is not duplicated in this folder: use **`src/config/marker_reference_ranges_2026_04.json`**, kept in lockstep with the `015` seed. Runtime logic lives in **`src/lib/markerReferenceDistribution.ts`** (alias resolution, suppression, tier bands). When you change cutoffs or markers, edit the JSON and the seed migration (or a follow-up migration), not a second JSON path under `docs/`.
+
+**Lab naming:** e.g. **IL1RA** / **IL1RN** resolve to one canonical marker entry via aliases. Markers may be **`suppress_from_scoring`** or documented as legacy/insufficient in the JSON; scoring respects those flags when `reference_distribution_version` is **2026.04**.
+
+**Backfill:** unified test rows computed before **016** may still reflect **2.0.0** behavior; re-ingest affected `panel_results` if stored scores must match 2.1.0 + April 2026 references.
 
 **Phase B ingest:** saving **Admin → Data entry** calls `ingestPanelResultToUnifiedTest` (server).
 
@@ -75,7 +86,7 @@ See `src/lib/unifiedInflammation.ts` for helpers.
 
 ## PDF reference
 
-`All YAML and Supabase stuff.pdf` is the human-readable spec; the SQL here should stay aligned with it. If the PDF and `001`/`002` diverge, treat **the migrations under `supabase/migrations/004*`–`006*`** as the source of truth for this repo once merged.
+`All YAML and Supabase stuff.pdf` is the human-readable spec; the SQL here should stay aligned with it. If the PDF and `001`/`002` diverge, treat **the migrations under `supabase/migrations/`** (including **`004`–`016`** for unified inflammation, provider/notifications, supplementation, RLS, and April 2026 reference + scoring **2.1.0**) as the source of truth for this repo once merged.
 
 ## Cleanup
 

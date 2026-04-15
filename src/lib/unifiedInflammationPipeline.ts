@@ -5,6 +5,15 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  bandForFoldValue,
+  FOLD_TIER_SEVERITY_POINTS,
+  foldBandsForMarker,
+  getMarkerReferenceRow,
+  suppressFromScoring,
+  use2026MarkerReferenceDistribution,
+} from "@/lib/markerReferenceDistribution";
+import { catalogConfigVersionForUnifiedConfig } from "@/lib/unifiedConfigCatalog";
+import {
   UNIFIED_INFLAMMATION_SCHEMA,
   ensureUnifiedInflammationSubjectForIndividual,
   resolveUnifiedTenantIdForPartner,
@@ -55,7 +64,7 @@ function valueMatchesBand(value: number, b: BandRow): boolean {
   return false;
 }
 
-function bandForValue(value: number, bands: BandRow[] | undefined): { band_id: string; label: string } | null {
+function legacyBandForValue(value: number, bands: BandRow[] | undefined): { band_id: string; label: string } | null {
   if (!bands?.length) return null;
   for (const b of bands) {
     if (valueMatchesBand(value, b)) return { band_id: b.band_id, label: b.label };
@@ -162,7 +171,7 @@ function scoreBandFromNormalized(score: number, configJson: Record<string, unkno
     | { normalized_0_100?: { bands?: BandRow[] } }
     | undefined;
   const bands = sb?.normalized_0_100?.bands;
-  const hit = bandForValue(score, bands as BandRow[] | undefined);
+  const hit = legacyBandForValue(score, bands as BandRow[] | undefined);
   return hit ?? { band_id: "score_mild", label: "Mild Elevation" };
 }
 
@@ -224,13 +233,15 @@ export async function ingestPanelResultToUnifiedTest(
 
   const configVersion = (activeCfg?.config_version as string) ?? "2.0.0";
   const configJson = (activeCfg?.config_json ?? {}) as Record<string, unknown>;
+  const catalogVersion = catalogConfigVersionForUnifiedConfig(configVersion);
+  const use2026 = use2026MarkerReferenceDistribution(configJson);
 
   const { data: biomarkerRows } = await admin
     .schema(SCHEMA)
     .from("biomarkers")
     .select("marker_code, label, range_type")
     .eq("tenant_id", tenantId)
-    .eq("config_version", configVersion);
+    .eq("config_version", catalogVersion);
 
   const biomarkers = (biomarkerRows ?? []) as {
     marker_code: string;
@@ -294,6 +305,7 @@ export async function ingestPanelResultToUnifiedTest(
       tenant_id: tenantId,
       subject_id: subject.id,
       config_version: configVersion,
+      reference_version: use2026 ? "2026.04" : null,
       source_report_type: "combined",
       collected_at: collectedAt,
       reported_at: reportedAt,
@@ -383,6 +395,8 @@ async function executeUnifiedScoring(
   rangeDefs: RangeDefs
 ): Promise<void> {
   const admin = createAdminClient();
+  const use2026 = use2026MarkerReferenceDistribution(configJson);
+  const catalogVersion = catalogConfigVersionForUnifiedConfig(configVersion);
 
   const markerSeverity = new Map<string, number>();
   const markerBandId = new Map<string, string>();
@@ -390,35 +404,110 @@ async function executeUnifiedScoring(
   for (const [code, value] of valueByCode) {
     const bio = biomarkers.find((b) => b.marker_code === code);
     if (!bio) continue;
-    const unitKey = bio.range_type === "ratio_ldha_ldhb" ? "ratio_ldha_ldhb" : "fold_change";
-    const def = rangeDefs[unitKey];
+    if (bio.range_type === "ratio_ldha_ldhb") {
+      const def = rangeDefs.ratio_ldha_ldhb;
+      const bands = def?.bands as BandRow[] | undefined;
+      const picked = legacyBandForValue(value, bands);
+      if (!picked) continue;
+      const sevMap = def?.severity_points ?? {};
+      const sev = typeof sevMap[picked.band_id] === "number" ? (sevMap[picked.band_id] as number) : 0;
+      markerSeverity.set(code, sev);
+      markerBandId.set(code, picked.band_id);
+      continue;
+    }
+    if (use2026 && suppressFromScoring(code)) {
+      continue;
+    }
+    if (use2026) {
+      const bands = foldBandsForMarker(code);
+      if (bands?.length) {
+        const picked = bandForFoldValue(value, bands);
+        if (!picked) continue;
+        const sev = FOLD_TIER_SEVERITY_POINTS[picked.band_id] ?? 0;
+        markerSeverity.set(code, sev);
+        markerBandId.set(code, picked.band_id);
+        continue;
+      }
+    }
+    const def = rangeDefs.fold_change;
     const bands = def?.bands as BandRow[] | undefined;
     const sevMap = def?.severity_points ?? {};
-    const picked = bandForValue(value, bands);
+    const picked = legacyBandForValue(value, bands);
     if (!picked) continue;
     const sev = typeof sevMap[picked.band_id] === "number" ? (sevMap[picked.band_id] as number) : 0;
     markerSeverity.set(code, sev);
     markerBandId.set(code, picked.band_id);
   }
 
-  const mrRows: {
-    marker_code: string;
-    value: number;
-    range_type: string;
-    range_band_id: string;
-    severity_points: number;
-    in_reference_range: boolean;
-  }[] = [];
+  const mrRows: Record<string, unknown>[] = [];
 
   for (const [code, value] of valueByCode) {
     const bio = biomarkers.find((b) => b.marker_code === code);
     if (!bio) continue;
-    const unitKey = bio.range_type === "ratio_ldha_ldhb" ? "ratio_ldha_ldhb" : "fold_change";
-    const def = rangeDefs[unitKey];
-    const bands = def?.bands as BandRow[] | undefined;
-    const picked = bandForValue(value, bands);
-    const sev = markerSeverity.get(code) ?? 0;
     const rt = bio.range_type === "ratio_ldha_ldhb" ? "ratio_ldha_ldhb" : "fold_change";
+    const refRow = getMarkerReferenceRow(code);
+    const provenance = {
+      reference_version: use2026 ? "2026.04" : null,
+      tier_method: use2026 ? (refRow?.reference_method ?? "fixed_normal_plus_empirical_percentiles") : null,
+      reference_cohort_strength: refRow?.reference_cohort_strength ?? null,
+      sample_count: refRow?.sample_count ?? null,
+    };
+
+    if (bio.range_type === "ratio_ldha_ldhb") {
+      const def = rangeDefs.ratio_ldha_ldhb;
+      const bands = def?.bands as BandRow[] | undefined;
+      const picked = legacyBandForValue(value, bands);
+      const sev = markerSeverity.get(code) ?? 0;
+      mrRows.push({
+        marker_code: code,
+        value,
+        range_type: rt,
+        range_band_id: picked?.band_id ?? "unknown",
+        severity_points: sev,
+        in_reference_range: sev === 0,
+        ...provenance,
+      });
+      continue;
+    }
+
+    if (use2026 && suppressFromScoring(code)) {
+      mrRows.push({
+        marker_code: code,
+        value,
+        range_type: rt,
+        range_band_id: "suppressed_insufficient_reference",
+        severity_points: 0,
+        in_reference_range: true,
+        reference_version: "2026.04",
+        tier_method: "insufficient_data",
+        reference_cohort_strength: refRow?.reference_cohort_strength ?? "insufficient",
+        sample_count: refRow?.sample_count ?? null,
+      });
+      continue;
+    }
+
+    if (use2026) {
+      const bands = foldBandsForMarker(code);
+      if (bands?.length) {
+        const picked = bandForFoldValue(value, bands);
+        const sev = markerSeverity.get(code) ?? 0;
+        mrRows.push({
+          marker_code: code,
+          value,
+          range_type: rt,
+          range_band_id: picked?.band_id ?? "unknown",
+          severity_points: sev,
+          in_reference_range: sev === 0,
+          ...provenance,
+        });
+        continue;
+      }
+    }
+
+    const def = rangeDefs.fold_change;
+    const bands = def?.bands as BandRow[] | undefined;
+    const picked = legacyBandForValue(value, bands);
+    const sev = markerSeverity.get(code) ?? 0;
     mrRows.push({
       marker_code: code,
       value,
@@ -426,6 +515,7 @@ async function executeUnifiedScoring(
       range_band_id: picked?.band_id ?? "unknown",
       severity_points: sev,
       in_reference_range: sev === 0,
+      ...provenance,
     });
   }
 
@@ -441,7 +531,7 @@ async function executeUnifiedScoring(
     .from("domain_modules")
     .select("id, module_code, domain_id")
     .eq("tenant_id", tenantId)
-    .eq("config_version", configVersion);
+    .eq("config_version", catalogVersion);
 
   const modules = (dmRows ?? []) as { id: string; module_code: string; domain_id: string }[];
   const domainUuid = [...new Set(modules.map((m) => m.domain_id))];
@@ -538,7 +628,7 @@ async function executeUnifiedScoring(
     .from("domains")
     .select("domain_code, label")
     .eq("tenant_id", tenantId)
-    .eq("config_version", configVersion);
+    .eq("config_version", catalogVersion);
 
   const domLabel = new Map((domainMeta ?? []).map((d) => [d.domain_code as string, d.label as string]));
 
@@ -564,7 +654,7 @@ async function executeUnifiedScoring(
     .from("lenses")
     .select("id, lens_code, label")
     .eq("tenant_id", tenantId)
-    .eq("config_version", configVersion);
+    .eq("config_version", catalogVersion);
 
   const lensIds = (lensList ?? []).map((l) => l.id as string);
   const { data: ldRows } =
@@ -624,7 +714,7 @@ async function executeUnifiedScoring(
       "pattern_code, pattern_name, scope_type, trigger_logic, cta_strength, summary_plain, what_it_may_reflect, retest_window, ui_priority"
     )
     .eq("tenant_id", tenantId)
-    .eq("config_version", configVersion)
+    .eq("config_version", catalogVersion)
     .order("ui_priority", { ascending: true });
 
   if (valueByCode.size > 0) {
@@ -654,7 +744,7 @@ async function executeUnifiedScoring(
     .from("legacy_panel_views")
     .select("id, panel_code, panel_label")
     .eq("tenant_id", tenantId)
-    .eq("config_version", configVersion);
+    .eq("config_version", catalogVersion);
 
   for (const pv of legacyPanels ?? []) {
     const { data: pDomLinks } = await admin

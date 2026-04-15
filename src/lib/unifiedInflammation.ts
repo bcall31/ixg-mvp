@@ -12,6 +12,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { catalogConfigVersionForUnifiedConfig } from "@/lib/unifiedConfigCatalog";
 
 export const UNIFIED_INFLAMMATION_SCHEMA = "unified_inflammation" as const;
 
@@ -214,6 +215,7 @@ export async function getUnifiedInflammationAdminSnapshot(
 
   const activeConfig = await fetchActiveConfigForSnapshot(supabase, tenantId);
   const configVersion = activeConfig?.config_version ?? "2.0.0";
+  const catalogVersion = catalogConfigVersionForUnifiedConfig(configVersion);
 
   const [bio, dom, lens, sig] = await Promise.all([
     supabase
@@ -221,25 +223,25 @@ export async function getUnifiedInflammationAdminSnapshot(
       .from("biomarkers")
       .select("*", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
-      .eq("config_version", configVersion),
+      .eq("config_version", catalogVersion),
     supabase
       .schema(UNIFIED_INFLAMMATION_SCHEMA)
       .from("domains")
       .select("*", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
-      .eq("config_version", configVersion),
+      .eq("config_version", catalogVersion),
     supabase
       .schema(UNIFIED_INFLAMMATION_SCHEMA)
       .from("lenses")
       .select("*", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
-      .eq("config_version", configVersion),
+      .eq("config_version", catalogVersion),
     supabase
       .schema(UNIFIED_INFLAMMATION_SCHEMA)
       .from("signal_patterns")
       .select("*", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
-      .eq("config_version", configVersion),
+      .eq("config_version", catalogVersion),
   ]);
 
   const countErr = bio.error ?? dom.error ?? lens.error ?? sig.error;
@@ -262,7 +264,7 @@ export async function getUnifiedInflammationAdminSnapshot(
       .from("lenses")
       .select("lens_code, label, ui_priority")
       .eq("tenant_id", tenantId)
-      .eq("config_version", configVersion)
+      .eq("config_version", catalogVersion)
       .order("ui_priority", { ascending: true })
       .limit(24),
     supabase
@@ -270,7 +272,7 @@ export async function getUnifiedInflammationAdminSnapshot(
       .from("domains")
       .select("domain_code, label")
       .eq("tenant_id", tenantId)
-      .eq("config_version", configVersion)
+      .eq("config_version", catalogVersion)
       .order("domain_code", { ascending: true })
       .limit(24),
   ]);
@@ -392,16 +394,17 @@ export async function getUnifiedV2BridgeForPanelResults(
       .maybeSingle();
 
     const configVersion = testRow?.config_version as string | undefined;
+    const catalogVersion = configVersion ? catalogConfigVersionForUnifiedConfig(configVersion) : undefined;
 
     const labelByCode = new Map<string, string>();
     const priorityByCode = new Map<string, number>();
-    if (configVersion) {
+    if (catalogVersion) {
       const { data: lensCatalog } = await admin
         .schema(UNIFIED_INFLAMMATION_SCHEMA)
         .from("lenses")
         .select("lens_code, label, ui_priority")
         .eq("tenant_id", tenantId)
-        .eq("config_version", configVersion);
+        .eq("config_version", catalogVersion);
 
       for (const lc of lensCatalog ?? []) {
         const code = lc.lens_code as string;
@@ -513,13 +516,14 @@ export async function getUnifiedV2LensReportForPanelResult(
 
   const testId = test.id as string;
   const configVersion = test.config_version as string;
+  const catalogVersion = catalogConfigVersionForUnifiedConfig(configVersion);
 
   const { data: lensCatalog } = await admin
     .schema(UNIFIED_INFLAMMATION_SCHEMA)
     .from("lenses")
     .select("lens_code, label, description_md, ui_priority")
     .eq("tenant_id", tenantId)
-    .eq("config_version", configVersion)
+    .eq("config_version", catalogVersion)
     .order("ui_priority", { ascending: true });
 
   const { data: lensResults } = await admin
@@ -579,7 +583,7 @@ export async function getUnifiedV2LensReportForPanelResult(
       .from("signal_patterns")
       .select("pattern_code, trigger_logic, scope_type")
       .eq("tenant_id", tenantId)
-      .eq("config_version", configVersion)
+      .eq("config_version", catalogVersion)
       .in("pattern_code", patternCodes);
     sigRows = (data ?? []) as { pattern_code: string; trigger_logic: unknown; scope_type: string }[];
   }

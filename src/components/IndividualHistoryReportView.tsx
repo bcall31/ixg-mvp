@@ -10,7 +10,11 @@ import { ResultInterventionsSection } from "@/components/ResultInterventionsSect
 import { SupplementationInterventionsPanel } from "@/components/SupplementationInterventionsPanel";
 import { RequestPlanButton } from "@/app/app/plan/RequestPlanButton";
 import type { ScoreSeverity } from "@/lib/panelScore";
-import { severityColors, severityLabel } from "@/lib/panelScore";
+import { biomarkerRowClassName, severityColors, severityLabel } from "@/lib/panelScore";
+import {
+  canonicalMarkerCodeFromV1Label,
+  foldThreeLevelFromFoldAndCode,
+} from "@/lib/markerReferenceDistribution";
 
 export type HistoryReportMarkerRow = {
   name: string;
@@ -185,6 +189,119 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
         </StaticSection>
       ) : null}
 
+      {hasLegacyMarkers ? (
+        hasMarkers ? (
+          <MarkersSection
+            title="Markers"
+            subtitle="Biomarker fold values for this test, grouped by focus area."
+            defaultOpen={false}
+          >
+            <p className="mb-3 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+              <span className="font-medium text-slate-700">Fold level (color):</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-4 rounded-sm bg-emerald-600" aria-hidden />
+                Low (in range)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-4 rounded-sm bg-amber-500" aria-hidden />
+                Med (mild elevation)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-4 rounded-sm bg-red-700 ring-1 ring-red-950/50" aria-hidden />
+                High (elevated)
+              </span>
+            </p>
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <table className="min-w-full text-left text-sm text-slate-700">
+                <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2">Biomarker</th>
+                    <th className="px-3 py-2">Fold</th>
+                    <th className="px-3 py-2">Reference</th>
+                    <th className="px-3 py-2">Focus area</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {markerRows.map((m, i) => {
+                    const level = foldThreeLevelFromFoldAndCode(
+                      m.foldValue,
+                      canonicalMarkerCodeFromV1Label(m.name)
+                    );
+                    const levelLabel =
+                      level === "low" ? "Low" : level === "medium" ? "Med" : level === "high" ? "High" : "—";
+                    const levelBadgeClass =
+                      level === "high"
+                        ? "text-[10px] font-semibold uppercase tracking-wide text-white drop-shadow-sm"
+                        : "text-[10px] font-semibold uppercase tracking-wide text-slate-500";
+                    return (
+                      <Fragment key={`${m.name}-${i}`}>
+                        <tr className={`border-t border-slate-100 ${biomarkerRowClassName(m.foldValue, m.name)}`}>
+                          <td
+                            className={`px-3 py-2 font-medium ${level === "high" ? "text-white" : "text-slate-900"}`}
+                          >
+                            <span className="mr-2">{m.name}</span>
+                            {level ? <span className={levelBadgeClass}>{levelLabel}</span> : null}
+                          </td>
+                          <td
+                            className={`px-3 py-2 tabular-nums ${level === "high" ? "text-red-50" : ""}`}
+                          >
+                            {m.foldValue != null ? String(m.foldValue) : "—"}
+                          </td>
+                          <td
+                            className={`px-3 py-2 ${level === "high" ? "text-red-100" : "text-slate-600"}`}
+                          >
+                            {m.referenceRange || "—"}
+                          </td>
+                          <td
+                            className={`px-3 py-2 ${level === "high" ? "text-red-100" : "text-slate-600"}`}
+                          >
+                            {m.focusLabel}
+                          </td>
+                        </tr>
+                        {m.description?.trim() ? (
+                          <tr className={`border-t border-slate-100/80 ${biomarkerRowClassName(m.foldValue, m.name)}`}>
+                            <td
+                              colSpan={4}
+                              className={`px-3 pb-3 pt-1 text-sm leading-relaxed ${
+                                level === "high" ? "text-red-50" : "text-slate-800"
+                              }`}
+                            >
+                              <span
+                                className={`text-xs font-medium uppercase tracking-wide ${
+                                  level === "high" ? "text-red-200" : "text-slate-600"
+                                }`}
+                              >
+                                Description{" "}
+                              </span>
+                              {m.description.trim()}
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </MarkersSection>
+        ) : (
+          <MarkersSection
+            title="Markers"
+            subtitle="Biomarker fold values for this test."
+            defaultOpen={false}
+          >
+            <p className="text-sm text-slate-600">
+              No biomarker rows are recorded for this test yet. Ask your provider if you expected detailed
+              values.
+            </p>
+          </MarkersSection>
+        )
+      ) : (
+        <MarkersSection title="Markers" subtitle="No marker rows are available for this report." defaultOpen={false}>
+          <p className="text-sm text-slate-600">Ask your provider if you expected detailed marker values.</p>
+        </MarkersSection>
+      )}
+
       {hasSignals ? (
         <StaticSection
           title="Signals"
@@ -219,68 +336,6 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
           </ul>
         </StaticSection>
       ) : null}
-
-      {hasLegacyMarkers ? (
-        hasMarkers ? (
-          <MarkersSection
-            title="Markers"
-            subtitle="Biomarker fold values for this test, grouped by focus area."
-            defaultOpen={false}
-          >
-            <div className="overflow-x-auto rounded-lg border border-slate-200">
-              <table className="min-w-full text-left text-sm text-slate-700">
-                <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-3 py-2">Biomarker</th>
-                    <th className="px-3 py-2">Fold</th>
-                    <th className="px-3 py-2">Reference</th>
-                    <th className="px-3 py-2">Focus area</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {markerRows.map((m, i) => (
-                    <Fragment key={`${m.name}-${i}`}>
-                      <tr className="border-t border-slate-100">
-                        <td className="px-3 py-2 font-medium text-slate-900">{m.name}</td>
-                        <td className="px-3 py-2 tabular-nums">
-                          {m.foldValue != null ? String(m.foldValue) : "—"}
-                        </td>
-                        <td className="px-3 py-2 text-slate-600">{m.referenceRange || "—"}</td>
-                        <td className="px-3 py-2 text-slate-600">{m.focusLabel}</td>
-                      </tr>
-                      {m.description?.trim() ? (
-                        <tr className="border-t border-slate-50 bg-slate-50/60">
-                          <td colSpan={4} className="px-3 pb-3 pt-1 text-sm leading-relaxed text-slate-700">
-                            <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                              Description{" "}
-                            </span>
-                            {m.description.trim()}
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </MarkersSection>
-        ) : (
-          <MarkersSection
-            title="Markers"
-            subtitle="Biomarker fold values for this test."
-            defaultOpen={false}
-          >
-            <p className="text-sm text-slate-600">
-              No biomarker rows are recorded for this test yet. Ask your provider if you expected detailed
-              values.
-            </p>
-          </MarkersSection>
-        )
-      ) : (
-        <MarkersSection title="Markers" subtitle="No marker rows are available for this report." defaultOpen={false}>
-          <p className="text-sm text-slate-600">Ask your provider if you expected detailed marker values.</p>
-        </MarkersSection>
-      )}
 
       {supplementation && supplementation.elevatedMarkers.length > 0 ? (
         <StaticSection

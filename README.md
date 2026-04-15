@@ -125,6 +125,16 @@ Current required baseline in this repo:
 4. `004_unified_inflammation_v2.sql` (unified inflammation schema, seed, partner map, service_role grants, ingest index)
 5. `005_provider_portal_rls_and_notifications.sql` (provider panel/plan access, non-recursive `profiles` policies, notification columns and policies)
 6. `006_notifications_recipient_only.sql` (hardens notifications read access to recipients only)
+7. `007_marker_descriptions_ixg_reports.sql` (copy-aligned biomarker descriptions on `public.markers`)
+8. `008_panel_results_results_email_sent_at.sql` (dedupe “results ready” email tracking)
+9. `009_partners_primary_color_default_white.sql` (default partner primary color)
+10. `010_profiles_discuss_with_provider.sql` (“discuss with provider” lock columns)
+11. `011_unified_inflammation_service_role_schema_usage.sql` (grant `USAGE` on `unified_inflammation` to `service_role`)
+12. `012_supplementation_iv_intervention_framework.sql` (supplementation / IV compound model + related public tables)
+13. `013_unified_inflammation_rls.sql` (RLS on unified inflammation; tenant resolution helper)
+14. `014_marker_reference_ranges_2026_04.sql` (reference tables + graph provenance in `unified_inflammation`)
+15. `015_seed_marker_reference_ranges_2026_04.sql` (seed `marker_reference_ranges` / aliases for `tenant_ixg`, version `2026.04`)
+16. `016_scoring_config_2_1_0_reference_2026_04.sql` (activate scoring config **2.1.0** with `reference_distribution_version: "2026.04"`)
 
 If your database already recorded the older split migrations (`004_unified_inflammation_v2_schema` through `012_notifications_read_policy`), keep that history; do not re-apply the combined files as new versions without using Supabase migration repair or a fresh database.
 
@@ -133,6 +143,20 @@ If using Supabase CLI:
 ```bash
 npx supabase db push
 ```
+
+#### Marker reference distribution (April 2026)
+
+The app uses a **single canonical** reference block for scoring bands and UI:
+
+- **File:** `src/config/marker_reference_ranges_2026_04.json` (imported by `src/lib/markerReferenceDistribution.ts`).
+- **Database:** `014` creates `unified_inflammation.marker_reference_ranges` (and related objects); `015` seeds rows for tenant `tenant_ixg` at reference version `2026.04`. Keep the JSON and seed aligned when you change cutoffs or marker lists.
+- **Scoring config:** `016` sets active `unified_inflammation.scoring_configs` to version **2.1.0** for `tenant_ixg`, with the same lens/domain/pattern catalog as **2.0.0** plus `reference_distribution_version: "2026.04"` in `config_json`. The pipeline uses that flag (and the JSON) for tier bands and suppressed markers.
+
+There is **no** second copy of this JSON under `docs/`—duplicates drift. Document changes in git history and update `src/config/marker_reference_ranges_2026_04.json` plus migration `015` together.
+
+**Aliases:** e.g. **IL1RA** and **IL1RN** map to the same canonical row; some markers are **suppressed from scoring** (`suppress_from_scoring`) or use restored/limited cohort notes—see the JSON `reference_source_note` / `global_rules.sample_note`.
+
+**Existing panel results:** rows ingested before `016` may have been scored under 2.0.0. Re-run ingest or your backfill path if you need stored module/domain/lens outputs refreshed against 2.1.0 + the April 2026 distribution.
 
 ### 5) Start the app
 

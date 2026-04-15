@@ -13,7 +13,7 @@ const SEVERITY_BAR_CLASS: Record<ScoreSeverity, string> = {
   in_range: "bg-emerald-500",
   mild: "bg-amber-400",
   elevated: "bg-orange-500",
-  high: "bg-red-500",
+  high: "bg-red-700",
 };
 
 /**
