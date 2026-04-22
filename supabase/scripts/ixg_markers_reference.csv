@@ -1,27 +1,27 @@
-marker,panel_ids,full_name,description,panels_present
-IL6,"[1, 3, 2]",Interleukin-6,"Pro-inflammatory cytokine involved in immune signaling, exercise response, and systemic inflammation.",APX; WLR; TAI
-TNFA,"[1, 3, 2]",Tumor Necrosis Factor-alpha,Major inflammatory cytokine that regulates immune cells and is associated with systemic inflammation and metabolic dysfunction.,APX; WLR; TAI
-IL1B,"[1, 2]",Interleukin-1 beta,"Potent pro-inflammatory cytokine involved in immune activation, fever generation, and inflammasome signaling.",APX; TAI
-IL10,"[1, 2]",Interleukin-10,Anti-inflammatory cytokine that suppresses inflammatory responses and regulates immune balance.,APX; TAI
-IL18,[1],Interleukin-18,"Inflammatory cytokine linked to immune activation, oxidative stress, and metabolic inflammation.",APX
-CRP,"[1, 3, 2]",C-Reactive Protein,Acute-phase protein produced by the liver and widely used as a clinical biomarker of systemic inflammation.,APX; WLR; TAI
-TIMP1,[1],Tissue Inhibitor of Metalloproteinase-1,Regulates matrix metalloproteinases and plays a key role in tissue remodeling and extracellular matrix stability.,APX
-NLRP3,"[1, 3, 2]",NLR Family Pyrin Domain Containing 3,Core component of the inflammasome complex that activates inflammatory cytokines such as IL-1β.,APX; WLR; TAI
-COX2,"[1, 2]",Cyclooxygenase-2 (PTGS2),Enzyme responsible for producing prostaglandins that drive inflammation and pain signaling.,APX; TAI
-NOS2,"[1, 2]",Inducible Nitric Oxide Synthase,"Produces nitric oxide during immune activation and oxidative stress, contributing to inflammatory signaling.",APX; TAI
-IL8,"[1, 2]",Interleukin-8 (CXCL8),Chemokine that recruits neutrophils to sites of inflammation and tissue stress.,APX; TAI
-CD163,"[1, 2]",CD163 Scavenger Receptor,Macrophage surface receptor associated with anti-inflammatory or tissue-repair immune responses.,APX; TAI
-TLR4,[1],Toll-Like Receptor 4,Innate immune receptor that detects microbial components and activates inflammatory pathways.,APX
-LDHA,"[1, 3, 2]",Lactate Dehydrogenase A,Metabolic enzyme that converts pyruvate to lactate and reflects glycolytic energy metabolism.,APX; WLR; TAI
-LDHB,"[1, 3, 2]",Lactate Dehydrogenase B,Metabolic enzyme that converts lactate back to pyruvate and is associated with oxidative metabolism.,APX; WLR; TAI
-HMOX1,"[1, 3, 2]",Heme Oxygenase-1,Stress-responsive antioxidant enzyme that protects cells from oxidative damage.,APX; WLR; TAI
-TGFB1,"[1, 2]",Transforming Growth Factor Beta-1,"Multifunctional cytokine involved in tissue repair, fibrosis, immune regulation, and extracellular matrix production.",APX; TAI
-COL1A1,"[1, 2]",Collagen Type I Alpha 1 Chain,Gene encoding a major structural collagen protein important for connective tissue strength and repair.,APX; TAI
-MMP9,[1],Matrix Metalloproteinase-9,Enzyme that breaks down extracellular matrix proteins during tissue remodeling and inflammation.,APX
-IL1RA,[3],Interleukin-1 Receptor Antagonist,Anti-inflammatory molecule that blocks IL-1 signaling to reduce inflammatory responses.,WLR
-MCP1,[2],Monocyte Chemoattractant Protein-1 (CCL2),Chemokine that recruits monocytes and macrophages to sites of tissue injury or inflammation.,TAI
-IL17,[2],Interleukin-17,Pro-inflammatory cytokine produced by Th17 cells that plays a role in autoimmune and chronic inflammatory diseases.,TAI
-IFNG,[2],Interferon-gamma,Cytokine critical for innate and adaptive immunity against viral and intracellular pathogens.,TAI
-CASP1,[2],Caspase-1,Protease that activates inflammatory cytokines such as IL-1β and IL-18 through inflammasome signaling.,TAI
-CYCS,[2],Cytochrome c,Mitochondrial protein involved in electron transport and apoptosis signaling during cellular stress.,TAI
-"LDHA : LDHB Ratio","[1, 2, 3]",LDHA : LDHB Ratio,Ratio of LDHA to LDHB.,APX; TAI; WLR
+marker,panel_ids,full_name,description,panels_present,csp_reportable_range
+IL6,"[1, 3, 2]",Interleukin-6,"Pro-inflammatory cytokine involved in immune signaling, exercise response, and systemic inflammation.",APX; WLR; TAI,0.0 - 1.4
+TNFA,"[1, 3, 2]",Tumor Necrosis Factor-alpha,Major inflammatory cytokine that regulates immune cells and is associated with systemic inflammation and metabolic dysfunction.,APX; WLR; TAI,0.0 - 1.4
+IL1B,"[1, 2]",Interleukin-1 beta,"Potent pro-inflammatory cytokine involved in immune activation, fever generation, and inflammasome signaling.",APX; TAI,0.0 - 1.4
+IL10,"[1, 2]",Interleukin-10,Anti-inflammatory cytokine that suppresses inflammatory responses and regulates immune balance.,APX; TAI,0.0 - 1.4
+IL18,[1],Interleukin-18,"Inflammatory cytokine linked to immune activation, oxidative stress, and metabolic inflammation.",APX,0.0 - 1.4
+CRP,"[1, 3, 2]",C-Reactive Protein,Acute-phase protein produced by the liver and widely used as a clinical biomarker of systemic inflammation.,APX; WLR; TAI,0.0 - 1.4
+TIMP1,[1],Tissue Inhibitor of Metalloproteinase-1,Regulates matrix metalloproteinases and plays a key role in tissue remodeling and extracellular matrix stability.,APX,0.0 - 1.4
+NLRP3,"[1, 3, 2]",NLR Family Pyrin Domain Containing 3,Core component of the inflammasome complex that activates inflammatory cytokines such as IL-1β.,APX; WLR; TAI,0.0 - 1.4
+COX2,"[1, 2]",Cyclooxygenase-2 (PTGS2),Enzyme responsible for producing prostaglandins that drive inflammation and pain signaling.,APX; TAI,0.0 - 1.4
+NOS2,"[1, 2]",Inducible Nitric Oxide Synthase,"Produces nitric oxide during immune activation and oxidative stress, contributing to inflammatory signaling.",APX; TAI,
+IL8,"[1, 2]",Interleukin-8 (CXCL8),Chemokine that recruits neutrophils to sites of inflammation and tissue stress.,APX; TAI,0.0 - 1.4
+CD163,"[1, 2]",CD163 Scavenger Receptor,Macrophage surface receptor associated with anti-inflammatory or tissue-repair immune responses.,APX; TAI,0.0 - 1.4
+TLR4,[1],Toll-Like Receptor 4,Innate immune receptor that detects microbial components and activates inflammatory pathways.,APX,0.0 - 1.4
+LDHA,"[1, 3, 2]",Lactate Dehydrogenase A,Metabolic enzyme that converts pyruvate to lactate and reflects glycolytic energy metabolism.,APX; WLR; TAI,0.0 - 1.4
+LDHB,"[1, 3, 2]",Lactate Dehydrogenase B,Metabolic enzyme that converts lactate back to pyruvate and is associated with oxidative metabolism.,APX; WLR; TAI,0.0 - 1.4
+HMOX1,"[1, 3, 2]",Heme Oxygenase-1,Stress-responsive antioxidant enzyme that protects cells from oxidative damage.,APX; WLR; TAI,0.0 - 1.4
+TGFB1,"[1, 2]",Transforming Growth Factor Beta-1,"Multifunctional cytokine involved in tissue repair, fibrosis, immune regulation, and extracellular matrix production.",APX; TAI,0.0 - 1.4
+COL1A1,"[1, 2]",Collagen Type I Alpha 1 Chain,Gene encoding a major structural collagen protein important for connective tissue strength and repair.,APX; TAI,
+MMP9,[1],Matrix Metalloproteinase-9,Enzyme that breaks down extracellular matrix proteins during tissue remodeling and inflammation.,APX,0.0 - 1.4
+IL1RA,[3],Interleukin-1 Receptor Antagonist,Anti-inflammatory molecule that blocks IL-1 signaling to reduce inflammatory responses.,WLR,0.0 - 1.4
+MCP1,[2],Monocyte Chemoattractant Protein-1 (CCL2),Chemokine that recruits monocytes and macrophages to sites of tissue injury or inflammation.,TAI,0.0 - 1.4
+IL17,[2],Interleukin-17,Pro-inflammatory cytokine produced by Th17 cells that plays a role in autoimmune and chronic inflammatory diseases.,TAI,
+IFNG,[2],Interferon-gamma,Cytokine critical for innate and adaptive immunity against viral and intracellular pathogens.,TAI,0.0 - 1.4
+CASP1,[2],Caspase-1,Protease that activates inflammatory cytokines such as IL-1β and IL-18 through inflammasome signaling.,TAI,0.0 - 1.4
+CYCS,[2],Cytochrome c,Mitochondrial protein involved in electron transport and apoptosis signaling during cellular stress.,TAI,0.0 - 1.4
+"LDHA : LDHB Ratio","[1, 2, 3]",LDHA : LDHB Ratio,Ratio of LDHA to LDHB.,APX; TAI; WLR,0.1 - 1.2

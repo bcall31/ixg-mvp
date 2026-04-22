@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { UnifiedV2LensReport, UnifiedV2PatternRow } from "@/lib/unifiedInflammation";
 import { LensScoreBars } from "@/components/LensScoreBars";
+import {
+  AthleticLensContextPanel,
+  isAthleticLensDetailJson,
+} from "@/components/AthleticLensContextPanel";
 
 function formatBandId(bandId: string): string {
   return bandId.replace(/_/g, " ");
@@ -28,12 +32,15 @@ function stripMdLight(s: string): string {
  */
 export function IndividualLensExplorer({
   report,
+  panelResultId,
   initialLensCode,
   integrated = true,
   showTitle = true,
   syncLensToUrl = true,
 }: {
   report: UnifiedV2LensReport;
+  /** Required for athletic lens training context + `detail_json` refresh. */
+  panelResultId?: string | null;
   initialLensCode?: string | null;
   integrated?: boolean;
   showTitle?: boolean;
@@ -114,19 +121,35 @@ export function IndividualLensExplorer({
 
       {active && (
         <div className="mt-6 space-y-4">
-          <div className="rounded-lg border border-slate-100 bg-slate-50/90 p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">This focus</p>
-            <div className="mt-2 flex flex-wrap items-baseline gap-3">
-              <span className="text-3xl font-bold text-slate-900">{active.score}</span>
-              <span className="text-sm text-slate-600">{formatBandId(active.band_id)}</span>
+          {active.lens_code === "athletic_performance" && panelResultId ? (
+            <AthleticLensContextPanel
+              panelResultId={panelResultId}
+              detail={
+                active.detail_json && isAthleticLensDetailJson(active.detail_json)
+                  ? active.detail_json
+                  : null
+              }
+              compactFallback={{
+                score: active.score,
+                bandLabel: formatBandId(active.band_id),
+                summaryPlain: active.summary_plain,
+              }}
+            />
+          ) : (
+            <div className="rounded-lg border border-slate-100 bg-slate-50/90 p-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">This focus</p>
+              <div className="mt-2 flex flex-wrap items-baseline gap-3">
+                <span className="text-3xl font-bold text-slate-900">{active.score}</span>
+                <span className="text-sm text-slate-600">{formatBandId(active.band_id)}</span>
+              </div>
+              {active.description_md ? (
+                <p className="mt-3 text-sm leading-relaxed text-slate-700">
+                  {stripMdLight(active.description_md)}
+                </p>
+              ) : null}
+              <p className="mt-3 text-sm text-slate-700">{active.summary_plain}</p>
             </div>
-            {active.description_md ? (
-              <p className="mt-3 text-sm leading-relaxed text-slate-700">
-                {stripMdLight(active.description_md)}
-              </p>
-            ) : null}
-            <p className="mt-3 text-sm text-slate-700">{active.summary_plain}</p>
-          </div>
+          )}
 
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">

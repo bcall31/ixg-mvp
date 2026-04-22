@@ -18,6 +18,11 @@ import {
   ensureUnifiedInflammationSubjectForIndividual,
   resolveUnifiedTenantIdForPartner,
 } from "@/lib/unifiedInflammation";
+import {
+  computeAthleticLensDetail,
+  parseAthleticContext,
+  DEFAULT_ATHLETIC_CONTEXT,
+} from "@/lib/athleticPerformanceLens";
 
 const SCHEMA = UNIFIED_INFLAMMATION_SCHEMA;
 
@@ -314,6 +319,7 @@ export async function ingestPanelResultToUnifiedTest(
         v1_panel_result_id: panelResultId,
         v1_user_id: userId,
         source: "panel_results",
+        athletic_context: { ...DEFAULT_ATHLETIC_CONTEXT },
       },
     })
     .select("id")
@@ -385,6 +391,113 @@ export async function ingestPanelResultToUnifiedTest(
   return { ok: true, testId };
 }
 
+/**
+ * After patient updates `tests.metadata.athletic_context`, recompute athletic lens row only
+ * (readiness / profiles per athletic performance framework PDF).
+ */
+export async function recalculateAthleticLensForTestId(testId: string): Promise<{ ok: boolean; error?: string }> {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { ok: false, error: "SUPABASE_SERVICE_ROLE_KEY not configured" };
+  }
+  const admin = createAdminClient();
+  const { data: test, error: tErr } = await admin
+    .schema(SCHEMA)
+    .from("tests")
+    .select("id, tenant_id, subject_id, config_version, metadata")
+    .eq("id", testId)
+    .maybeSingle();
+  if (tErr || !test) return { ok: false, error: tErr?.message ?? "test not found" };
+
+  const configVersion = test.config_version as string;
+  const { data: activeCfg } = await admin
+    .schema(SCHEMA)
+    .from("scoring_configs")
+    .select("config_json")
+    .eq("tenant_id", test.tenant_id as string)
+    .eq("config_version", configVersion)
+    .maybeSingle();
+  const configJson = (activeCfg?.config_json ?? {}) as Record<string, unknown>;
+  const use2026 = use2026MarkerReferenceDistribution(configJson);
+  const catalogVersion = catalogConfigVersionForUnifiedConfig(configVersion);
+
+  const { data: mvRows } = await admin
+    .schema(SCHEMA)
+    .from("test_marker_values")
+    .select("marker_code, value")
+    .eq("test_id", testId);
+
+  const valueByCode = new Map<string, number>();
+  for (const r of mvRows ?? []) {
+    const row = r as { marker_code: string; value: number };
+    if (row.value != null && Number.isFinite(Number(row.value))) {
+      valueByCode.set(row.marker_code, Number(row.value));
+    }
+  }
+
+  const meta = (test.metadata ?? {}) as Record<string, unknown>;
+  const ctx = parseAthleticContext(meta.athletic_context);
+  const athletic = computeAthleticLensDetail(valueByCode, ctx, use2026);
+  const band = scoreBandFromNormalized(athletic.readinessScore, configJson);
+
+  const { data: apLens } = await admin
+    .schema(SCHEMA)
+    .from("lenses")
+    .select("id")
+    .eq("tenant_id", test.tenant_id as string)
+    .eq("config_version", catalogVersion)
+    .eq("lens_code", "athletic_performance")
+    .maybeSingle();
+
+  const { data: ldRows } = apLens?.id
+    ? await admin
+        .schema(SCHEMA)
+        .from("lens_domains")
+        .select("domain_id, weight")
+        .eq("lens_id", apLens.id as string)
+    : { data: [] as { domain_id: string; weight: number }[] };
+
+  const { data: domRows } = await admin
+    .schema(SCHEMA)
+    .from("domains")
+    .select("id, domain_code")
+    .eq("tenant_id", test.tenant_id as string)
+    .eq("config_version", catalogVersion);
+
+  const domainIdToCode = new Map(
+    (domRows ?? []).map((d) => [(d as { id: string }).id, (d as { domain_code: string }).domain_code])
+  );
+  const weights = (ldRows ?? [])
+    .map((r) => {
+      const row = r as { domain_id: string; weight: number };
+      const dc = domainIdToCode.get(row.domain_id);
+      return dc ? { domain_code: dc, weight: Number(row.weight) } : null;
+    })
+    .filter(Boolean) as { domain_code: string; weight: number }[];
+
+  await admin
+    .schema(SCHEMA)
+    .from("test_lens_results")
+    .delete()
+    .eq("test_id", testId)
+    .eq("lens_code", "athletic_performance");
+
+  const { error: insErr } = await admin.schema(SCHEMA).from("test_lens_results").insert({
+    test_id: testId,
+    lens_code: "athletic_performance",
+    score: athletic.readinessScore,
+    band_id: band.band_id,
+    summary_plain: athletic.profileTitle,
+    included_domain_codes: weights.map((w) => w.domain_code),
+    recommended_category_codes: [],
+    primary_pattern_codes: [],
+    secondary_pattern_codes: [],
+    supporting_pattern_codes: [],
+    detail_json: athletic as unknown as Record<string, unknown>,
+  });
+  if (insErr) return { ok: false, error: insErr.message };
+  return { ok: true };
+}
+
 async function executeUnifiedScoring(
   testId: string,
   tenantId: string,
@@ -397,6 +510,16 @@ async function executeUnifiedScoring(
   const admin = createAdminClient();
   const use2026 = use2026MarkerReferenceDistribution(configJson);
   const catalogVersion = catalogConfigVersionForUnifiedConfig(configVersion);
+
+  const { data: testMetaRow } = await admin
+    .schema(SCHEMA)
+    .from("tests")
+    .select("metadata")
+    .eq("id", testId)
+    .maybeSingle();
+  const athleticCtx = parseAthleticContext(
+    (testMetaRow?.metadata as Record<string, unknown> | null)?.athletic_context
+  );
 
   const markerSeverity = new Map<string, number>();
   const markerBandId = new Map<string, string>();
@@ -682,6 +805,27 @@ async function executeUnifiedScoring(
   for (const lens of lensList ?? []) {
     const lc = lens.lens_code as string;
     const weights = lensWeights.get(lc) ?? [];
+
+    if (lc === "athletic_performance") {
+      const athletic = computeAthleticLensDetail(valueByCode, athleticCtx, use2026);
+      const band = scoreBandFromNormalized(athletic.readinessScore, configJson);
+      const { error: lErr } = await admin.schema(SCHEMA).from("test_lens_results").insert({
+        test_id: testId,
+        lens_code: lc,
+        score: athletic.readinessScore,
+        band_id: band.band_id,
+        summary_plain: athletic.profileTitle,
+        included_domain_codes: weights.map((w) => w.domain_code),
+        recommended_category_codes: [],
+        primary_pattern_codes: [],
+        secondary_pattern_codes: [],
+        supporting_pattern_codes: [],
+        detail_json: athletic as unknown as Record<string, unknown>,
+      });
+      if (lErr) throw new Error(lErr.message);
+      continue;
+    }
+
     let sum = 0;
     let wsum = 0;
     for (const { domain_code, weight } of weights) {

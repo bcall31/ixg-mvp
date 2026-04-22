@@ -151,6 +151,7 @@ export function IndividualDashboardCards({
       {lensReport && lensReport.lenses.length > 0 && (
         <IndividualLensExplorer
           report={lensReport}
+          panelResultId={panelResultId ?? result.id}
           initialLensCode={initialLensCode}
           integrated
         />

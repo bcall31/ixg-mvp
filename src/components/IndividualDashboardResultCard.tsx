@@ -105,6 +105,7 @@ export function IndividualDashboardResultCard({
           {unifiedLensReport && unifiedLensReport.lenses.length > 0 ? (
             <IndividualLensExplorer
               report={unifiedLensReport}
+              panelResultId={result.id}
               initialLensCode={initialLensCode ?? null}
               integrated
               syncLensToUrl={false}

@@ -461,6 +461,8 @@ export type UnifiedV2LensTab = {
   band_id: string;
   summary_plain: string;
   included_domain_codes: string[];
+  /** Present for `athletic_performance` when migration `021` applied and ingest ran with framework. */
+  detail_json?: Record<string, unknown> | null;
 };
 
 export type UnifiedV2PatternRow = {
@@ -529,7 +531,7 @@ export async function getUnifiedV2LensReportForPanelResult(
   const { data: lensResults } = await admin
     .schema(UNIFIED_INFLAMMATION_SCHEMA)
     .from("test_lens_results")
-    .select("lens_code, score, band_id, summary_plain, included_domain_codes")
+    .select("lens_code, score, band_id, summary_plain, included_domain_codes, detail_json")
     .eq("test_id", testId);
 
   const lrMap = new Map((lensResults ?? []).map((r) => [r.lens_code as string, r]));
@@ -548,6 +550,7 @@ export async function getUnifiedV2LensReportForPanelResult(
       band_id: row.band_id as string,
       summary_plain: row.summary_plain as string,
       included_domain_codes: (row.included_domain_codes as string[]) ?? [],
+      detail_json: (row as { detail_json?: unknown }).detail_json as Record<string, unknown> | null | undefined,
     });
   }
 

@@ -26,7 +26,59 @@ export function MarkersClient({
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
 
+  const [editingMarker, setEditingMarker] = useState<MarkerRow | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editReferenceRange, setEditReferenceRange] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
   const supabase = useMemo(() => createClient(), []);
+
+  function openEdit(marker: MarkerRow) {
+    setEditingMarker(marker);
+    setEditName(marker.name);
+    setEditDescription(marker.description ?? "");
+    setEditReferenceRange(marker.reference_range ?? "");
+    setEditError(null);
+  }
+
+  function closeEdit() {
+    setEditingMarker(null);
+    setEditError(null);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingMarker) return;
+    const trimmedName = editName.trim();
+    if (!trimmedName) {
+      setEditError("Marker name is required.");
+      return;
+    }
+    setEditSaving(true);
+    setEditError(null);
+    const { data, error: err } = await supabase
+      .from("markers")
+      .update({
+        name: trimmedName,
+        description: editDescription.trim() || null,
+        reference_range: editReferenceRange.trim() || null,
+      })
+      .eq("id", editingMarker.id)
+      .select("id, name, description, reference_range")
+      .single();
+    setEditSaving(false);
+    if (err) {
+      setEditError(err.message ?? "Failed to update marker.");
+      return;
+    }
+    const row = data as MarkerRow;
+    setMarkers((prev) =>
+      prev.map((m) => (m.id === row.id ? row : m)).sort((a, b) => a.name.localeCompare(b.name))
+    );
+    closeEdit();
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -228,18 +280,98 @@ export function MarkersClient({
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(marker.id)}
-                  className="mt-1 text-xs font-medium text-red-600 hover:text-red-700"
-                >
-                  Delete
-                </button>
+                <div className="flex shrink-0 gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(marker)}
+                    className="text-xs font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(marker.id)}
+                    className="text-xs font-medium text-red-600 hover:text-red-700"
+                  >
+                    Delete
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </section>
+      {editingMarker && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          onClick={closeEdit}
+        >
+          <div
+            role="dialog"
+            aria-labelledby="edit-marker-title"
+            aria-modal="true"
+            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="edit-marker-title" className="text-sm font-semibold text-slate-900">
+              Edit marker
+            </h2>
+            <p className="mt-1 font-mono text-[11px] text-slate-400">ID: {editingMarker.id}</p>
+            <form onSubmit={handleSaveEdit} className="mt-4 space-y-4">
+              {editError && (
+                <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">{editError}</p>
+              )}
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-700">Name</label>
+                <input
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  required
+                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-700">Reference range</label>
+                <input
+                  type="text"
+                  value={editReferenceRange}
+                  onChange={(e) => setEditReferenceRange(e.target.value)}
+                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  placeholder="e.g. 0.0 - 1.4 or leave empty"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-700">Description</label>
+                <textarea
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  rows={5}
+                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  placeholder="Short explanation shown in the app where this marker appears."
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={closeEdit}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editSaving}
+                  className="rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
+                >
+                  {editSaving ? "Saving…" : "Save changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {importOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">

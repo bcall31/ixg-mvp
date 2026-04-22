@@ -1,6 +1,6 @@
 /**
  * Parser for the marker reference CSV (ixg_markers_reference.csv).
- * Columns: marker, panel_ids, full_name, description, panels_present
+ * Columns: marker, panel_ids, full_name, description, panels_present [, csp_reportable_range]
  * panel_ids: JSON array of report form types, e.g. [1, 3, 2] → 1=APX, 2=TAI, 3=WLR
  */
 
