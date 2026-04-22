@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { PanelResultView } from "@/lib/data";
-import type { UnifiedV2PanelBridge } from "@/lib/unifiedInflammation";
+import type { UnifiedV2LensReport, UnifiedV2PanelBridge } from "@/lib/unifiedInflammation";
+import { IndividualLensExplorer } from "@/components/IndividualLensExplorer";
 import { IndividualDashboardPlanActions } from "@/components/IndividualDashboardPlanActions";
 import {
   aggregateScoreFromPanels,
@@ -18,12 +19,17 @@ import { LensScoreBars } from "@/components/LensScoreBars";
 export function IndividualDashboardResultCard({
   result,
   unifiedV2,
+  unifiedLensReport,
+  initialLensCode,
   dateLabel,
   hasPlan,
   planRequested,
 }: {
   result: PanelResultView;
   unifiedV2?: UnifiedV2PanelBridge | null;
+  /** Full lens/domain/patterns when unified ingest exists (typically latest panel only). */
+  unifiedLensReport?: UnifiedV2LensReport | null;
+  initialLensCode?: string | null;
   dateLabel: string;
   hasPlan: boolean;
   planRequested: boolean;
@@ -44,7 +50,7 @@ export function IndividualDashboardResultCard({
     <div className="mt-2 rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-slate-300 hover:shadow-md">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-semibold text-slate-900">Panel report</p>
+          <p className="font-semibold text-slate-900">CoreSignals Report</p>
           <p className="mt-0.5 text-sm text-slate-600">Collected: {dateLabel || "Date pending"}</p>
         </div>
         <div className="flex min-w-0 flex-1 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
@@ -57,7 +63,7 @@ export function IndividualDashboardResultCard({
             href={`/app/history/${result.id}`}
             className="shrink-0 text-center text-sm font-medium text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-600 sm:text-right"
           >
-            View full report →
+            View full CoreSignals report →
           </Link>
         </div>
       </div>
@@ -90,11 +96,20 @@ export function IndividualDashboardResultCard({
             </div>
           )}
 
-          {hasLenses && (
+          {hasLenses && !unifiedLensReport?.lenses?.length ? (
             <div className="space-y-4 border-t border-slate-100 pt-8">
               <LensScoreBars lenses={lenses} title="Lens comparison" />
             </div>
-          )}
+          ) : null}
+
+          {unifiedLensReport && unifiedLensReport.lenses.length > 0 ? (
+            <IndividualLensExplorer
+              report={unifiedLensReport}
+              initialLensCode={initialLensCode ?? null}
+              integrated
+              syncLensToUrl={false}
+            />
+          ) : null}
         </div>
       )}
     </div>

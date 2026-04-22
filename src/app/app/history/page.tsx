@@ -18,7 +18,7 @@ export default async function HistoryPage() {
       />
       <h1 className="text-xl font-bold text-slate-900">History</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Your past panel results. Expand a report to see scores and open the full overview.
+        Your past CoreSignals reports. Expand a date to see scores and open the full overview.
       </p>
       {history.length > 0 ? (
         <HistoryListClient history={history} />

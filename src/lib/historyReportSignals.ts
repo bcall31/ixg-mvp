@@ -16,13 +16,13 @@ function firstSentence(summary: string): string {
  */
 export function signalRowsFromUnifiedLensReport(
   report: UnifiedV2LensReport,
-  panelResultId: string
+  _panelResultId: string
 ): HistoryReportSignalRow[] {
   const firstLens = report.lenses[0]?.lens_code ?? "";
   const href =
     firstLens !== ""
-      ? `/app/history/${panelResultId}?lens=${encodeURIComponent(firstLens)}`
-      : `/app/history/${panelResultId}`;
+      ? `/app?lens=${encodeURIComponent(firstLens)}`
+      : "/app";
 
   return report.patterns.map((p) => {
     const summary = typeof p.summary_plain === "string" ? p.summary_plain : "";

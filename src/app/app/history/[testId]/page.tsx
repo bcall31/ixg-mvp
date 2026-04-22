@@ -37,18 +37,10 @@ function formatDate(dateStr: string | null): string {
 
 export default async function HistoryReportPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ testId: string }>;
-  searchParams?: { lens?: string | string[] };
 }) {
   const { testId: resultId } = await params;
-  const lensParam =
-    typeof searchParams?.lens === "string"
-      ? searchParams.lens
-      : Array.isArray(searchParams?.lens)
-        ? searchParams.lens[0]
-        : undefined;
   const appUser = await getAppUser();
   if (!appUser) redirect(`/sign-in?next=/app/history/${resultId}`);
   if (appUser.profile.role !== "patient") redirect("/app");
@@ -108,12 +100,12 @@ export default async function HistoryReportPage({
         items={[
           { label: "Dashboard", href: "/app" },
           { label: "History", href: "/app/history" },
-          { label: "Report overview" },
+          { label: "CoreSignals Report" },
         ]}
       />
 
       <header>
-        <h1 className="text-xl font-bold text-slate-900">Report overview</h1>
+        <h1 className="text-xl font-bold text-slate-900">CoreSignals Report</h1>
         <p className="mt-1 text-sm text-slate-600">
           {dateLabel}
           {result.provider_name ? ` · ${result.provider_name}` : ""}
@@ -126,8 +118,6 @@ export default async function HistoryReportPage({
         overallScore={overallScore}
         overallSeverity={overallSeverity}
         hasLegacyMarkers={hasLegacyMarkers}
-        unifiedLensReport={unifiedLensReport}
-        initialLensCode={lensParam ?? null}
         signalRows={signalRows}
         markerRows={markerRows}
         interventions={interventions}

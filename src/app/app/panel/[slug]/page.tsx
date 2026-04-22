@@ -83,7 +83,7 @@ export default async function PanelDetailPage({
       ? [
           { label: "Dashboard", href: "/app" },
           { label: "History", href: "/app/history" },
-          { label: "Report overview", href: `/app/history/${resultIdParam}` },
+          { label: "CoreSignals Report", href: `/app/history/${resultIdParam}` },
           { label: shortLabel },
         ]
       : [
@@ -98,8 +98,8 @@ export default async function PanelDetailPage({
       <header>
         <h1 className="text-xl font-bold text-slate-900">{title}</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Panel detail for this lab report. Open a score from your report overview to see markers and
-          the signal for that same test.
+          Detail for one focus area on your CoreSignals Report. Open a score from your CoreSignals Report
+          overview to see markers and the signal for that same test.
         </p>
       </header>
 

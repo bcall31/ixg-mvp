@@ -68,7 +68,7 @@ export function HistoryListClient({ history }: { history: PanelResultView[] }) {
                   href={`/app/history/${result.id}`}
                   className="inline-block rounded-lg bg-neutral-950 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
                 >
-                  View full report
+                  View CoreSignals report
                 </Link>
               </div>
             )}

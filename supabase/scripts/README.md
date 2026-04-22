@@ -3,7 +3,7 @@
 Use this folder for **manual / utility SQL only**.  
 For schema/state changes, prefer numbered files in `supabase/migrations`.
 
-For a **single-file** bootstrap (migrations + scripts + marker CSV seed), see [`../drop-in/full_schema_and_seed.sql`](../drop-in/full_schema_and_seed.sql).
+For **dev-branch env + migrations checklist + optional single-file SQL**, see [`../drop-in/README.md`](../drop-in/README.md). For the legacy monolith bootstrap only, see [`../drop-in/full_schema_and_seed.sql`](../drop-in/full_schema_and_seed.sql).
 
 ## Recommended Order (fresh environment)
 

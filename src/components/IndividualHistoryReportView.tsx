@@ -3,9 +3,7 @@
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import type { ResultInterventions } from "@/lib/interventions";
-import type { UnifiedV2LensReport } from "@/lib/unifiedInflammation";
 import type { SupplementationWirePayload } from "@/lib/supplementationInterventionsCore";
-import { IndividualLensExplorer } from "@/components/IndividualLensExplorer";
 import { ResultInterventionsSection } from "@/components/ResultInterventionsSection";
 import { SupplementationInterventionsPanel } from "@/components/SupplementationInterventionsPanel";
 import { RequestPlanButton } from "@/app/app/plan/RequestPlanButton";
@@ -37,8 +35,6 @@ type IndividualHistoryReportViewProps = {
   overallScore: number;
   overallSeverity: ScoreSeverity;
   hasLegacyMarkers: boolean;
-  unifiedLensReport: UnifiedV2LensReport | null;
-  initialLensCode: string | null;
   signalRows: HistoryReportSignalRow[];
   markerRows: HistoryReportMarkerRow[];
   interventions: ResultInterventions;
@@ -113,8 +109,6 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
     overallScore,
     overallSeverity,
     hasLegacyMarkers,
-    unifiedLensReport,
-    initialLensCode,
     signalRows,
     markerRows,
     interventions,
@@ -174,20 +168,6 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
           </p>
         </div>
       </StaticSection>
-
-      {unifiedLensReport && unifiedLensReport.lenses.length > 0 ? (
-        <StaticSection
-          title="How we read this report"
-          subtitle="Lenses, domains, and signal patterns for this test (unified inflammation view)."
-        >
-          <IndividualLensExplorer
-            report={unifiedLensReport}
-            initialLensCode={initialLensCode}
-            integrated={false}
-            showTitle={false}
-          />
-        </StaticSection>
-      ) : null}
 
       {hasLegacyMarkers ? (
         hasMarkers ? (

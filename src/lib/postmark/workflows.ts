@@ -145,13 +145,13 @@ export async function emailPatientTestResultsReady(
   const origin = resolveOrigin(params.origin);
   const reportPath = `/app/history/${params.panelResultId}`;
   const reportUrl = origin ? `${origin}${reportPath}` : "";
-  const subject = "Your test results are ready";
+  const subject = "Your CoreSignals results are ready";
 
-  const lead = `Your BioSignals test results for ${params.dateLabel} are available in the app.`;
+  const lead = `Your CoreSignals Report for ${params.dateLabel} is available in the app.`;
 
   const text = `${lead}${
     reportUrl
-      ? `\n\nView your report:\n${reportUrl}`
+      ? `\n\nView your CoreSignals report:\n${reportUrl}`
       : origin
         ? `\n\nSign in: ${origin}/sign-in`
         : ""
@@ -159,7 +159,7 @@ export async function emailPatientTestResultsReady(
 
   const html = `<p>${escapeHtml(lead)}</p>${
     reportUrl
-      ? `<p><a href="${escapeHtml(reportUrl)}" style="color:#2563eb;font-weight:600;">View your report</a></p>`
+      ? `<p><a href="${escapeHtml(reportUrl)}" style="color:#2563eb;font-weight:600;">View your CoreSignals report</a></p>`
       : origin
         ? `<p><a href="${escapeHtml(`${origin}/sign-in`)}">Sign in to the app</a></p>`
         : ""
@@ -253,8 +253,8 @@ export async function emailPatientOptimizationPlanPublished(
 
     const lead =
       variant === "updated"
-        ? `Your provider updated your optimization plan for your ${params.dateLabel} test report.`
-        : `You have a new optimization plan for your ${params.dateLabel} test report.`;
+        ? `Your provider updated your optimization plan for your ${params.dateLabel} CoreSignals Report.`
+        : `You have a new optimization plan for your ${params.dateLabel} CoreSignals Report.`;
 
     const text = `${lead}${
       planUrl

@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
-import { getUnifiedV2BridgeForPanelResults } from "@/lib/unifiedInflammation";
+import {
+  getUnifiedV2BridgeForPanelResults,
+  getUnifiedV2LensReportForPanelResult,
+} from "@/lib/unifiedInflammation";
 import {
   getGuidanceFlagsForResults,
   getPlanRequestFlagsForResults,
@@ -32,7 +35,11 @@ function greeting(): string {
   return "Good Evening";
 }
 
-export default async function AppDashboardPage() {
+export default async function AppDashboardPage({
+  searchParams,
+}: {
+  searchParams?: { lens?: string | string[] };
+}) {
   const appUser = await getAppUser();
   if (!appUser) return null;
 
@@ -54,6 +61,22 @@ export default async function AppDashboardPage() {
           latestTwo.map((r) => r.id)
         )
       : new Map();
+
+  const lensParam =
+    typeof searchParams?.lens === "string"
+      ? searchParams.lens
+      : Array.isArray(searchParams?.lens)
+        ? searchParams.lens[0]
+        : undefined;
+
+  const latestUnifiedLensReport =
+    unifiedUiEnabled && appUser.profile.role === "patient" && latestTwo.length > 0
+      ? await getUnifiedV2LensReportForPanelResult(
+          appUser.id,
+          appUser.profile.partner_id,
+          latestTwo[0].id
+        )
+      : null;
 
   const planResultIds = latestTwo.map((r) => r.id);
   const guidanceFlags =
@@ -129,6 +152,8 @@ export default async function AppDashboardPage() {
               result={result}
               sectionLabel={idx === 0 ? "Most recent panel" : "Previous panel"}
               unifiedV2={unifiedByPanel.get(result.id)}
+              unifiedLensReport={idx === 0 ? latestUnifiedLensReport : null}
+              initialLensCode={idx === 0 ? (lensParam ?? null) : null}
               hasPlan={guidanceFlags.get(result.id) ?? false}
               planRequested={planRequestFlags.get(result.id) ?? false}
             />

@@ -110,7 +110,7 @@ export async function GET(
     let y = margin;
 
     doc.setFontSize(16);
-    doc.text("Panel report export", margin, y);
+    doc.text("CoreSignals Report", margin, y);
     y += 28;
 
     doc.setFontSize(10);

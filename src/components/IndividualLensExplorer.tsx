@@ -31,11 +31,14 @@ export function IndividualLensExplorer({
   initialLensCode,
   integrated = true,
   showTitle = true,
+  syncLensToUrl = true,
 }: {
   report: UnifiedV2LensReport;
   initialLensCode?: string | null;
   integrated?: boolean;
   showTitle?: boolean;
+  /** When false, lens selection stays in component state (e.g. dashboard); no `?lens=` URL updates. */
+  syncLensToUrl?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -67,6 +70,7 @@ export function IndividualLensExplorer({
 
   function selectLens(code: string) {
     setSelected(code);
+    if (!syncLensToUrl) return;
     const params = new URLSearchParams();
     params.set("lens", code);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });

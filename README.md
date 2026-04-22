@@ -54,6 +54,8 @@ If `npm install` still fails, delete any stale `package-lock.json` and reinstall
 
 ### 3) Configure environment
 
+**One-stop checklist** (Supabase **dev branch** vs prod, matching API keys, migrations order, optional SQL bootstrap): see **`supabase/drop-in/README.md`** and copy **`supabase/drop-in/env.local.example`** → `.env.local` at the repo root.
+
 Create/update `.env.local` with at least:
 
 ```bash
@@ -135,6 +137,9 @@ Current required baseline in this repo:
 14. `014_marker_reference_ranges_2026_04.sql` (reference tables + graph provenance in `unified_inflammation`)
 15. `015_seed_marker_reference_ranges_2026_04.sql` (seed `marker_reference_ranges` / aliases for `tenant_ixg`, version `2026.04`)
 16. `016_scoring_config_2_1_0_reference_2026_04.sql` (activate scoring config **2.1.0** with `reference_distribution_version: "2026.04"`)
+17. `017_compound_marker_codes_align_canonical_il6.sql`
+18. `019_ixg_supplementation_framework_2026_04_full_mappings.sql`
+19. `020_lens_descriptions_metabolic_adaptation_athletic_2026_04.sql`
 
 If your database already recorded the older split migrations (`004_unified_inflammation_v2_schema` through `012_notifications_read_policy`), keep that history; do not re-apply the combined files as new versions without using Supabase migration repair or a fresh database.
 

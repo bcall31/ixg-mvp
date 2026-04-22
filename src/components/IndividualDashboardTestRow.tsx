@@ -1,5 +1,5 @@
 import type { PanelResultView } from "@/lib/data";
-import type { UnifiedV2PanelBridge } from "@/lib/unifiedInflammation";
+import type { UnifiedV2LensReport, UnifiedV2PanelBridge } from "@/lib/unifiedInflammation";
 import { IndividualDashboardResultCard } from "@/components/IndividualDashboardResultCard";
 
 function formatCollectedDate(dateStr: string | null): string {
@@ -15,12 +15,16 @@ export function IndividualDashboardTestRow({
   result,
   sectionLabel,
   unifiedV2,
+  unifiedLensReport,
+  initialLensCode,
   hasPlan,
   planRequested,
 }: {
   result: PanelResultView;
   sectionLabel: string;
   unifiedV2?: UnifiedV2PanelBridge | null;
+  unifiedLensReport?: UnifiedV2LensReport | null;
+  initialLensCode?: string | null;
   hasPlan: boolean;
   planRequested: boolean;
 }) {
@@ -33,6 +37,8 @@ export function IndividualDashboardTestRow({
     <IndividualDashboardResultCard
       result={result}
       unifiedV2={unifiedV2}
+      unifiedLensReport={unifiedLensReport}
+      initialLensCode={initialLensCode}
       dateLabel={dateLabel}
       hasPlan={hasPlan}
       planRequested={planRequested}
