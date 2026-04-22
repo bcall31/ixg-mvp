@@ -4,7 +4,7 @@ Partner-branded web app for patient-facing biomarker results, provider workflows
 
 ## What The App Does 
 
-- **Patient experience**
+- **Patient experience** 
   - Dashboard with latest result summary and integrated score.
   - History and trend tracking across test dates.
   - Per-test optimization plan view.
