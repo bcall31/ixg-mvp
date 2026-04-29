@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useMemo, useState } from "react";
 import Link from "next/link";
 import type { ResultInterventions } from "@/lib/interventions";
 import type { SupplementationWirePayload } from "@/lib/supplementationInterventionsCore";
@@ -120,6 +120,45 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
 
   const hasSignals = signalRows.length > 0;
   const hasMarkers = markerRows.length > 0;
+  const [markerSort, setMarkerSort] = useState<{
+    key: "name" | "foldValue" | "focusLabel";
+    direction: "asc" | "desc";
+  }>({ key: "name", direction: "asc" });
+
+  const sortedMarkerRows = useMemo(() => {
+    const rows = [...markerRows];
+    rows.sort((a, b) => {
+      let base = 0;
+      if (markerSort.key === "name") {
+        base = a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+      } else if (markerSort.key === "focusLabel") {
+        base = a.focusLabel.localeCompare(b.focusLabel, undefined, { sensitivity: "base" });
+      } else {
+        const av = a.foldValue;
+        const bv = b.foldValue;
+        if (av == null && bv == null) base = 0;
+        else if (av == null) base = 1;
+        else if (bv == null) base = -1;
+        else base = av - bv;
+      }
+      return markerSort.direction === "asc" ? base : -base;
+    });
+    return rows;
+  }, [markerRows, markerSort]);
+
+  function onMarkerSort(key: "name" | "foldValue" | "focusLabel") {
+    setMarkerSort((prev) => {
+      if (prev.key === key) {
+        return { key, direction: prev.direction === "asc" ? "desc" : "asc" };
+      }
+      return { key, direction: "asc" };
+    });
+  }
+
+  function sortIndicator(key: "name" | "foldValue" | "focusLabel"): string {
+    if (markerSort.key !== key) return "";
+    return markerSort.direction === "asc" ? " ▲" : " ▼";
+  }
 
   return (
     <div className="w-full min-w-0 space-y-4">
@@ -195,14 +234,34 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
               <table className="min-w-full text-left text-sm text-slate-700">
                 <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="px-3 py-2">Biomarker</th>
-                    <th className="px-3 py-2">Fold</th>
+                    <th className="px-3 py-2">
+                      <button type="button" className="hover:text-slate-700" onClick={() => onMarkerSort("name")}>
+                        Biomarker{sortIndicator("name")}
+                      </button>
+                    </th>
+                    <th className="px-3 py-2">
+                      <button
+                        type="button"
+                        className="hover:text-slate-700"
+                        onClick={() => onMarkerSort("foldValue")}
+                      >
+                        Fold{sortIndicator("foldValue")}
+                      </button>
+                    </th>
                     <th className="px-3 py-2">Reference</th>
-                    <th className="px-3 py-2">Focus area</th>
+                    <th className="px-3 py-2">
+                      <button
+                        type="button"
+                        className="hover:text-slate-700"
+                        onClick={() => onMarkerSort("focusLabel")}
+                      >
+                        Focus area{sortIndicator("focusLabel")}
+                      </button>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {markerRows.map((m, i) => {
+                  {sortedMarkerRows.map((m, i) => {
                     const level = foldThreeLevelFromFoldAndCode(
                       m.foldValue,
                       canonicalMarkerCodeFromV1Label(m.name)

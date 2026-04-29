@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
-import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
+import { getAppUser, getPanelResultsHistoryForUser, type PanelResultView } from "@/lib/data";
+import { getPatientExperienceBundle, patientScoreNarrative } from "@/lib/patientExperience";
 import {
   getUnifiedV2BridgeForPanelResults,
   getUnifiedV2LensReportForPanelResult,
+  type UnifiedV2PanelBridge,
 } from "@/lib/unifiedInflammation";
+import { aggregateScoreFromPanels, severityFromScore, severityLabel } from "@/lib/panelScore";
 import {
   getGuidanceFlagsForResults,
   getPlanRequestFlagsForResults,
@@ -33,6 +36,20 @@ function greeting(): string {
   if (h < 12) return "Good Morning";
   if (h < 17) return "Good Afternoon";
   return "Good Evening";
+}
+
+function scoreNarrativeForDashboardRow(
+  result: PanelResultView,
+  unifiedV2: UnifiedV2PanelBridge | null | undefined
+): { headline: string; means: string } | null {
+  const lenses = unifiedV2?.lenses ?? [];
+  const hasLegacy = result.panels.length > 0;
+  const hasLenses = lenses.length > 0;
+  if (!hasLegacy && !hasLenses) return null;
+  const overall = hasLegacy
+    ? aggregateScoreFromPanels(result.panels)
+    : Math.round(lenses.reduce((a, l) => a + l.score, 0) / Math.max(lenses.length, 1));
+  return patientScoreNarrative(overall, severityLabel(severityFromScore(overall)));
 }
 
 export default async function AppDashboardPage({
@@ -77,6 +94,15 @@ export default async function AppDashboardPage({
           latestTwo[0].id
         )
       : null;
+
+  const experienceBundles =
+    unifiedUiEnabled && appUser.profile.role === "patient" && latestTwo.length > 0
+      ? await Promise.all(
+          latestTwo.map((r) =>
+            getPatientExperienceBundle(appUser.id, appUser.profile.partner_id, r.id)
+          )
+        )
+      : [];
 
   const planResultIds = latestTwo.map((r) => r.id);
   const guidanceFlags =
@@ -156,6 +182,10 @@ export default async function AppDashboardPage({
               initialLensCode={idx === 0 ? (lensParam ?? null) : null}
               hasPlan={guidanceFlags.get(result.id) ?? false}
               planRequested={planRequestFlags.get(result.id) ?? false}
+              scoreNarrative={scoreNarrativeForDashboardRow(result, unifiedByPanel.get(result.id))}
+              patientBundle={
+                unifiedUiEnabled ? (experienceBundles[idx] ?? null) : null
+              }
             />
           ))}
         </div>

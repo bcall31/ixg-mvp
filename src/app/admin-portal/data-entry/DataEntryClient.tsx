@@ -78,6 +78,7 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
   const [pendingReload, setPendingReload] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  const [ingestWarning, setIngestWarning] = useState<string | null>(null);
 
   const [pdfParsed, setPdfParsed] = useState(false);
   const [parseBusy, setParseBusy] = useState(false);
@@ -303,6 +304,7 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
     e.preventDefault();
     setSaveError(null);
     setSaveSuccess(null);
+    setIngestWarning(null);
     if (!validateRequiredSampleFields()) return;
     const userId = pdfParsed ? await resolveUserForPanelSave() : await verifyUserMatch();
     if (!userId) return;
@@ -370,21 +372,25 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
       });
       const ingestJson = (await ingestRes.json().catch(() => ({}))) as { ok?: boolean; error?: string };
 
-      if (!ingestRes.ok || !ingestJson.ok) {
-        if (ingestJson.error) {
-          console.warn("[data-entry] unified v2 ingest:", ingestJson.error);
-        }
+      const hasIngestWarning = !ingestRes.ok || !ingestJson.ok;
+      if (hasIngestWarning) {
+        const warning = ingestJson.error || `Unified v2 ingest returned HTTP ${ingestRes.status}`;
+        console.warn("[data-entry] unified v2 ingest:", warning);
+        setIngestWarning(warning);
       }
-      const ingestNote =
-        !ingestRes.ok || !ingestJson.ok
-          ? " Unified v2 ingest reported a warning; check server logs if lenses do not appear."
-          : "";
-      setSaveSuccess(`Panel saved successfully.${ingestNote} Refreshing the page…`);
-      setPendingReload(true);
+
+      setSaveSuccess(
+        hasIngestWarning
+          ? "Panel saved successfully. Unified ingest needs attention (details below)."
+          : "Panel saved successfully. Refreshing the page…"
+      );
+      setPendingReload(!hasIngestWarning);
       setSaving(false);
-      window.setTimeout(() => {
-        window.location.reload();
-      }, 1800);
+      if (!hasIngestWarning) {
+        window.setTimeout(() => {
+          window.location.reload();
+        }, 1800);
+      }
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Failed to save results.");
       setSaving(false);
@@ -807,6 +813,11 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
         {saveSuccess ? (
           <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
             {saveSuccess}
+          </p>
+        ) : null}
+        {ingestWarning ? (
+          <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <strong>Unified v2 ingest warning:</strong> {ingestWarning}
           </p>
         ) : null}
         <div className="flex flex-wrap items-center justify-end gap-3">

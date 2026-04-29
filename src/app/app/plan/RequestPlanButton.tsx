@@ -63,7 +63,7 @@ export function RequestPlanButton({
           "rounded-lg bg-neutral-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60"
         }
       >
-        {submitting ? "Sending…" : "Request a Plan"}
+        {submitting ? "Sending…" : "Request a Provider Optimization Plan"}
       </button>
       {error ? <span className="text-xs text-red-600">{error}</span> : null}
     </div>

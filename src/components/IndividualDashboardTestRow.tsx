@@ -1,4 +1,5 @@
 import type { PanelResultView } from "@/lib/data";
+import type { PatientExperienceBundle } from "@/lib/patientExperience";
 import type { UnifiedV2LensReport, UnifiedV2PanelBridge } from "@/lib/unifiedInflammation";
 import { IndividualDashboardResultCard } from "@/components/IndividualDashboardResultCard";
 
@@ -19,6 +20,8 @@ export function IndividualDashboardTestRow({
   initialLensCode,
   hasPlan,
   planRequested,
+  scoreNarrative,
+  patientBundle,
 }: {
   result: PanelResultView;
   sectionLabel: string;
@@ -27,6 +30,8 @@ export function IndividualDashboardTestRow({
   initialLensCode?: string | null;
   hasPlan: boolean;
   planRequested: boolean;
+  scoreNarrative?: { headline: string; means: string } | null;
+  patientBundle?: PatientExperienceBundle | null;
 }) {
   const dateLabel =
     formatCollectedDate(result.report_date) || formatCollectedDate(result.created_at);
@@ -42,6 +47,8 @@ export function IndividualDashboardTestRow({
       dateLabel={dateLabel}
       hasPlan={hasPlan}
       planRequested={planRequested}
+      scoreNarrative={scoreNarrative}
+      patientBundle={patientBundle}
     />
   );
 
