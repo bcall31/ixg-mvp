@@ -12,13 +12,13 @@ interface Props {
 
 export function ResultInterventionsSection({
   title = "What this may mean for you",
-  hideTitle = false,
+  hideTitle = true,
   data,
 }: Props) {
   if (!data.items.length) {
     return (
       <section>
-        {!hideTitle ? <h2 className="text-sm font-semibold text-slate-800">{title}</h2> : null}
+        {!hideTitle ? <h2 className="section-heading">{title}</h2> : null}
         <p className={`text-sm text-slate-600 ${hideTitle ? "" : "mt-2"}`}>
           We&apos;re still working on personalized interpretation for these results. Discuss them with your provider for guidance.
         </p>
@@ -34,7 +34,7 @@ export function ResultInterventionsSection({
 
   return (
     <section>
-      {!hideTitle ? <h2 className="text-sm font-semibold text-slate-800">{title}</h2> : null}
+      {!hideTitle ? <h2 className="section-heading">{title}</h2> : null}
       <div className={`space-y-4 ${hideTitle ? "" : "mt-3"}`}>
         {Object.entries(itemsByCategory).map(([categoryId, items]) => {
           const categoryLabel = items[0]?.category_label ?? categoryId;
@@ -43,7 +43,7 @@ export function ResultInterventionsSection({
               key={categoryId}
               className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
             >
-              <h3 className="font-medium text-slate-800">{categoryLabel}</h3>
+              <h3 className="section-heading-sub">{categoryLabel}</h3>
               <div className="mt-2 space-y-2 text-sm text-slate-700">
                 {items.map((it) => (
                   <div key={it.id}>

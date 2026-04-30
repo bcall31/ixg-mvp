@@ -14,7 +14,7 @@ export function IndividualDashboardPlanActions({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-semibold text-slate-900">Provider optimization plan</p>
+      <p className="section-heading-sub">Provider optimization plan</p>
       <p className="text-sm text-slate-600">
         Get a personalized plan created by your provider based on your full results and health goals.
       </p>

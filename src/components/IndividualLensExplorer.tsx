@@ -78,7 +78,9 @@ export function IndividualLensExplorer({
   function selectLens(code: string) {
     setSelected(code);
     if (!syncLensToUrl) return;
-    const params = new URLSearchParams();
+    const params = new URLSearchParams(
+      typeof window !== "undefined" ? window.location.search : ""
+    );
     params.set("lens", code);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
@@ -102,7 +104,7 @@ export function IndividualLensExplorer({
     <div className={shell}>
       {showTitle ? (
         <>
-          <p className="text-sm font-semibold text-slate-800">How we read your inflammation</p>
+          <p className="section-heading">How we read your inflammation</p>
           <p className="mt-1 text-xs text-slate-500">
             Same lab data as above—compare lenses below, then read domains for the selected view (education
             only).
@@ -152,9 +154,7 @@ export function IndividualLensExplorer({
           )}
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Domains in this focus
-            </h3>
+            <h3 className="section-heading-sub">Domains in this focus</h3>
             {domains.length > 0 ? (
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                 {domains.map((d) => (
@@ -177,9 +177,7 @@ export function IndividualLensExplorer({
 
           {patterns.length > 0 && (
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Signal patterns (this lens)
-              </h3>
+              <h3 className="section-heading-sub">Signal patterns (this lens)</h3>
               <ul className="mt-2 space-y-2">
                 {patterns.map((p) => (
                   <li

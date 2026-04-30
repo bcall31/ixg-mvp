@@ -1,6 +1,6 @@
 import type { PanelResultView } from "@/lib/data";
 import type { PatientExperienceBundle } from "@/lib/patientExperience";
-import type { UnifiedV2LensReport, UnifiedV2PanelBridge } from "@/lib/unifiedInflammation";
+import type { UnifiedV2PanelBridge } from "@/lib/unifiedInflammation";
 import { IndividualDashboardResultCard } from "@/components/IndividualDashboardResultCard";
 
 function formatCollectedDate(dateStr: string | null): string {
@@ -16,8 +16,6 @@ export function IndividualDashboardTestRow({
   result,
   sectionLabel,
   unifiedV2,
-  unifiedLensReport,
-  initialLensCode,
   hasPlan,
   planRequested,
   scoreNarrative,
@@ -26,8 +24,6 @@ export function IndividualDashboardTestRow({
   result: PanelResultView;
   sectionLabel: string;
   unifiedV2?: UnifiedV2PanelBridge | null;
-  unifiedLensReport?: UnifiedV2LensReport | null;
-  initialLensCode?: string | null;
   hasPlan: boolean;
   planRequested: boolean;
   scoreNarrative?: { headline: string; means: string } | null;
@@ -42,8 +38,6 @@ export function IndividualDashboardTestRow({
     <IndividualDashboardResultCard
       result={result}
       unifiedV2={unifiedV2}
-      unifiedLensReport={unifiedLensReport}
-      initialLensCode={initialLensCode}
       dateLabel={dateLabel}
       hasPlan={hasPlan}
       planRequested={planRequested}
@@ -55,7 +49,7 @@ export function IndividualDashboardTestRow({
   if (isPrevious) {
     return (
       <details className="group rounded-xl border border-slate-200 bg-slate-50/40">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold text-slate-800 transition hover:bg-slate-100/80">
+        <summary className="section-heading-accordion flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-100/80">
           <span>{sectionLabel}</span>
           <span className="text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
             ▼
@@ -68,7 +62,7 @@ export function IndividualDashboardTestRow({
 
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-semibold text-slate-800">{sectionLabel}</h2>
+      <h2 className="section-heading">{sectionLabel}</h2>
       {card}
     </section>
   );

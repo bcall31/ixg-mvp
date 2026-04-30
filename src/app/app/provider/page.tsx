@@ -14,7 +14,7 @@ export default async function ProviderSettingsPage() {
   if (!appUser.profile.partner_id) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-8">
-        <h1 className="text-xl font-bold text-slate-900">Provider settings</h1>
+        <h1 className="page-title">Provider settings</h1>
         <p className="mt-2 text-slate-600">
           Your account is not linked to a provider organization yet. Contact your administrator.
         </p>
@@ -31,7 +31,7 @@ export default async function ProviderSettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="text-xl font-bold text-slate-900">Provider settings</h1>
+      <h1 className="page-title">Provider settings</h1>
       <p className="mt-1 text-sm text-slate-600">
         Manage your branding, logo, and CTA links. These settings control how individuals see your program.
       </p>

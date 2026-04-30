@@ -15,7 +15,7 @@ export default async function ProviderDashboardPage() {
   if (!appUser.profile.partner_id) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-6">
-        <h1 className="text-xl font-bold text-slate-900">Dashboard</h1>
+        <h1 className="page-title">Dashboard</h1>
         <p className="mt-1 text-sm text-slate-600">
           Your account is not yet linked to a provider organization. Contact your administrator to
           connect your account.
@@ -129,7 +129,7 @@ export default async function ProviderDashboardPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
-      <h1 className="text-xl font-bold text-slate-900">Provider dashboard</h1>
+      <h1 className="page-title">Provider dashboard</h1>
       <p className="mt-1 text-sm text-slate-600">
         High-level view of your program&apos;s activity for {appUser.partnerName}.
       </p>

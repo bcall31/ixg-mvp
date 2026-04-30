@@ -41,7 +41,7 @@ export default async function PlanPage({
       <IndividualBreadcrumbs
         items={[{ label: "Dashboard", href: "/app" }, { label: "Optimization plan" }]}
       />
-      <h1 className="text-xl font-bold text-slate-900">Provider guidance</h1>
+      <h1 className="page-title">Provider guidance</h1>
       <p className="mt-1 text-sm text-slate-600">
         Educational notes from your care team for each lab report—not medical advice or a treatment plan.
       </p>

@@ -15,7 +15,7 @@ export default async function TrendsPage() {
       <IndividualBreadcrumbs
         items={[{ label: "Dashboard", href: "/app" }, { label: "Trends" }]}
       />
-      <h1 className="text-xl font-bold text-slate-900">Biological Trend Tracking</h1>
+      <h1 className="page-title">Biological Trend Tracking</h1>
       <p className="mt-1 text-sm text-slate-600">
         Your progress over time for key scores. Retest periodically to see trends.
       </p>

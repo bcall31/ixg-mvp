@@ -16,7 +16,7 @@ export default async function HistoryPage() {
       <IndividualBreadcrumbs
         items={[{ label: "Dashboard", href: "/app" }, { label: "History" }]}
       />
-      <h1 className="text-xl font-bold text-slate-900">History</h1>
+      <h1 className="page-title">History</h1>
       <p className="mt-1 text-sm text-slate-600">
         Your past CoreSignals reports. Expand a date to see scores and open the full overview.
       </p>

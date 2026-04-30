@@ -180,9 +180,7 @@ export function SupplementationInterventionsPanel({
 
       {topRecommendations.length > 0 ? (
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Top {topRecommendations.length} across elevated markers
-          </p>
+          <p className="section-heading-sub">Top {topRecommendations.length} across elevated markers</p>
           <ol className="mt-2 list-none space-y-2">
             {topRecommendations.map((t, i) => (
               <RankedRow key={t.compound_code} item={t} rank={i + 1} />
@@ -198,7 +196,7 @@ export function SupplementationInterventionsPanel({
 
       {showMoreSection ? (
         <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50">
+          <summary className="section-heading-accordion flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50">
             <span>
               {restRanked.length > 0 && hasBiomarkerDetail
                 ? `More ranked compounds (${restRanked.length}) & biomarker detail`

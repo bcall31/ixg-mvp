@@ -48,9 +48,7 @@ export function PatientV3ExperienceSection({ bundle }: { bundle: PatientExperien
     <div className="space-y-8 border-t border-slate-100 pt-8">
       {priorities.length > 0 ? (
         <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Top biological priorities
-          </h3>
+          <h3 className="section-heading">Top biological priorities</h3>
           <ul className="mt-3 space-y-3">
             {priorities.map((p) => (
               <li
@@ -107,9 +105,7 @@ export function PatientV3ExperienceSection({ bundle }: { bundle: PatientExperien
 
       {topInterventions.length > 0 ? (
         <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Top interventions across your biology
-          </h3>
+          <h3 className="section-heading">Top interventions across your biology</h3>
           <p className="mt-1 text-sm text-slate-600">
             Based on how strongly your elevated signals connect to education topics in our library.
           </p>
@@ -126,7 +122,7 @@ export function PatientV3ExperienceSection({ bundle }: { bundle: PatientExperien
 
       {retest ? (
         <section className="rounded-xl border border-emerald-100 bg-emerald-50/50 px-4 py-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-emerald-900">When to retest</h3>
+          <h3 className="section-heading text-emerald-950">When to retest</h3>
           <p className="mt-2 text-sm text-emerald-950">{retest.message}</p>
           <p className="mt-1 text-xs text-emerald-800">
             Suggested window: about {retest.recommended_weeks} weeks (6–8 week range) after changes begin.

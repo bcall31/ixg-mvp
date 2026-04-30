@@ -13,7 +13,7 @@ export default async function PatientsPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-bold text-slate-900">Individuals</h1>
+      <h1 className="page-title">Individuals</h1>
       <p className="mt-1 text-sm text-slate-600">
         View results for individuals in your program and invite new individuals.
       </p>

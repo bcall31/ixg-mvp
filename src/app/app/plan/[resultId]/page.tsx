@@ -45,7 +45,7 @@ export default async function PlanDetailPage({
       />
 
       <header>
-        <h1 className="text-xl font-bold text-slate-900">
+        <h1 className="page-title">
           {plan?.title?.trim() || "Provider guidance"}
         </h1>
         <p className="mt-1 text-sm text-slate-600">Test date: {dateLabel}</p>

@@ -1,11 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAppUser, getPanelResultsHistoryForUser, type PanelResultView } from "@/lib/data";
 import { getPatientExperienceBundle, patientScoreNarrative } from "@/lib/patientExperience";
-import {
-  getUnifiedV2BridgeForPanelResults,
-  getUnifiedV2LensReportForPanelResult,
-  type UnifiedV2PanelBridge,
-} from "@/lib/unifiedInflammation";
+import { getUnifiedV2BridgeForPanelResults, type UnifiedV2PanelBridge } from "@/lib/unifiedInflammation";
 import { aggregateScoreFromPanels, severityFromScore, severityLabel } from "@/lib/panelScore";
 import {
   getGuidanceFlagsForResults,
@@ -52,11 +48,7 @@ function scoreNarrativeForDashboardRow(
   return patientScoreNarrative(overall, severityLabel(severityFromScore(overall)));
 }
 
-export default async function AppDashboardPage({
-  searchParams,
-}: {
-  searchParams?: { lens?: string | string[] };
-}) {
+export default async function AppDashboardPage() {
   const appUser = await getAppUser();
   if (!appUser) return null;
 
@@ -78,22 +70,6 @@ export default async function AppDashboardPage({
           latestTwo.map((r) => r.id)
         )
       : new Map();
-
-  const lensParam =
-    typeof searchParams?.lens === "string"
-      ? searchParams.lens
-      : Array.isArray(searchParams?.lens)
-        ? searchParams.lens[0]
-        : undefined;
-
-  const latestUnifiedLensReport =
-    unifiedUiEnabled && appUser.profile.role === "patient" && latestTwo.length > 0
-      ? await getUnifiedV2LensReportForPanelResult(
-          appUser.id,
-          appUser.profile.partner_id,
-          latestTwo[0].id
-        )
-      : null;
 
   const experienceBundles =
     unifiedUiEnabled && appUser.profile.role === "patient" && latestTwo.length > 0
@@ -149,7 +125,7 @@ export default async function AppDashboardPage({
     <>
       <IndividualBreadcrumbs items={[{ label: "Dashboard" }]} />
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="page-title">
           {greeting()}, {firstName}
         </h1>
         {appUser.profile.partner_id ? (
@@ -178,8 +154,6 @@ export default async function AppDashboardPage({
               result={result}
               sectionLabel={idx === 0 ? "Most recent panel" : "Previous panel"}
               unifiedV2={unifiedByPanel.get(result.id)}
-              unifiedLensReport={idx === 0 ? latestUnifiedLensReport : null}
-              initialLensCode={idx === 0 ? (lensParam ?? null) : null}
               hasPlan={guidanceFlags.get(result.id) ?? false}
               planRequested={planRequestFlags.get(result.id) ?? false}
               scoreNarrative={scoreNarrativeForDashboardRow(result, unifiedByPanel.get(result.id))}
