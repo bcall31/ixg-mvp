@@ -55,6 +55,12 @@ export type IndividualHistoryReportViewProps =
   | IndividualHistoryReportFullProps
   | IndividualHistoryReportMarkersOnlyProps;
 
+function isMarkersOnlyLayout(
+  p: IndividualHistoryReportViewProps
+): p is IndividualHistoryReportMarkersOnlyProps {
+  return "layout" in p && p.layout === "markersOnly";
+}
+
 function StaticSection({
   title,
   subtitle,
@@ -310,7 +316,7 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
     return markerSort.direction === "asc" ? " ▲" : " ▼";
   }
 
-  if (props.layout === "markersOnly") {
+  if (isMarkersOnlyLayout(props)) {
     const hasMarkers = markerRows.length > 0;
     return (
       <div className="w-full min-w-0 space-y-4">
