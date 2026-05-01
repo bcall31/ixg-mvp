@@ -467,7 +467,7 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
         title="What this may mean for you"
         subtitle="Educational suggestions based on your score band — not medical advice."
       >
-        <ResultInterventionsSection hideTitle data={interventions} />
+        <ResultInterventionsSection hideTitle areasHeadingLevel="h3" data={interventions} />
       </StaticSection>
 
       <StaticSection

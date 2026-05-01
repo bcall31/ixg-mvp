@@ -4,13 +4,13 @@ import {
   getPanelResultByIdForUser,
   getPanelResultsHistoryForUser,
 } from "@/lib/data";
-import {
-  getUnifiedV2BridgeForPanelResults,
-  getUnifiedV2LensReportForPanelResult,
-  type UnifiedV2PanelBridge,
-} from "@/lib/unifiedInflammation";
-import { IndividualLensExplorer } from "@/components/IndividualLensExplorer";
-import { LensScoreBars } from "@/components/LensScoreBars";
+// import {
+//   getUnifiedV2BridgeForPanelResults,
+//   getUnifiedV2LensReportForPanelResult,
+//   type UnifiedV2PanelBridge,
+// } from "@/lib/unifiedInflammation";
+// import { IndividualLensExplorer } from "@/components/IndividualLensExplorer";
+// import { LensScoreBars } from "@/components/LensScoreBars";
 import { getInterventionsForResult } from "@/lib/interventions";
 import { getSupplementationWirePayload } from "@/lib/supplementationInterventionsServer";
 import { SupplementationInterventionsPanel } from "@/components/SupplementationInterventionsPanel";
@@ -38,7 +38,7 @@ function formatReportDate(reportDate: string | null, createdAt: string): string 
 export default async function InsightsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ resultId?: string | string[]; lens?: string | string[] }>;
+  searchParams?: Promise<{ resultId?: string | string[] }>;
 }) {
   const appUser = await getAppUser();
   if (!appUser || appUser.profile.role !== "patient") {
@@ -48,12 +48,6 @@ export default async function InsightsPage({
   const params = await searchParams;
   const resultIdParam =
     params?.resultId && typeof params.resultId === "string" ? params.resultId : null;
-  const lensParam =
-    params?.lens && typeof params.lens === "string"
-      ? params.lens
-      : Array.isArray(params?.lens)
-        ? params.lens[0]
-        : null;
 
   const history = await getPanelResultsHistoryForUser(appUser.id);
   const latest = history.at(-1);
@@ -81,17 +75,17 @@ export default async function InsightsPage({
   const reportDateLabel = formatReportDate(target.report_date, target.created_at);
   const forThisReport = resultIdParam != null;
 
-  const unifiedUiEnabled = process.env.NEXT_PUBLIC_UNIFIED_INFLAMMATION_UI === "true";
-  let unifiedLensReport: Awaited<ReturnType<typeof getUnifiedV2LensReportForPanelResult>> = null;
-  let unifiedBridge: UnifiedV2PanelBridge | undefined;
-  if (unifiedUiEnabled) {
-    const [report, bridgeMap] = await Promise.all([
-      getUnifiedV2LensReportForPanelResult(appUser.id, appUser.profile.partner_id, target.id),
-      getUnifiedV2BridgeForPanelResults(appUser.id, appUser.profile.partner_id, [target.id]),
-    ]);
-    unifiedLensReport = report;
-    unifiedBridge = bridgeMap.get(target.id);
-  }
+  // const unifiedUiEnabled = process.env.NEXT_PUBLIC_UNIFIED_INFLAMMATION_UI === "true";
+  // let unifiedLensReport: Awaited<ReturnType<typeof getUnifiedV2LensReportForPanelResult>> = null;
+  // let unifiedBridge: UnifiedV2PanelBridge | undefined;
+  // if (unifiedUiEnabled) {
+  //   const [report, bridgeMap] = await Promise.all([
+  //     getUnifiedV2LensReportForPanelResult(appUser.id, appUser.profile.partner_id, target.id),
+  //     getUnifiedV2BridgeForPanelResults(appUser.id, appUser.profile.partner_id, [target.id]),
+  //   ]);
+  //   unifiedLensReport = report;
+  //   unifiedBridge = bridgeMap.get(target.id);
+  // }
 
   const [interventions, supplementation] = await Promise.all([
     getInterventionsForResult(target, appUser.profile.partner_id),
@@ -126,6 +120,7 @@ export default async function InsightsPage({
             : "Interpretations and behavioral factors to consider based on your latest results."}
       </p>
 
+      {/* Detailed biology (lens explorer) — temporarily removed; replacement planned.
       {unifiedUiEnabled && unifiedLensReport && unifiedLensReport.lenses.length > 0 ? (
         <section className="mt-8 space-y-3">
           <h2 className="section-heading">Detailed biology</h2>
@@ -152,29 +147,39 @@ export default async function InsightsPage({
           </div>
         </section>
       ) : null}
+      */}
 
       <div className="mt-6">
         <ResultInterventionsSection data={interventions} />
       </div>
       {supplementation.elevatedMarkers.length > 0 ? (
-        <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="section-heading">Supplementation & IV therapy</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            {forThisReport
-              ? "Educational references for above-reference markers on this panel."
-              : "Educational references for above-reference markers on your latest panel."}
-          </p>
-          <div className="mt-3">
-            {!supplementation.hasData ? (
-              <p className="text-sm text-slate-600">
-                We don't have educational supplement or IV therapy references in the app for these markers yet.
-                Ask your provider what might be worth discussing for your results.
+        <section className="mt-6">
+          <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <summary className="section-heading-accordion flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+              <span>Special Interventions for You</span>
+              <span className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
+                ▼
+              </span>
+            </summary>
+            <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+              <p className="text-xs text-slate-500">
+                {forThisReport
+                  ? "Educational references for above-reference markers on this panel."
+                  : "Educational references for above-reference markers on your latest panel."}
               </p>
-            ) : (
-              <SupplementationInterventionsPanel payload={supplementation} variant="compact" />
-            )}
-          </div>
-        </div>
+              <div className="mt-3">
+                {!supplementation.hasData ? (
+                  <p className="text-sm text-slate-600">
+                    We don't have educational supplement or IV therapy references in the app for these markers yet.
+                    Ask your provider what might be worth discussing for your results.
+                  </p>
+                ) : (
+                  <SupplementationInterventionsPanel payload={supplementation} variant="compact" />
+                )}
+              </div>
+            </div>
+          </details>
+        </section>
       ) : null}
       <RequestActionPlanFromProviderButton
         panelResultId={target.id}

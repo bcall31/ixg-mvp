@@ -75,9 +75,7 @@ export function PatientV3ExperienceSection({ bundle }: { bundle: PatientExperien
 
       {actions.length > 0 ? (
         <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            What you can do over the next 30 days
-          </h3>
+          <h3 className="section-heading">What you can do over the next 30 days</h3>
           <p className="mt-1 text-sm text-slate-600">
             Focus: lower inflammation and support recovery. Education only—not a substitute for medical advice.
           </p>
