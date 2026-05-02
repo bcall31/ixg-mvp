@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
+import { assertPanelDistributionPartnerRules } from "@/lib/panelDistributionPartnerRules";
+import { isDistributionMode, parseDistributionMode, type DistributionMode } from "@/lib/distributionMode";
+import { notifyPatientTestResultsReadyIfNeeded } from "@/lib/postmark/workflows";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parseDistributionMode, type DistributionMode } from "@/lib/distributionMode";
+import { ingestPanelResultToUnifiedTest } from "@/lib/unifiedInflammationPipeline";
+
+function nullableString(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  return t === "" ? null : t;
+}
 
 type AdminPanelListRow = {
   id: string;
@@ -19,6 +29,139 @@ type AdminPanelListRow = {
   distribution_mode: DistributionMode;
   marker_count: number;
 };
+
+type PostMarkerRow = { report_form_id: string; marker_id: string; fold_value: number };
+
+/**
+ * POST /api/admin/panel-results
+ * Creates a panel result, optional marker rows, unified ingest, and patient notification (admin only).
+ */
+export async function POST(request: Request) {
+  const appUser = await getAppUser();
+  if (!appUser || appUser.profile.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const userId = typeof body.user_id === "string" ? body.user_id.trim() : "";
+  if (!userId) {
+    return NextResponse.json({ error: "user_id is required" }, { status: 400 });
+  }
+
+  if (!isDistributionMode(body.distribution_mode)) {
+    return NextResponse.json({ error: "Invalid or missing distribution_mode" }, { status: 400 });
+  }
+  const distributionMode = body.distribution_mode;
+
+  const partnerIdFromRequest = nullableString(body.partner_id);
+
+  const markersRaw = body.markers;
+  if (markersRaw !== undefined && !Array.isArray(markersRaw)) {
+    return NextResponse.json({ error: "markers must be an array when provided" }, { status: 400 });
+  }
+
+  const markerRows: PostMarkerRow[] = [];
+  for (const row of markersRaw ?? []) {
+    if (!row || typeof row !== "object") continue;
+    const r = row as Record<string, unknown>;
+    const reportFormId = typeof r.report_form_id === "string" ? r.report_form_id.trim() : "";
+    const markerId = typeof r.marker_id === "string" ? r.marker_id.trim() : "";
+    const fold = r.fold_value;
+    if (!reportFormId || !markerId) {
+      return NextResponse.json(
+        { error: "Each marker requires report_form_id and marker_id" },
+        { status: 400 },
+      );
+    }
+    if (typeof fold !== "number" || !Number.isFinite(fold)) {
+      continue;
+    }
+    markerRows.push({ report_form_id: reportFormId, marker_id: markerId, fold_value: fold });
+  }
+
+  const insertPayload = {
+    user_id: userId,
+    distribution_mode: distributionMode,
+    email: nullableString(body.email),
+    accession_number: nullableString(body.accession_number),
+    dob: nullableString(body.dob),
+    sex: nullableString(body.sex),
+    accession_date: nullableString(body.accession_date),
+    report_date: nullableString(body.report_date),
+    sample_type: nullableString(body.sample_type),
+    test_performed: nullableString(body.test_performed),
+    methodology: nullableString(body.methodology),
+    provider_name: nullableString(body.provider_name),
+    report_published_by: nullableString(body.report_published_by),
+    comments: nullableString(body.comments),
+    notes: nullableString(body.notes),
+  };
+
+  try {
+    const admin = createAdminClient();
+
+    const rules = await assertPanelDistributionPartnerRules(admin, {
+      distributionMode,
+      partnerIdFromRequest,
+      panelUserId: userId,
+    });
+    if (!rules.ok) {
+      return NextResponse.json({ error: rules.error }, { status: 400 });
+    }
+
+    const { data: inserted, error: insertErr } = await admin
+      .from("panel_results")
+      .insert(insertPayload)
+      .select("id")
+      .single();
+
+    if (insertErr || !inserted?.id) {
+      return NextResponse.json(
+        { error: insertErr?.message ?? "Failed to create panel result" },
+        { status: 400 },
+      );
+    }
+
+    const panelResultId = inserted.id as string;
+
+    if (markerRows.length > 0) {
+      const { error: markersErr } = await admin.from("panel_result_markers").insert(
+        markerRows.map((m) => ({
+          panel_result_id: panelResultId,
+          report_form_id: m.report_form_id,
+          marker_id: m.marker_id,
+          fold_value: m.fold_value,
+        })),
+      );
+      if (markersErr) {
+        await admin.from("panel_results").delete().eq("id", panelResultId);
+        return NextResponse.json({ error: markersErr.message }, { status: 400 });
+      }
+    }
+
+    const ingestResult = await ingestPanelResultToUnifiedTest(panelResultId);
+    const origin = new URL(request.url).origin;
+    await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
+
+    if (!ingestResult.ok) {
+      return NextResponse.json(
+        { ok: false, panel_result_id: panelResultId, error: ingestResult.error ?? "Ingest failed" },
+        { status: 422 },
+      );
+    }
+
+    return NextResponse.json({ ok: true, panel_result_id: panelResultId });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
 
 /**
  * GET /api/admin/panel-results
