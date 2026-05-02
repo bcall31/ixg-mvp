@@ -23,6 +23,7 @@ import {
   parseAthleticContext,
   DEFAULT_ATHLETIC_CONTEXT,
 } from "@/lib/athleticPerformanceLens";
+import { parseDistributionMode } from "@/lib/distributionMode";
 
 const SCHEMA = UNIFIED_INFLAMMATION_SCHEMA;
 
@@ -195,7 +196,7 @@ export async function ingestPanelResultToUnifiedTest(
 
   const { data: pr, error: prErr } = await admin
     .from("panel_results")
-    .select("id, user_id, report_date, created_at")
+    .select("id, user_id, report_date, created_at, distribution_mode")
     .eq("id", panelResultId)
     .maybeSingle();
 
@@ -318,6 +319,7 @@ export async function ingestPanelResultToUnifiedTest(
       metadata: {
         v1_panel_result_id: panelResultId,
         v1_user_id: userId,
+        v1_distribution_mode: parseDistributionMode(pr.distribution_mode),
         source: "panel_results",
         athletic_context: { ...DEFAULT_ATHLETIC_CONTEXT },
       },
