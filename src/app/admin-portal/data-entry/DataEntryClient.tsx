@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/Spinner";
+import {
+  DEFAULT_DISTRIBUTION_MODE,
+  type DistributionMode,
+} from "@/lib/distributionMode";
 
 type MarkerRow = {
   id: string;
@@ -73,6 +77,9 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
   const [notes, setNotes] = useState("");
 
   const [partnerId, setPartnerId] = useState("");
+  const [distributionMode] = useState<DistributionMode>(
+    DEFAULT_DISTRIBUTION_MODE,
+  );
   const [foldValues, setFoldValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [pendingReload, setPendingReload] = useState(false);
@@ -313,6 +320,7 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
         .from("panel_results")
         .insert({
           user_id: userId,
+          distribution_mode: distributionMode,
           email: email.trim() || null,
           accession_number: accessionNumber || null,
           dob: dob || null,
