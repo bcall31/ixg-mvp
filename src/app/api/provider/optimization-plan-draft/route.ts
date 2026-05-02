@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAppUser, type PanelResultView } from "@/lib/data";
+import { parseDistributionMode } from "@/lib/distributionMode";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseInterventionFrameworksList } from "@/lib/interventionFrameworks";
 import { panelScoreFromMarkers, severityFromScore, severityLabel } from "@/lib/panelScore";
@@ -44,7 +45,7 @@ async function loadPanelResultForPartner(
   const { data: pr } = await admin
     .from("panel_results")
     .select(
-      "id, user_id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at"
+      "id, user_id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode"
     )
     .eq("id", panelResultId)
     .single();
@@ -84,6 +85,7 @@ async function loadPanelResultForPartner(
         comments: pr.comments,
         notes: pr.notes,
         created_at: pr.created_at,
+        distribution_mode: parseDistributionMode(pr.distribution_mode),
         panels: [],
       },
       individualName: individualProfile.full_name,
@@ -150,6 +152,7 @@ async function loadPanelResultForPartner(
       comments: pr.comments,
       notes: pr.notes,
       created_at: pr.created_at,
+      distribution_mode: parseDistributionMode(pr.distribution_mode),
       panels,
     },
     individualName: individualProfile.full_name,

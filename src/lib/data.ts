@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPartnerBySlug } from "@/lib/partners";
 import { ensureUnifiedInflammationSubjectForIndividual } from "@/lib/unifiedInflammation";
 import type { CanonicalResult, PartnerTheme } from "@/lib/types";
+import { parseDistributionMode, type DistributionMode } from "@/lib/distributionMode";
 
 export type IndividualStatus = "invited" | "active";
 
@@ -198,6 +199,7 @@ export interface PanelResultView {
   comments: string | null;
   notes: string | null;
   created_at: string;
+  distribution_mode: DistributionMode;
   panels: {
     formType: number;
     formName: string;
@@ -230,7 +232,7 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
   const supabase = await createClient();
   const { data: pr } = await supabase
     .from("panel_results")
-    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -256,6 +258,7 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
       comments: pr.comments,
       notes: pr.notes,
       created_at: pr.created_at,
+      distribution_mode: parseDistributionMode(pr.distribution_mode),
       panels: [],
     };
   }
@@ -333,6 +336,7 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
     comments: pr.comments,
     notes: pr.notes,
     created_at: pr.created_at,
+    distribution_mode: parseDistributionMode(pr.distribution_mode),
     panels,
   };
 }
@@ -345,7 +349,7 @@ export async function getPanelResultByIdForUser(
   const supabase = await createClient();
   const { data: pr } = await supabase
     .from("panel_results")
-    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("id", resultId)
     .eq("user_id", userId)
     .single();
@@ -370,6 +374,7 @@ export async function getPanelResultByIdForUser(
       comments: pr.comments,
       notes: pr.notes,
       created_at: pr.created_at,
+      distribution_mode: parseDistributionMode(pr.distribution_mode),
       panels: [],
     };
   }
@@ -447,6 +452,7 @@ export async function getPanelResultByIdForUser(
     comments: pr.comments,
     notes: pr.notes,
     created_at: pr.created_at,
+    distribution_mode: parseDistributionMode(pr.distribution_mode),
     panels,
   };
 }
@@ -458,7 +464,7 @@ export async function getPanelResultsHistoryForUser(
   const supabase = await createClient();
   const { data: prList } = await supabase
     .from("panel_results")
-    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("user_id", userId)
     .order("created_at", { ascending: true });
 
@@ -553,6 +559,7 @@ export async function getPanelResultsHistoryForUser(
       comments: pr.comments,
       notes: pr.notes,
       created_at: pr.created_at,
+      distribution_mode: parseDistributionMode(pr.distribution_mode),
       panels,
     };
   });
@@ -587,7 +594,7 @@ export async function getProviderPanelResultsHistoryForIndividual(
 
   const { data: prList } = await admin
     .from("panel_results")
-    .select("id, user_id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .select("id, user_id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("user_id", individualUserId)
     .order("created_at", { ascending: true });
 
@@ -683,6 +690,7 @@ export async function getProviderPanelResultsHistoryForIndividual(
       comments: pr.comments,
       notes: pr.notes,
       created_at: pr.created_at,
+      distribution_mode: parseDistributionMode(pr.distribution_mode),
       panels,
     };
   });

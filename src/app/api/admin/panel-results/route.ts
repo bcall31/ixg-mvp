@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { parseDistributionMode, type DistributionMode } from "@/lib/distributionMode";
 
 type AdminPanelListRow = {
   id: string;
@@ -15,6 +16,7 @@ type AdminPanelListRow = {
   sample_type: string | null;
   provider_name: string | null;
   email: string | null;
+  distribution_mode: DistributionMode;
   marker_count: number;
 };
 
@@ -33,7 +35,7 @@ export async function GET() {
     const { data: panels, error: pErr } = await admin
       .from("panel_results")
       .select(
-        "id, user_id, accession_number, report_date, created_at, updated_at, sample_type, provider_name, email"
+        "id, user_id, accession_number, report_date, created_at, updated_at, sample_type, provider_name, email, distribution_mode"
       )
       .order("created_at", { ascending: false });
 
@@ -101,6 +103,7 @@ export async function GET() {
         sample_type: p.sample_type,
         provider_name: p.provider_name,
         email: p.email,
+        distribution_mode: parseDistributionMode(p.distribution_mode),
         marker_count: markerCountByPanel.get(p.id) ?? 0,
       };
     });
