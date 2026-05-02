@@ -1,4 +1,4 @@
- import { redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
 import { getIxgDefaultPartnerId } from "@/lib/ixgPartner";
 import { createClient } from "@/lib/supabase/server";
