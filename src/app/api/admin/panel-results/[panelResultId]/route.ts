@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isDistributionMode } from "@/lib/distributionMode";
 import { getAppUser } from "@/lib/data";
 import { notifyPatientTestResultsReadyIfNeeded } from "@/lib/postmark/workflows";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -149,6 +150,7 @@ export async function PATCH(
     "comments",
     "notes",
     "email",
+    "distribution_mode",
   ]);
 
   try {
@@ -161,6 +163,17 @@ export async function PATCH(
       const updates: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(body.panel)) {
         if (!allowedPanelKeys.has(k)) continue;
+        if (k === "distribution_mode") {
+          const val = v === "" ? null : v;
+          if (!isDistributionMode(val)) {
+            return NextResponse.json(
+              { error: "Invalid distribution_mode" },
+              { status: 400 },
+            );
+          }
+          updates[k] = val;
+          continue;
+        }
         updates[k] = v === "" ? null : v;
       }
       if (Object.keys(updates).length > 0) {
