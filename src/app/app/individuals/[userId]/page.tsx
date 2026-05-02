@@ -43,7 +43,7 @@ export default async function PatientDetailPage({
       <Link href="/app/individuals" className="text-sm font-medium text-brand hover:underline">
         ← Back to individuals
       </Link>
-      <h1 className="mt-4 text-xl font-bold text-slate-900">{name}</h1>
+      <h1 className="page-title mt-4">{name}</h1>
       {history.length > 0 ? (
         <div className="mt-6 space-y-2">
           {displayHistory.map((result) => {

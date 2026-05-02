@@ -32,7 +32,7 @@ export default async function ModuleDeepDivePage({
       </Link>
       <article className="mt-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="flex items-start justify-between gap-4">
-          <h1 className="text-2xl font-bold text-slate-900">{module.content.title}</h1>
+          <h1 className="page-title">{module.content.title}</h1>
           <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">
             Score: {score.value} · {score.display?.badge ?? "—"}
           </span>

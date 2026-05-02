@@ -34,7 +34,7 @@ export function LensScoreBars({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs font-medium uppercase tracking-wide text-black">{title}</p>
+      <p className="section-heading-sub">{title}</p>
       <ul className="space-y-3" role={interactive ? "tablist" : undefined}>
         {lenses.map((l) => {
           const pct = Math.min(100, Math.max(0, l.score));

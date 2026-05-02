@@ -80,7 +80,7 @@ export function IndividualDashboardCards({
 
         const content = (
           <>
-            <h3 className="font-semibold text-slate-900">{config.title}</h3>
+            <h3 className="section-heading-sub">{config.title}</h3>
             <div className="mt-3 flex items-center justify-between">
               <span className="text-3xl font-bold text-slate-900">{score}</span>
               <span

@@ -13,7 +13,7 @@ export default async function ProviderOptimizationReportsInboxPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-bold text-slate-900">Optimization Plans</h1>
+      <h1 className="page-title">Optimization Plans</h1>
       <p className="mt-1 text-sm text-slate-600">
         Published optimization plans for your individuals. Open a row to read or edit. New plans are created from an
         individual&apos;s test result on the{" "}

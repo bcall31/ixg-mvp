@@ -11,7 +11,7 @@ export default async function ProfilePage() {
       <IndividualBreadcrumbs
         items={[{ label: "Dashboard", href: "/app" }, { label: "Profile" }]}
       />
-      <h1 className="text-xl font-bold text-slate-900">Profile</h1>
+      <h1 className="page-title">Profile</h1>
       <p className="mt-1 text-sm text-slate-600">
         Your account and preferences.
       </p>

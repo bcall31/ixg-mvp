@@ -147,8 +147,16 @@ export function AthleticLensContextPanel({
         </div>
       ) : null}
 
-      <form onSubmit={save} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="text-sm font-semibold text-slate-800">Training context</p>
+      <form
+        key={
+          detail
+            ? `${detail.context.timing}-${detail.context.athlete}-${detail.context.phase}-${detail.context.injury}`
+            : `${c.timing}-${c.athlete}-${c.phase}-${c.injury}`
+        }
+        onSubmit={save}
+        className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+      >
+        <p className="section-heading-sub">Training context</p>
         <p className="mt-0.5 text-xs text-slate-500">
           Used for athletic readiness timing, masters adjustment, injury handling, and contact-sport flags (April
           2026 framework).

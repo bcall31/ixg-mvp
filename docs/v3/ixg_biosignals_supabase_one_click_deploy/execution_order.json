@@ -1,0 +1,19 @@
+{
+  "package_name": "ixg_biosignals_supabase_one_click_deploy",
+  "created_for": "iXG BioSignals Companion",
+  "execution_order": [
+    "001_unified_inflammation_schema.sql",
+    "002_seed_unified_inflammation_config.sql",
+    "003_add_marker_reference_ranges_2026_04.sql",
+    "004_seed_marker_reference_ranges_2026_04.sql",
+    "005_patient_experience_upgrade_schema.sql",
+    "006_patient_experience_upgrade_seed.sql",
+    "007_patient_dashboard_rpc_helpers.sql"
+  ],
+  "notes": [
+    "Run migrations in numeric order.",
+    "Patient experience upgrade is additive.",
+    "Optimization Plan workflow is preserved.",
+    "Use get_patient_dashboard_payload(test_id) for redesigned patient dashboard."
+  ]
+}
