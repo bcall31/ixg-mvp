@@ -264,7 +264,9 @@ export async function PATCH(
     const ingest = shouldIngest ? await ingestPanelResultToUnifiedTest(panelResultId) : { ok: true as const };
 
     const origin = new URL(request.url).origin;
-    await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
+    if (effectiveDistributionMode === "individual_plus_provider" || effectiveDistributionMode === "individual_only") {
+      await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
+    }
 
     if (!ingest.ok) {
       return NextResponse.json(
