@@ -263,6 +263,7 @@ export function DataEntryClient({
         name: nameTrim,
         email: emailTrim,
         allow_create: true,
+        distribution_mode: distributionMode,
       }),
     });
     const data = await res.json().catch(() => ({}));
