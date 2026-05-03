@@ -2,10 +2,6 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import {
-  type DistributionMode,
-  parseDistributionMode,
-} from "@/lib/distributionMode";
 import { isPostmarkConfigured, sendTransactionalEmail } from "@/lib/postmark/index";
 
 /** Public site URL for links in emails (optional). */
@@ -133,8 +129,6 @@ export async function emailPatientTestResultsReady(
     panelResultId: string;
     dateLabel: string;
     origin?: string;
-    /** Parsed `panel_results.distribution_mode` (Postmark metadata). */
-    distributionMode?: DistributionMode;
   }
 ): Promise<void> {
   if (!isPostmarkConfigured()) {
@@ -178,10 +172,7 @@ export async function emailPatientTestResultsReady(
     htmlBody: html,
     tag: "test_results_ready",
     metadata: {
-      panel_result_id: params.panelResultId,
-      ...(params.distributionMode != null
-        ? { distribution_mode: params.distributionMode }
-        : {}),
+      panel_result_id: params.panelResultId
     },
   });
 }
@@ -199,7 +190,7 @@ export async function notifyPatientTestResultsReadyIfNeeded(
 
   const { data: panel, error: pErr } = await admin
     .from("panel_results")
-    .select("user_id, report_date, results_email_sent_at, distribution_mode")
+    .select("user_id, report_date, results_email_sent_at")
     .eq("id", panelResultId)
     .maybeSingle();
 
@@ -217,7 +208,6 @@ export async function notifyPatientTestResultsReadyIfNeeded(
       panelResultId,
       dateLabel: formatReportDateLabel(panel.report_date as string | null),
       origin,
-      distributionMode: parseDistributionMode(panel.distribution_mode),
     });
     await admin
       .from("panel_results")
