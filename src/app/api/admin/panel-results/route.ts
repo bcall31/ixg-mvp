@@ -148,7 +148,11 @@ export async function POST(request: Request) {
 
     const ingestResult = await ingestPanelResultToUnifiedTest(panelResultId);
     const origin = new URL(request.url).origin;
-    await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
+
+    // if the distribution mode is provider only, don't notify the patient
+    if (distributionMode === "individual_plus_provider" || distributionMode === "individual_only") {
+      await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
+    }
 
     if (!ingestResult.ok) {
       return NextResponse.json(
