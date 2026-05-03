@@ -196,7 +196,7 @@ export function SupplementationInterventionsPanel({
 
       {showMoreSection ? (
         <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <summary className="section-heading-accordion flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50">
+          <summary className="accordion-dropdown-header section-heading-accordion flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
             <span>
               {restRanked.length > 0 && hasBiomarkerDetail
                 ? `More ranked compounds (${restRanked.length}) & biomarker detail`

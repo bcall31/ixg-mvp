@@ -66,4 +66,23 @@ body {
   .section-heading-accordion {
     @apply text-base font-bold tracking-tight text-sky-950 sm:text-lg;
   }
+
+  /**
+   * Dropdown / disclosure header row — soft translucent brand blue (uses `--brand-primary`, i.e. IXG or partner tint).
+   */
+  .accordion-dropdown-header {
+    background-color: rgb(var(--brand-primary) / 0.11);
+    border-bottom: 1px solid rgb(var(--brand-primary) / 0.14);
+    transition: background-color 0.15s ease;
+  }
+
+  .accordion-dropdown-header:hover {
+    background-color: rgb(var(--brand-primary) / 0.18);
+  }
+
+  /** Match rounded card containers (bordered `details` with rounded-xl). */
+  details.overflow-hidden.rounded-xl > summary.accordion-dropdown-header {
+    border-top-left-radius: 0.75rem;
+    border-top-right-radius: 0.75rem;
+  }
 }

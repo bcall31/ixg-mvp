@@ -4,9 +4,35 @@ import { getAppUser, getProviderPanelResultsHistoryForIndividual } from "@/lib/d
 import {
   getActiveOptimizationPlanSummariesForPanelResults,
   getGuidanceFlagsForResults,
+  getPlanRequestFlagsForResults,
 } from "@/lib/optimizationPlans";
-import { aggregateScoreFromPanels, severityColors, severityFromScore, severityLabel } from "@/lib/panelScore";
+import {
+  aggregateScoreFromPanels,
+  severityColors,
+  severityFromScore,
+  severityLabel,
+} from "@/lib/panelScore";
 import { ProviderOptimizationPlanPanel } from "./ProviderOptimizationPlanPanel";
+import { IndividualDashboardResultCard } from "@/components/IndividualDashboardResultCard";
+import { ResultInterventionsSection } from "@/components/ResultInterventionsSection";
+import { PatientSpecialInterventionsSection } from "@/components/PatientSpecialInterventionsSection";
+import { getPatientExperienceBundle, patientScoreNarrative } from "@/lib/patientExperience";
+import { getUnifiedV2BridgeForPanelResults } from "@/lib/unifiedInflammation";
+import {
+  getInterventionsForCategoryIds,
+  getInterventionsForResult,
+} from "@/lib/interventions";
+import { getSupplementationWirePayload } from "@/lib/supplementationInterventionsServer";
+import { buildSpecialInterventionBlocks } from "@/lib/patientInterventionCategories";
+import {
+  getPartnerPatientVisibleCategoryIds,
+  orderedVisiblePrimaryCategoryIds,
+} from "@/lib/partnerPatientInterventions";
+import { focusLabelForReportPanel } from "@/lib/reportPanelFocusLabels";
+import {
+  IndividualHistoryReportView,
+  type HistoryReportMarkerRow,
+} from "@/components/IndividualHistoryReportView";
 
 export default async function PatientDetailPage({
   params,
@@ -28,15 +54,58 @@ export default async function PatientDetailPage({
     .single();
 
   const name = profile?.full_name ?? "Individual";
-  const history = await getProviderPanelResultsHistoryForIndividual(
-    userId,
-    appUser.profile.partner_id
-  );
-  const displayHistory = [...history].reverse(); // newest first
+  const partnerId = appUser.profile.partner_id;
+
+  const history = await getProviderPanelResultsHistoryForIndividual(userId, partnerId);
+  const displayHistory = [...history].reverse();
 
   const resultIds = displayHistory.map((r) => r.id);
   const guidanceFlags = await getGuidanceFlagsForResults(resultIds);
   const planSummaries = await getActiveOptimizationPlanSummariesForPanelResults(resultIds);
+  const planRequestFlags = await getPlanRequestFlagsForResults(userId, resultIds);
+
+  const visibleCategoryIds = await getPartnerPatientVisibleCategoryIds(partnerId);
+  const orderedPrimary = orderedVisiblePrimaryCategoryIds(visibleCategoryIds);
+
+  const unifiedUiEnabled =
+    Boolean(partnerId) && process.env.NEXT_PUBLIC_UNIFIED_INFLAMMATION_UI === "true";
+
+  const unifiedByPanel =
+    unifiedUiEnabled && displayHistory.length > 0 && partnerId
+      ? await getUnifiedV2BridgeForPanelResults(
+          userId,
+          partnerId,
+          displayHistory.map((r) => r.id)
+        )
+      : new Map();
+
+  const experienceBundles =
+    unifiedUiEnabled && displayHistory.length > 0 && partnerId
+      ? await Promise.all(
+          displayHistory.map((r) =>
+            getPatientExperienceBundle(userId, partnerId, r.id)
+          )
+        )
+      : [];
+
+  const supplementationByResult =
+    displayHistory.length > 0
+      ? await Promise.all(displayHistory.map((r) => getSupplementationWirePayload(userId, r)))
+      : [];
+
+  const interventionsPerResult =
+    displayHistory.length > 0
+      ? await Promise.all(
+          displayHistory.map((r) =>
+            Promise.all([
+              getInterventionsForResult(r, partnerId, { allowedCategoryIds: visibleCategoryIds }),
+              orderedPrimary.length
+                ? getInterventionsForCategoryIds(r, partnerId, orderedPrimary)
+                : Promise.resolve({ items: [] }),
+            ])
+          )
+        )
+      : [];
 
   return (
     <div>
@@ -46,7 +115,7 @@ export default async function PatientDetailPage({
       <h1 className="page-title mt-4">{name}</h1>
       {history.length > 0 ? (
         <div className="mt-6 space-y-2">
-          {displayHistory.map((result) => {
+          {displayHistory.map((result, idx) => {
             const dateLabel = result.report_date
               ? new Date(result.report_date).toLocaleDateString("en-US", {
                   month: "short",
@@ -62,13 +131,53 @@ export default async function PatientDetailPage({
             const overallScore = aggregateScoreFromPanels(result.panels);
             const overallSeverity = severityFromScore(overallScore);
 
+            const unifiedV2 = unifiedByPanel.get(result.id);
+            const lenses = unifiedV2?.lenses ?? [];
+            const hasLegacy = result.panels.length > 0;
+            const hasLenses = lenses.length > 0;
+            const overallForNarrative = hasLegacy
+              ? overallScore
+              : hasLenses
+                ? Math.round(
+                    lenses.reduce((acc: number, lens: { score: number }) => acc + lens.score, 0) /
+                      Math.max(lenses.length, 1)
+                  )
+                : 0;
+            const scoreNarrative =
+              hasLegacy || hasLenses
+                ? patientScoreNarrative(overallForNarrative, severityLabel(severityFromScore(overallForNarrative)))
+                : null;
+
+            const [concernInterventions, specialRaw] = interventionsPerResult[idx] ?? [
+              { items: [] },
+              { items: [] },
+            ];
+            const specialBlocks =
+              orderedPrimary.length > 0
+                ? buildSpecialInterventionBlocks(specialRaw.items, orderedPrimary)
+                : [];
+            const supplementation = supplementationByResult[idx];
+            const supplementPayload =
+              supplementation && supplementation.elevatedMarkers.length > 0 ? supplementation : null;
+
+            const markerRows: HistoryReportMarkerRow[] = result.panels.flatMap((p) => {
+              const label = focusLabelForReportPanel(p.formType, p.formName);
+              return p.markers.map((m) => ({
+                name: m.name,
+                foldValue: m.foldValue,
+                referenceRange: m.referenceRange,
+                focusLabel: label,
+                description: m.description ?? null,
+              }));
+            });
+
             return (
               <details
                 key={result.id}
                 open={openResultId === result.id}
                 className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-left transition-colors hover:bg-slate-50">
+                <summary className="accordion-dropdown-header flex cursor-pointer list-none items-center justify-between px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
                   <div className="min-w-0">
                     <span className="font-medium text-slate-900">{dateLabel}</span>
                     <span className="mx-2 text-slate-400">·</span>
@@ -81,7 +190,7 @@ export default async function PatientDetailPage({
                   </span>
                 </summary>
 
-                <div className="border-t border-slate-100 px-4 pb-4 pt-2">
+                <div className="space-y-4 border-t border-slate-100 px-4 pb-5 pt-3">
                   <div className="mb-3 flex flex-wrap gap-2">
                     <span
                       className={`rounded-full border px-2.5 py-1 text-xs font-medium ${severityColors[overallSeverity]}`}
@@ -90,18 +199,83 @@ export default async function PatientDetailPage({
                     </span>
                   </div>
 
-                  {result.panels.length === 0 ? (
+                  {result.panels.length === 0 && !hasLenses ? (
                     <p className="text-sm text-slate-600">No score breakdown available.</p>
                   ) : null}
 
-                  <div className="mt-4 border-t border-slate-100 pt-3">
-                    <ProviderOptimizationPlanPanel
-                      panelResultId={result.id}
-                      hasExistingPlan={guidanceFlags.get(result.id) ?? false}
-                      existingPlanSummary={planSummaries.get(result.id) ?? null}
-                      autoOpen={openResultId === result.id}
+                  <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <summary className="accordion-dropdown-header flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
+                      <div className="min-w-0">
+                        <span className="section-heading-accordion">CoreSignals report</span>
+                        <p className="mt-0.5 text-xs font-normal text-slate-500">
+                          Score, narrative, and patient-facing priorities for this panel.
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
+                        ▼
+                      </span>
+                    </summary>
+                    <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+                      <IndividualDashboardResultCard
+                        result={result}
+                        unifiedV2={unifiedV2}
+                        dateLabel={dateLabel}
+                        hasPlan={guidanceFlags.get(result.id) ?? false}
+                        planRequested={planRequestFlags.get(result.id) ?? false}
+                        scoreNarrative={scoreNarrative}
+                        patientBundle={unifiedUiEnabled ? (experienceBundles[idx] ?? null) : null}
+                        viewerContext="provider"
+                        providerAccordionEmbed
+                      />
+                    </div>
+                  </details>
+
+                  <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <summary className="accordion-dropdown-header flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
+                      <div className="min-w-0">
+                        <span className="section-heading-accordion">Markers</span>
+                        <p className="mt-0.5 text-xs font-normal text-slate-500">
+                          Biomarker fold values and focus areas (same table as the patient history report).
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
+                        ▼
+                      </span>
+                    </summary>
+                    <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+                      <IndividualHistoryReportView
+                        layout="markersOnly"
+                        hasLegacyMarkers
+                        markerRows={markerRows}
+                        stripOuterDisclosure
+                        hidePatientInsightsCta
+                      />
+                    </div>
+                  </details>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <h2 className="section-heading text-lg">What this may mean (patient Insights)</h2>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Same education your client sees on their Insights page. Accordions start closed.
+                    </p>
+                    <div className="mt-4">
+                      <ResultInterventionsSection data={concernInterventions} />
+                    </div>
+                    <PatientSpecialInterventionsSection
+                      blocks={specialBlocks}
+                      supplementation={supplementPayload}
+                      supplementEducationCategoryId="supplement_education"
+                      forThisReportCopy
+                      expandFirstAccordion={false}
                     />
                   </div>
+
+                  <ProviderOptimizationPlanPanel
+                    panelResultId={result.id}
+                    hasExistingPlan={guidanceFlags.get(result.id) ?? false}
+                    existingPlanSummary={planSummaries.get(result.id) ?? null}
+                    autoOpen={false}
+                  />
                 </div>
               </details>
             );

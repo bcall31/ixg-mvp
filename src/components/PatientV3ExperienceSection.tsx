@@ -107,6 +107,10 @@ export function PatientV3ExperienceSection({ bundle }: { bundle: PatientExperien
           <p className="mt-1 text-sm text-slate-600">
             Based on how strongly your elevated signals connect to education topics in our library.
           </p>
+          <p className="mt-2 text-sm text-slate-600">
+            For more detailed guidance and instructions, please request an Optimization Plan from your provider below or
+            reach out to them for a consultation.
+          </p>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-800">
             {topInterventions.map((t) => (
               <li key={t.intervention_code}>
