@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
 import { assertPanelDistributionPartnerRules } from "@/lib/panelDistributionPartnerRules";
 import { isDistributionMode, parseDistributionMode, type DistributionMode } from "@/lib/distributionMode";
-import { notifyPatientTestResultsReadyIfNeeded } from "@/lib/postmark/workflows";
+import {
+  notifyPatientTestResultsReadyIfNeeded,
+  notifyProvidersPanelResultsReadyIfNeeded,
+} from "@/lib/postmark/workflows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ingestPanelResultToUnifiedTest } from "@/lib/unifiedInflammationPipeline";
 
@@ -149,10 +152,8 @@ export async function POST(request: Request) {
     const ingestResult = await ingestPanelResultToUnifiedTest(panelResultId);
     const origin = new URL(request.url).origin;
 
-    // if the distribution mode is provider only, don't notify the patient
-    if (distributionMode === "individual_plus_provider" || distributionMode === "individual_only") {
-      await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
-    }
+    await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
+    await notifyProvidersPanelResultsReadyIfNeeded(admin, panelResultId, origin);
 
     if (!ingestResult.ok) {
       return NextResponse.json(

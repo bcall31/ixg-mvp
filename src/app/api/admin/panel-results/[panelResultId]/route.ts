@@ -7,7 +7,10 @@ import {
 import { getAppUser } from "@/lib/data";
 import { getIxgDefaultPartnerId } from "@/lib/ixgPartner";
 import { assertPanelDistributionPartnerRules } from "@/lib/panelDistributionPartnerRules";
-import { notifyPatientTestResultsReadyIfNeeded } from "@/lib/postmark/workflows";
+import {
+  notifyPatientTestResultsReadyIfNeeded,
+  notifyProvidersPanelResultsReadyIfNeeded,
+} from "@/lib/postmark/workflows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ingestPanelResultToUnifiedTest } from "@/lib/unifiedInflammationPipeline";
 
@@ -264,9 +267,8 @@ export async function PATCH(
     const ingest = shouldIngest ? await ingestPanelResultToUnifiedTest(panelResultId) : { ok: true as const };
 
     const origin = new URL(request.url).origin;
-    if (effectiveDistributionMode === "individual_plus_provider" || effectiveDistributionMode === "individual_only") {
-      await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
-    }
+    await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
+    await notifyProvidersPanelResultsReadyIfNeeded(admin, panelResultId, origin);
 
     if (!ingest.ok) {
       return NextResponse.json(
