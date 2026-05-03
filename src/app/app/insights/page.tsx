@@ -11,15 +11,23 @@ import {
 // } from "@/lib/unifiedInflammation";
 // import { IndividualLensExplorer } from "@/components/IndividualLensExplorer";
 // import { LensScoreBars } from "@/components/LensScoreBars";
-import { getInterventionsForResult } from "@/lib/interventions";
+import {
+  getInterventionsForCategoryIds,
+  getInterventionsForResult,
+} from "@/lib/interventions";
 import { getSupplementationWirePayload } from "@/lib/supplementationInterventionsServer";
-import { SupplementationInterventionsPanel } from "@/components/SupplementationInterventionsPanel";
 import {
   getGuidanceFlagsForResults,
   getPlanRequestFlagsForResults,
 } from "@/lib/optimizationPlans";
 import { IndividualBreadcrumbs } from "@/components/IndividualBreadcrumbs";
+import { PatientSpecialInterventionsSection } from "@/components/PatientSpecialInterventionsSection";
 import { ResultInterventionsSection } from "@/components/ResultInterventionsSection";
+import { buildSpecialInterventionBlocks } from "@/lib/patientInterventionCategories";
+import {
+  getPartnerPatientVisibleCategoryIds,
+  orderedVisiblePrimaryCategoryIds,
+} from "@/lib/partnerPatientInterventions";
 import { RequestActionPlanFromProviderButton } from "./RequestActionPlanFromProviderButton";
 
 function formatReportDate(reportDate: string | null, createdAt: string): string {
@@ -87,10 +95,21 @@ export default async function InsightsPage({
   //   unifiedBridge = bridgeMap.get(target.id);
   // }
 
-  const [interventions, supplementation] = await Promise.all([
-    getInterventionsForResult(target, appUser.profile.partner_id),
+  const visibleCategoryIds = await getPartnerPatientVisibleCategoryIds(appUser.profile.partner_id);
+  const orderedPrimary = orderedVisiblePrimaryCategoryIds(visibleCategoryIds);
+
+  const [interventions, specialRaw, supplementation] = await Promise.all([
+    getInterventionsForResult(target, appUser.profile.partner_id, {
+      allowedCategoryIds: visibleCategoryIds,
+    }),
+    orderedPrimary.length
+      ? getInterventionsForCategoryIds(target, appUser.profile.partner_id, orderedPrimary)
+      : Promise.resolve({ items: [] }),
     getSupplementationWirePayload(appUser.id, target),
   ]);
+
+  const specialBlocks =
+    orderedPrimary.length > 0 ? buildSpecialInterventionBlocks(specialRaw.items, orderedPrimary) : [];
 
   const [guidanceFlags, requestFlags] = await Promise.all([
     getGuidanceFlagsForResults([target.id]),
@@ -150,37 +169,19 @@ export default async function InsightsPage({
       */}
 
       <div className="mt-6">
-        <ResultInterventionsSection data={interventions} />
+        <ResultInterventionsSection data={interventions} expandFirstAccordion />
       </div>
-      {supplementation.elevatedMarkers.length > 0 ? (
-        <section className="mt-6">
-          <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <summary className="section-heading-accordion flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-              <span>Special Interventions for You</span>
-              <span className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
-                ▼
-              </span>
-            </summary>
-            <div className="border-t border-slate-100 px-4 pb-4 pt-3">
-              <p className="text-xs text-slate-500">
-                {forThisReport
-                  ? "Educational references for above-reference markers on this panel."
-                  : "Educational references for above-reference markers on your latest panel."}
-              </p>
-              <div className="mt-3">
-                {!supplementation.hasData ? (
-                  <p className="text-sm text-slate-600">
-                    We don't have educational supplement or IV therapy references in the app for these markers yet.
-                    Ask your provider what might be worth discussing for your results.
-                  </p>
-                ) : (
-                  <SupplementationInterventionsPanel payload={supplementation} variant="compact" />
-                )}
-              </div>
-            </div>
-          </details>
-        </section>
-      ) : null}
+      <PatientSpecialInterventionsSection
+        blocks={specialBlocks}
+        supplementation={
+          supplementation.elevatedMarkers.length > 0
+            ? supplementation
+            : null
+        }
+        supplementEducationCategoryId="supplement_education"
+        forThisReportCopy={forThisReport}
+        expandFirstAccordion
+      />
       <RequestActionPlanFromProviderButton
         panelResultId={target.id}
         hasOptimizationPlan={hasOptimizationPlan}

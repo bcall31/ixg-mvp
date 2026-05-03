@@ -49,6 +49,10 @@ export type IndividualHistoryReportMarkersOnlyProps = {
   layout: "markersOnly";
   hasLegacyMarkers: boolean;
   markerRows: HistoryReportMarkerRow[];
+  /** Parent supplies the disclosure; render table only (no nested &lt;details&gt;). */
+  stripOuterDisclosure?: boolean;
+  /** Hide the patient “What you can do” CTA (e.g. provider portal embed). */
+  hidePatientInsightsCta?: boolean;
 };
 
 export type IndividualHistoryReportViewProps =
@@ -99,7 +103,7 @@ function MarkersSection({
       open={defaultOpen}
       className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50">
+      <summary className="accordion-dropdown-header flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
         <div className="min-w-0">
           <span className="section-heading-accordion">{title}</span>
           {subtitle ? (
@@ -125,7 +129,25 @@ type ReportMarkersAccordionProps = {
   sortedMarkerRows: HistoryReportMarkerRow[];
   onMarkerSort: (key: "name" | "foldValue" | "focusLabel") => void;
   sortIndicator: (key: "name" | "foldValue" | "focusLabel") => string;
+  stripOuterDisclosure?: boolean;
 };
+
+function markersDisclosureWrap(
+  stripOuterDisclosure: boolean | undefined,
+  defaultOpen: boolean,
+  title: string,
+  subtitle: string,
+  children: ReactNode
+) {
+  if (stripOuterDisclosure) {
+    return <div className="w-full min-w-0">{children}</div>;
+  }
+  return (
+    <MarkersSection title={title} subtitle={subtitle} defaultOpen={defaultOpen}>
+      {children}
+    </MarkersSection>
+  );
+}
 
 function ReportMarkersAccordion({
   defaultOpen,
@@ -134,16 +156,19 @@ function ReportMarkersAccordion({
   sortedMarkerRows,
   onMarkerSort,
   sortIndicator,
+  stripOuterDisclosure,
 }: ReportMarkersAccordionProps) {
+  const strip = stripOuterDisclosure;
   return (
     <>
       {hasLegacyMarkers ? (
         hasMarkers ? (
-          <MarkersSection
-            title="Markers"
-            subtitle="Biomarker fold values for this test, grouped by focus area."
-            defaultOpen={defaultOpen}
-          >
+          markersDisclosureWrap(
+            strip,
+            defaultOpen,
+            "Markers",
+            "Biomarker fold values for this test, grouped by focus area.",
+            <>
             <p className="mb-3 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
               <span className="font-medium text-slate-700">Fold level (color):</span>
               <span className="inline-flex items-center gap-1.5">
@@ -251,22 +276,27 @@ function ReportMarkersAccordion({
                 </tbody>
               </table>
             </div>
-          </MarkersSection>
+            </>
+          )
         ) : (
-          <MarkersSection
-            title="Markers"
-            subtitle="Biomarker fold values for this test."
-            defaultOpen={defaultOpen}
-          >
+          markersDisclosureWrap(
+            strip,
+            defaultOpen,
+            "Markers",
+            "Biomarker fold values for this test.",
             <p className="text-sm text-slate-600">
               No biomarker rows are recorded for this test yet. Ask your provider if you expected detailed values.
             </p>
-          </MarkersSection>
+          )
         )
       ) : (
-        <MarkersSection title="Markers" subtitle="No marker rows are available for this report." defaultOpen={defaultOpen}>
+        markersDisclosureWrap(
+          strip,
+          defaultOpen,
+          "Markers",
+          "No marker rows are available for this report.",
           <p className="text-sm text-slate-600">Ask your provider if you expected detailed marker values.</p>
-        </MarkersSection>
+        )
       )}
     </>
   );
@@ -321,19 +351,22 @@ export function IndividualHistoryReportView(props: IndividualHistoryReportViewPr
     return (
       <div className="w-full min-w-0 space-y-4">
         <ReportMarkersAccordion
-          defaultOpen={true}
+          defaultOpen={!props.stripOuterDisclosure}
+          stripOuterDisclosure={props.stripOuterDisclosure}
           hasLegacyMarkers={hasLegacyMarkers}
           hasMarkers={hasMarkers}
           sortedMarkerRows={sortedMarkerRows}
           onMarkerSort={onMarkerSort}
           sortIndicator={sortIndicator}
         />
-        <Link
-          href="/app/insights"
-          className="inline-flex w-full items-center justify-center rounded-lg bg-neutral-950 px-4 py-3 text-sm font-medium text-white hover:bg-neutral-800"
-        >
-          What you can do
-        </Link>
+        {!props.hidePatientInsightsCta ? (
+          <Link
+            href="/app/insights"
+            className="inline-flex w-full items-center justify-center rounded-lg bg-neutral-950 px-4 py-3 text-sm font-medium text-white hover:bg-neutral-800"
+          >
+            What you can do
+          </Link>
+        ) : null}
       </div>
     );
   }

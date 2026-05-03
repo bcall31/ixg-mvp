@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { getAppUser, getProviderIndividualsWithStatus } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import {
+  DEFAULT_PROVIDER_SELECTED_PATIENT_INTERVENTION_CATEGORY_IDS,
+  sanitizePatientInterventionCategoryIds,
+} from "@/lib/patientInterventionCategories";
 import { PartnerDashboardClient } from "../provider-dashboard/PartnerDashboardClient";
 
 export default async function ProviderDashboardPage() {
@@ -127,13 +132,30 @@ export default async function ProviderDashboardPage() {
     last30DayViews,
   };
 
+  const serverSupabase = await createClient();
+  const { data: partnerVisibility } = await serverSupabase
+    .from("partners")
+    .select("patient_visible_intervention_category_ids")
+    .eq("id", partnerId)
+    .maybeSingle();
+
+  const rawVisibility = partnerVisibility?.patient_visible_intervention_category_ids;
+  const interventionSettingsInitialIds =
+    rawVisibility == null
+      ? [...DEFAULT_PROVIDER_SELECTED_PATIENT_INTERVENTION_CATEGORY_IDS]
+      : sanitizePatientInterventionCategoryIds(rawVisibility);
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
       <h1 className="page-title">Provider dashboard</h1>
       <p className="mt-1 text-sm text-slate-600">
         High-level view of your program&apos;s activity for {appUser.partnerName}.
       </p>
-      <PartnerDashboardClient stats={stats} trend={trend} />
+      <PartnerDashboardClient
+        stats={stats}
+        trend={trend}
+        wellnessInterventionInitialSelectedIds={interventionSettingsInitialIds}
+      />
     </div>
   );
 }

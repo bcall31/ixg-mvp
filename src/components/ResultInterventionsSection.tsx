@@ -11,6 +11,8 @@ interface Props {
   areasHeading?: string;
   /** Use h3 when nested under a parent section that already has an h2 (e.g. history report). */
   areasHeadingLevel?: "h2" | "h3";
+  /** Open the first area accordion when there are multiple categories. */
+  expandFirstAccordion?: boolean;
   data: ResultInterventions;
 }
 
@@ -19,6 +21,7 @@ export function ResultInterventionsSection({
   hideTitle = true,
   areasHeading = "Areas of Concern",
   areasHeadingLevel = "h2",
+  expandFirstAccordion = false,
   data,
 }: Props) {
   const HeadingTag = areasHeadingLevel === "h3" ? "h3" : "h2";
@@ -49,14 +52,15 @@ export function ResultInterventionsSection({
       {!hideTitle ? <h2 className="section-heading">{title}</h2> : null}
       <HeadingTag className={hideTitle ? headingClass : `${headingClass} mt-4`}>{areasHeading}</HeadingTag>
       <div className="mt-3 space-y-2">
-        {Object.entries(itemsByCategory).map(([categoryId, items]) => {
+        {Object.entries(itemsByCategory).map(([categoryId, items], idx) => {
           const categoryLabel = items[0]?.category_label ?? categoryId;
           return (
             <details
               key={categoryId}
+              open={expandFirstAccordion && idx === 0}
               className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
             >
-              <summary className="section-heading-accordion flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+              <summary className="accordion-dropdown-header section-heading-accordion flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
                 <span>{categoryLabel}</span>
                 <span className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
                   ▼

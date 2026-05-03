@@ -48,8 +48,8 @@ export function IndividualDashboardTestRow({
 
   if (isPrevious) {
     return (
-      <details className="group rounded-xl border border-slate-200 bg-slate-50/40">
-        <summary className="section-heading-accordion flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-100/80">
+      <details className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50/40">
+        <summary className="accordion-dropdown-header section-heading-accordion flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
           <span>{sectionLabel}</span>
           <span className="text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
             ▼

@@ -4,17 +4,7 @@ import {
   IndividualHistoryReportView,
   type HistoryReportMarkerRow,
 } from "@/components/IndividualHistoryReportView";
-
-/** Patient-facing focus labels (no acronym branding in UI). */
-const FOCUS_LABEL_BY_FORM_TYPE: Record<number, string> = {
-  1: "Stress & oxidative balance",
-  2: "Inflammatory activity",
-  3: "Metabolic resilience",
-};
-
-function focusLabelForPanel(formType: number, formName: string) {
-  return FOCUS_LABEL_BY_FORM_TYPE[formType] ?? formName;
-}
+import { focusLabelForReportPanel } from "@/lib/reportPanelFocusLabels";
 
 export default async function HistoryReportPage({
   params,
@@ -30,7 +20,7 @@ export default async function HistoryReportPage({
   if (!result) notFound();
 
   const markerRows: HistoryReportMarkerRow[] = result.panels.flatMap((p) => {
-    const label = focusLabelForPanel(p.formType, p.formName);
+    const label = focusLabelForReportPanel(p.formType, p.formName);
     return p.markers.map((m) => ({
       name: m.name,
       foldValue: m.foldValue,
