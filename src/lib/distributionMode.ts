@@ -28,7 +28,6 @@ export function parseDistributionMode(
 export function distributionModeFromReportLabel(
   raw: string | null | undefined,
 ): DistributionMode | null {
-  debugger;
   if (typeof raw !== "string") return null;
   const t = raw
     .trim()
