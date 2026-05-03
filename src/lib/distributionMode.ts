@@ -21,3 +21,32 @@ export function parseDistributionMode(
 ): DistributionMode {
   return isDistributionMode(v) ? v : fallback;
 }
+
+/**
+ * Map header text from panel PDFs (e.g. "Individual Only") to `distribution_mode`.
+ */
+export function distributionModeFromReportLabel(
+  raw: string | null | undefined,
+): DistributionMode | null {
+  debugger;
+  if (typeof raw !== "string") return null;
+  const t = raw
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/[’'`]/g, "'");
+
+  if (!t) return null;
+  if (t === "individual only" || t === "individual-only") return "individual_only";
+  if (t === "provider only" || t === "provider-only") return "provider_only";
+  if (
+    t === "individual + provider" ||
+    t === "individual and provider" ||
+    t === "individual+provider" ||
+    t === "individual and provider" ||
+    t === 'individual plus provider'
+  ) {
+    return "individual_plus_provider";
+  }
+  return null;
+}

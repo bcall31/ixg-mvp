@@ -5,6 +5,7 @@ import { Spinner } from "@/components/Spinner";
 import {
   DEFAULT_DISTRIBUTION_MODE,
   DISTRIBUTION_MODES,
+  distributionModeFromReportLabel,
   type DistributionMode,
 } from "@/lib/distributionMode";
 
@@ -38,6 +39,7 @@ type ParsedPanelPayload = {
   providerName: string | null;
   reportPublishedBy: string | null;
   comments: string | null;
+  distributionType: string | null;
   foldByMarkerName: Record<string, number>;
   warnings: string[];
 };
@@ -302,6 +304,8 @@ export function DataEntryClient({
       if (p.providerName) setProviderName(p.providerName);
       if (p.reportPublishedBy) setReportPublishedBy(p.reportPublishedBy);
       if (p.comments) setComments(p.comments);
+      const dm = distributionModeFromReportLabel(p.distributionType);
+      if (dm) setDistributionMode(dm);
 
       setFoldValues((prev) => {
         const next = { ...prev };

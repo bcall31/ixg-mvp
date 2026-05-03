@@ -18,6 +18,7 @@ export type ParsedPanelPdf = {
   providerName: string | null;
   reportPublishedBy: string | null;
   comments: string | null;
+  distributionType: string | null;
   foldByMarkerName: Record<string, number>;
   warnings: string[];
 };
@@ -310,6 +311,9 @@ export function parsePanelPdfText(rawText: string, markerNames: string[]): Parse
 
   const comments = firstLabelValue(text, ["Comments", "Clinical notes", "Notes"], true) || null;
 
+  const distributionType =
+    firstLabelValue(text, ["Distribution", "Distribution type", "Report distribution"]) ?? null;
+
   return {
     individualName,
     email,
@@ -324,6 +328,7 @@ export function parsePanelPdfText(rawText: string, markerNames: string[]): Parse
     providerName,
     reportPublishedBy,
     comments,
+    distributionType,
     foldByMarkerName,
     warnings,
   };
