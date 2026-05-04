@@ -3,16 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
+  DISTRIBUTION_MODE_LABELS,
   DISTRIBUTION_MODES,
   type DistributionMode,
   parseDistributionMode,
 } from "@/lib/distributionMode";
-
-const DISTRIBUTION_MODE_LABELS: Record<DistributionMode, string> = {
-  provider_only: "Provider only",
-  individual_plus_provider: "Individual + provider",
-  individual_only: "Individual only",
-};
 
 type PanelRow = Record<string, string | number | null | undefined>;
 

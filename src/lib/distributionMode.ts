@@ -9,6 +9,23 @@ export type DistributionMode = (typeof DISTRIBUTION_MODES)[number];
 export const DEFAULT_DISTRIBUTION_MODE: DistributionMode =
   "individual_plus_provider";
 
+/** UI labels for selects, radios, and badges (admin + provider surfaces). */
+export const DISTRIBUTION_MODE_LABELS = {
+  provider_only: "Provider only",
+  individual_plus_provider: "Individual + provider",
+  individual_only: "Individual only",
+} satisfies Record<DistributionMode, string>;
+
+/** Short descriptions for tooltips, help copy, or accessible descriptions. */
+export const DISTRIBUTION_MODE_HELP = {
+  provider_only:
+    "Clinician-facing only; the patient does not see this report in the app.",
+  individual_plus_provider:
+    "Shared with the individual in the app and with the clinician.",
+  individual_only:
+    "Individual app only; the patient must belong to the IXG organization.",
+} satisfies Record<DistributionMode, string>;
+
 const DISTRIBUTION_MODE_SET = new Set<string>(DISTRIBUTION_MODES);
 
 export function isDistributionMode(v: unknown): v is DistributionMode {

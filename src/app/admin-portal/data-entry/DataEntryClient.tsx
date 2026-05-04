@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Spinner } from "@/components/Spinner";
 import {
   DEFAULT_DISTRIBUTION_MODE,
+  DISTRIBUTION_MODE_LABELS,
   DISTRIBUTION_MODES,
   distributionModeFromReportLabel,
   type DistributionMode,
@@ -42,12 +43,6 @@ type ParsedPanelPayload = {
   distributionType: string | null;
   foldByMarkerName: Record<string, number>;
   warnings: string[];
-};
-
-const DISTRIBUTION_MODE_LABELS: Record<DistributionMode, string> = {
-  provider_only: "Provider only",
-  individual_plus_provider: "Individual + provider",
-  individual_only: "Individual only",
 };
 
 interface DataEntryClientProps {
