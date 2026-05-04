@@ -33,6 +33,7 @@ import {
   IndividualHistoryReportView,
   type HistoryReportMarkerRow,
 } from "@/components/IndividualHistoryReportView";
+import { DistributionModeProviderBadge } from "@/components/DistributionModeProviderBadge";
 
 export default async function PatientDetailPage({
   params,
@@ -178,12 +179,13 @@ export default async function PatientDetailPage({
                 className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
               >
                 <summary className="accordion-dropdown-header flex cursor-pointer list-none items-center justify-between px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-medium text-slate-900">{dateLabel}</span>
-                    <span className="mx-2 text-slate-400">·</span>
+                    <span className="text-slate-400">·</span>
                     <span className="text-slate-600">
                       Overall score: {overallScore} ({severityLabel(overallSeverity)})
                     </span>
+                    <DistributionModeProviderBadge mode={result.distribution_mode} />
                   </div>
                   <span className="ml-2 shrink-0 text-slate-400" aria-hidden>
                     ▼
@@ -206,7 +208,10 @@ export default async function PatientDetailPage({
                   <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                     <summary className="accordion-dropdown-header flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
                       <div className="min-w-0">
-                        <span className="section-heading-accordion">CoreSignals report</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="section-heading-accordion">CoreSignals report</span>
+                          <DistributionModeProviderBadge mode={result.distribution_mode} />
+                        </div>
                         <p className="mt-0.5 text-xs font-normal text-slate-500">
                           Score, narrative, and patient-facing priorities for this panel.
                         </p>
