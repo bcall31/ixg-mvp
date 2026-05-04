@@ -227,6 +227,9 @@ function orderPanelEntries(formValues: PanelEntry[]): PanelEntry[] {
   return [...primary, ...rest];
 }
 
+/** Patient-scoped `panel_results` queries: hide provider_only (defense in depth; RLS aligns). */
+const PANEL_DISTRIBUTION_HIDDEN_FROM_PATIENT: DistributionMode = "provider_only";
+
 /** Get latest panel result for a user (from panel_results + panel_result_markers). Returns null if none. */
 export async function getLatestPanelResultForUser(userId: string): Promise<PanelResultView | null> {
   const supabase = await createClient();
@@ -234,9 +237,10 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
     .from("panel_results")
     .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("user_id", userId)
+    .neq("distribution_mode", PANEL_DISTRIBUTION_HIDDEN_FROM_PATIENT)
     .order("created_at", { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   if (!pr) return null;
 
@@ -352,7 +356,8 @@ export async function getPanelResultByIdForUser(
     .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("id", resultId)
     .eq("user_id", userId)
-    .single();
+    .neq("distribution_mode", PANEL_DISTRIBUTION_HIDDEN_FROM_PATIENT)
+    .maybeSingle();
 
   if (!pr) return null;
 
@@ -466,6 +471,7 @@ export async function getPanelResultsHistoryForUser(
     .from("panel_results")
     .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("user_id", userId)
+    .neq("distribution_mode", PANEL_DISTRIBUTION_HIDDEN_FROM_PATIENT)
     .order("created_at", { ascending: true });
 
   if (!prList?.length) return [];
