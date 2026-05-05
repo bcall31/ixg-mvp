@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAppUser } from "@/lib/data";
+import { parseDistributionMode } from "@/lib/distributionMode";
 import { getActiveOptimizationPlanForPanelResult, PROVIDER_OPTIMIZATION_PLAN_CATEGORY_ID } from "@/lib/optimizationPlans";
 import { ProviderOptimizationPlanDetailClient } from "./ProviderOptimizationPlanDetailClient";
 
@@ -19,7 +20,7 @@ export default async function ProviderOptimizationPlanDetailPage({
   const supabase = await createClient();
   const { data: pr } = await supabase
     .from("panel_results")
-    .select("id, user_id, report_date, created_at")
+    .select("id, user_id, report_date, created_at, distribution_mode")
     .eq("id", panelResultId)
     .maybeSingle();
 
@@ -55,6 +56,7 @@ export default async function ProviderOptimizationPlanDetailPage({
   });
 
   const individualName = individualProfile.full_name?.trim() || "Individual";
+  const distributionMode = parseDistributionMode(pr.distribution_mode);
 
   return (
     <div>
@@ -74,6 +76,7 @@ export default async function ProviderOptimizationPlanDetailPage({
           panelResultId={panelResultId}
           individualName={individualName}
           dayLabel={dayLabel}
+          distributionMode={distributionMode}
           initialTitle={plan.title ?? ""}
           initialContentMd={initialContentMd}
           disclaimerMd={plan.disclaimer_md}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { WellnessInterventionSettingsSection } from "./WellnessInterventionSettingsSection";
 
 interface Stats {
   partnerName: string;
@@ -18,7 +19,15 @@ interface TrendPoint {
   retests: number;
 }
 
-export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: TrendPoint[] }) {
+export function PartnerDashboardClient({
+  stats,
+  trend,
+  wellnessInterventionInitialSelectedIds,
+}: {
+  stats: Stats;
+  trend: TrendPoint[];
+  wellnessInterventionInitialSelectedIds: string[];
+}) {
   return (
     <div className="mt-6 space-y-6">
       <section className="grid gap-4 md:grid-cols-3">
@@ -84,6 +93,8 @@ export function PartnerDashboardClient({ stats, trend }: { stats: Stats; trend: 
           <li>Use panels-ready trends to plan staffing for results review or consults.</li>
         </ul>
       </section>
+
+      <WellnessInterventionSettingsSection initialSelectedIds={wellnessInterventionInitialSelectedIds} />
     </div>
   );
 }

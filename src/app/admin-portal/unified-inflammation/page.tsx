@@ -173,7 +173,7 @@ export default async function AdminUnifiedInflammationPage() {
 
             {snapshot.activeConfig?.config_json && (
               <details className="mt-4">
-                <summary className="cursor-pointer text-sm font-medium text-brand">
+                <summary className="accordion-dropdown-header cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-brand">
                   config_json (full)
                 </summary>
                 <pre className="mt-3 max-h-[min(480px,50vh)] overflow-auto rounded-lg bg-slate-900 p-4 text-xs text-slate-100">

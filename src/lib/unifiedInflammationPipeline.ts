@@ -23,8 +23,16 @@ import {
   parseAthleticContext,
   DEFAULT_ATHLETIC_CONTEXT,
 } from "@/lib/athleticPerformanceLens";
+import { parseDistributionMode } from "@/lib/distributionMode";
+import { syncPatientExperienceForTest } from "@/lib/patientExperienceSync";
 
 const SCHEMA = UNIFIED_INFLAMMATION_SCHEMA;
+
+function isMissingDetailJsonSchemaCacheError(message: string | undefined): boolean {
+  if (!message) return false;
+  const m = message.toLowerCase();
+  return m.includes("detail_json") && (m.includes("schema cache") || m.includes("could not find the"));
+}
 
 function norm(s: string): string {
   return s
@@ -195,7 +203,7 @@ export async function ingestPanelResultToUnifiedTest(
 
   const { data: pr, error: prErr } = await admin
     .from("panel_results")
-    .select("id, user_id, report_date, created_at")
+    .select("id, user_id, report_date, created_at, distribution_mode")
     .eq("id", panelResultId)
     .maybeSingle();
 
@@ -318,6 +326,7 @@ export async function ingestPanelResultToUnifiedTest(
       metadata: {
         v1_panel_result_id: panelResultId,
         v1_user_id: userId,
+        v1_distribution_mode: parseDistributionMode(pr.distribution_mode),
         source: "panel_results",
         athletic_context: { ...DEFAULT_ATHLETIC_CONTEXT },
       },
@@ -809,7 +818,7 @@ async function executeUnifiedScoring(
     if (lc === "athletic_performance") {
       const athletic = computeAthleticLensDetail(valueByCode, athleticCtx, use2026);
       const band = scoreBandFromNormalized(athletic.readinessScore, configJson);
-      const { error: lErr } = await admin.schema(SCHEMA).from("test_lens_results").insert({
+      const baseLensInsert = {
         test_id: testId,
         lens_code: lc,
         score: athletic.readinessScore,
@@ -820,9 +829,20 @@ async function executeUnifiedScoring(
         primary_pattern_codes: [],
         secondary_pattern_codes: [],
         supporting_pattern_codes: [],
+      };
+      const withDetail = {
+        ...baseLensInsert,
         detail_json: athletic as unknown as Record<string, unknown>,
-      });
-      if (lErr) throw new Error(lErr.message);
+      };
+
+      const firstInsert = await admin.schema(SCHEMA).from("test_lens_results").insert(withDetail);
+      if (firstInsert.error && isMissingDetailJsonSchemaCacheError(firstInsert.error.message)) {
+        // Fallback for environments where DB has/just added column but PostgREST cache has not reloaded yet.
+        const retryInsert = await admin.schema(SCHEMA).from("test_lens_results").insert(baseLensInsert);
+        if (retryInsert.error) throw new Error(retryInsert.error.message);
+      } else if (firstInsert.error) {
+        throw new Error(firstInsert.error.message);
+      }
       continue;
     }
 
@@ -913,5 +933,14 @@ async function executeUnifiedScoring(
       band_id: band.band_id,
     });
     if (lpErr) throw new Error(lpErr.message);
+  }
+
+  try {
+    const pe = await syncPatientExperienceForTest(testId);
+    if (!pe.ok) {
+      console.warn("[executeUnifiedScoring] patient experience:", pe.error);
+    }
+  } catch (e) {
+    console.warn("[executeUnifiedScoring] patient experience:", e);
   }
 }

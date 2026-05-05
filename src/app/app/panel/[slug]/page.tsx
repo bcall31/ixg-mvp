@@ -96,7 +96,7 @@ export default async function PanelDetailPage({
       <IndividualBreadcrumbs items={breadcrumbItems} />
 
       <header>
-        <h1 className="text-xl font-bold text-slate-900">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         <p className="mt-1 text-sm text-slate-600">
           Detail for one focus area on your CoreSignals Report. Open a score from your CoreSignals Report
           overview to see markers and the signal for that same test.
@@ -147,7 +147,7 @@ export default async function PanelDetailPage({
 
       {/* Detailed markers (bulleted list) */}
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-semibold text-slate-800">Markers & pathways</h2>
+        <h2 className="section-heading">Markers & pathways</h2>
         <ul className="mt-3 space-y-3 text-sm text-slate-700">
           {panel.markers.map((m, i) => (
             <li key={i} className="flex gap-2">

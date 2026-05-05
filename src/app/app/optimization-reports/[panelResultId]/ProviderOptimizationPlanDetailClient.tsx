@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { DistributionModeProviderBadge } from "@/components/DistributionModeProviderBadge";
+import type { DistributionMode } from "@/lib/distributionMode";
 import { OPTIMIZATION_PLAN_TITLE_MAX } from "@/lib/optimizationPlanConstants";
 
 type Props = {
   panelResultId: string;
   individualName: string;
   dayLabel: string;
+  distributionMode: DistributionMode;
   initialTitle: string;
   initialContentMd: string;
   disclaimerMd: string | null;
@@ -20,6 +23,7 @@ export function ProviderOptimizationPlanDetailClient({
   panelResultId,
   individualName,
   dayLabel,
+  distributionMode,
   initialTitle,
   initialContentMd,
   disclaimerMd,
@@ -69,12 +73,15 @@ export function ProviderOptimizationPlanDetailClient({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="page-title">
             {title.trim() || "Untitled plan"}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {individualName} · {dayLabel}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-sm text-slate-600">
+              {individualName} · {dayLabel}
+            </p>
+            <DistributionModeProviderBadge mode={distributionMode} />
+          </div>
         </div>
         {!editing && canEdit ? (
           <button

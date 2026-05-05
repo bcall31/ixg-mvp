@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
-import { getAppUser, getPanelResultsHistoryForUser } from "@/lib/data";
-import {
-  getUnifiedV2BridgeForPanelResults,
-  getUnifiedV2LensReportForPanelResult,
-} from "@/lib/unifiedInflammation";
+import { getAppUser, getPanelResultsHistoryForUser, type PanelResultView } from "@/lib/data";
+import { getPatientExperienceBundle, patientScoreNarrative } from "@/lib/patientExperience";
+import { getUnifiedV2BridgeForPanelResults, type UnifiedV2PanelBridge } from "@/lib/unifiedInflammation";
+import { aggregateScoreFromPanels, severityFromScore, severityLabel } from "@/lib/panelScore";
 import {
   getGuidanceFlagsForResults,
   getPlanRequestFlagsForResults,
@@ -35,11 +34,21 @@ function greeting(): string {
   return "Good Evening";
 }
 
-export default async function AppDashboardPage({
-  searchParams,
-}: {
-  searchParams?: { lens?: string | string[] };
-}) {
+function scoreNarrativeForDashboardRow(
+  result: PanelResultView,
+  unifiedV2: UnifiedV2PanelBridge | null | undefined
+): { headline: string; means: string } | null {
+  const lenses = unifiedV2?.lenses ?? [];
+  const hasLegacy = result.panels.length > 0;
+  const hasLenses = lenses.length > 0;
+  if (!hasLegacy && !hasLenses) return null;
+  const overall = hasLegacy
+    ? aggregateScoreFromPanels(result.panels)
+    : Math.round(lenses.reduce((a, l) => a + l.score, 0) / Math.max(lenses.length, 1));
+  return patientScoreNarrative(overall, severityLabel(severityFromScore(overall)));
+}
+
+export default async function AppDashboardPage() {
   const appUser = await getAppUser();
   if (!appUser) return null;
 
@@ -62,21 +71,14 @@ export default async function AppDashboardPage({
         )
       : new Map();
 
-  const lensParam =
-    typeof searchParams?.lens === "string"
-      ? searchParams.lens
-      : Array.isArray(searchParams?.lens)
-        ? searchParams.lens[0]
-        : undefined;
-
-  const latestUnifiedLensReport =
+  const experienceBundles =
     unifiedUiEnabled && appUser.profile.role === "patient" && latestTwo.length > 0
-      ? await getUnifiedV2LensReportForPanelResult(
-          appUser.id,
-          appUser.profile.partner_id,
-          latestTwo[0].id
+      ? await Promise.all(
+          latestTwo.map((r) =>
+            getPatientExperienceBundle(appUser.id, appUser.profile.partner_id, r.id)
+          )
         )
-      : null;
+      : [];
 
   const planResultIds = latestTwo.map((r) => r.id);
   const guidanceFlags =
@@ -123,7 +125,7 @@ export default async function AppDashboardPage({
     <>
       <IndividualBreadcrumbs items={[{ label: "Dashboard" }]} />
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="page-title">
           {greeting()}, {firstName}
         </h1>
         {appUser.profile.partner_id ? (
@@ -152,10 +154,12 @@ export default async function AppDashboardPage({
               result={result}
               sectionLabel={idx === 0 ? "Most recent panel" : "Previous panel"}
               unifiedV2={unifiedByPanel.get(result.id)}
-              unifiedLensReport={idx === 0 ? latestUnifiedLensReport : null}
-              initialLensCode={idx === 0 ? (lensParam ?? null) : null}
               hasPlan={guidanceFlags.get(result.id) ?? false}
               planRequested={planRequestFlags.get(result.id) ?? false}
+              scoreNarrative={scoreNarrativeForDashboardRow(result, unifiedByPanel.get(result.id))}
+              patientBundle={
+                unifiedUiEnabled ? (experienceBundles[idx] ?? null) : null
+              }
             />
           ))}
         </div>

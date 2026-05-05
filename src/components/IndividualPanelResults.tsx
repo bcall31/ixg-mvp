@@ -18,7 +18,7 @@ export function IndividualPanelResults({ result }: { result: PanelResultView }) 
       <div className="grid gap-6 md:grid-cols-2">
         {/* Left: report metadata */}
         <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-800">Report information</h2>
+          <h2 className="section-heading">Report information</h2>
           <dl className="mt-4 space-y-3 text-sm">
             <div>
               <dt className="text-slate-500">Report date</dt>
@@ -65,7 +65,7 @@ export function IndividualPanelResults({ result }: { result: PanelResultView }) 
 
         {/* Right: blood test results */}
         <section className="space-y-4">
-          <h2 className="text-sm font-semibold text-slate-800">Blood test results</h2>
+          <h2 className="section-heading">Blood test results</h2>
           <p className="text-xs text-slate-600">
             Biomarker fold values and reference ranges from your integrated marker panel. Row color reflects fold level
             (low / med / high).

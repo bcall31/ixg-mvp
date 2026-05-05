@@ -21,7 +21,7 @@ export function CTABlock({
 
   return (
     <div className={`rounded-xl border border-slate-200 bg-slate-50 p-6 ${className}`}>
-      <p className="text-sm font-semibold text-slate-700">Next steps</p>
+      <p className="section-heading-sub">Next steps</p>
       <p className="mt-1 text-sm text-slate-600">
         Discuss these findings with your coach or schedule a follow-up test.
       </p>

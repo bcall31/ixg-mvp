@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Spinner } from "@/components/Spinner";
+import {
+  DEFAULT_DISTRIBUTION_MODE,
+  DISTRIBUTION_MODE_LABELS,
+  DISTRIBUTION_MODES,
+  distributionModeFromReportLabel,
+  type DistributionMode,
+} from "@/lib/distributionMode";
 
 type MarkerRow = {
   id: string;
@@ -34,18 +40,24 @@ type ParsedPanelPayload = {
   providerName: string | null;
   reportPublishedBy: string | null;
   comments: string | null;
+  distributionType: string | null;
   foldByMarkerName: Record<string, number>;
   warnings: string[];
 };
 
 interface DataEntryClientProps {
+  ixgPartnerId: string;
   partners: PartnerOption[];
   markers: MarkerRow[];
   mappings: MappingRow[];
 }
 
-export function DataEntryClient({ partners, markers, mappings }: DataEntryClientProps) {
-  const supabase = useMemo(() => createClient(), []);
+export function DataEntryClient({
+  ixgPartnerId,
+  partners,
+  markers,
+  mappings,
+}: DataEntryClientProps) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -73,6 +85,19 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
   const [notes, setNotes] = useState("");
 
   const [partnerId, setPartnerId] = useState("");
+  const [distributionMode, setDistributionMode] = useState<DistributionMode>(
+    DEFAULT_DISTRIBUTION_MODE,
+  );
+  const prevDistributionMode = useRef<DistributionMode>(DEFAULT_DISTRIBUTION_MODE);
+
+  useEffect(() => {
+    if (distributionMode === "individual_only") {
+      setPartnerId(ixgPartnerId);
+    } else if (prevDistributionMode.current === "individual_only") {
+      setPartnerId("");
+    }
+    prevDistributionMode.current = distributionMode;
+  }, [distributionMode, ixgPartnerId]);
   const [foldValues, setFoldValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [pendingReload, setPendingReload] = useState(false);
@@ -233,6 +258,7 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
         name: nameTrim,
         email: emailTrim,
         allow_create: true,
+        distribution_mode: distributionMode,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -274,6 +300,8 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
       if (p.providerName) setProviderName(p.providerName);
       if (p.reportPublishedBy) setReportPublishedBy(p.reportPublishedBy);
       if (p.comments) setComments(p.comments);
+      const dm = distributionModeFromReportLabel(p.distributionType);
+      if (dm) setDistributionMode(dm);
 
       setFoldValues((prev) => {
         const next = { ...prev };
@@ -309,10 +337,28 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
 
     setSaving(true);
     try {
-      const { data: inserted, error } = await supabase
-        .from("panel_results")
-        .insert({
+      const markersPayload: { report_form_id: string; marker_id: string; fold_value: number }[] =
+        [];
+      for (const row of unifiedMarkers) {
+        const key = keyForValue(row.reportFormId, row.markerId);
+        const raw = foldValues[key];
+        if (!raw) continue;
+        const num = Number(raw);
+        if (!Number.isFinite(num)) continue;
+        markersPayload.push({
+          report_form_id: row.reportFormId,
+          marker_id: row.markerId,
+          fold_value: num,
+        });
+      }
+
+      const saveRes = await fetch("/api/admin/panel-results", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           user_id: userId,
+          distribution_mode: distributionMode,
+          partner_id: partnerId || null,
           email: email.trim() || null,
           accession_number: accessionNumber || null,
           dob: dob || null,
@@ -326,60 +372,40 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
           report_published_by: reportPublishedBy || null,
           comments: comments || null,
           notes: notes || null,
-        })
-        .select("id")
-        .single();
-
-      if (error || !inserted) {
-        throw new Error(error?.message || "Failed to save panel results.");
-      }
-
-      const panelResultId = inserted.id as string;
-      const rows: {
-        panel_result_id: string;
-        report_form_id: string;
-        marker_id: string;
-        fold_value: number;
-      }[] = [];
-
-      for (const row of unifiedMarkers) {
-        const key = keyForValue(row.reportFormId, row.markerId);
-        const raw = foldValues[key];
-        if (!raw) continue;
-        const num = Number(raw);
-        if (!Number.isFinite(num)) continue;
-        rows.push({
-          panel_result_id: panelResultId,
-          report_form_id: row.reportFormId,
-          marker_id: row.markerId,
-          fold_value: num,
-        });
-      }
-
-      if (rows.length > 0) {
-        const { error: valueError } = await supabase.from("panel_result_markers").insert(rows);
-        if (valueError) {
-          throw new Error(valueError.message);
-        }
-      }
-
-      const ingestRes = await fetch("/api/admin/ingest-unified-panel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ panel_result_id: panelResultId }),
+          markers: markersPayload,
+        }),
       });
-      const ingestJson = (await ingestRes.json().catch(() => ({}))) as { ok?: boolean; error?: string };
 
-      if (!ingestRes.ok || !ingestJson.ok) {
-        if (ingestJson.error) {
-          console.warn("[data-entry] unified v2 ingest:", ingestJson.error);
+      const saveJson = (await saveRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        panel_result_id?: string;
+        error?: string;
+      };
+
+      if (saveRes.status === 422 && saveJson.panel_result_id) {
+        if (saveJson.error) {
+          console.warn("[data-entry] unified v2 ingest:", saveJson.error);
         }
+        const ingestNote =
+          typeof saveJson.error === "string" && saveJson.error
+            ? ` Unified v2 ingest reported: ${saveJson.error}; check server logs if lenses do not appear.`
+            : " Unified v2 ingest reported a warning; check server logs if lenses do not appear.";
+        setSaveSuccess(`Panel saved successfully.${ingestNote} Refreshing the page…`);
+        setPendingReload(true);
+        setSaving(false);
+        window.setTimeout(() => {
+          window.location.reload();
+        }, 1800);
+        return;
       }
-      const ingestNote =
-        !ingestRes.ok || !ingestJson.ok
-          ? " Unified v2 ingest reported a warning; check server logs if lenses do not appear."
-          : "";
-      setSaveSuccess(`Panel saved successfully.${ingestNote} Refreshing the page…`);
+
+      if (!saveRes.ok || !saveJson.ok) {
+        throw new Error(
+          typeof saveJson.error === "string" ? saveJson.error : "Failed to save panel results.",
+        );
+      }
+
+      setSaveSuccess(`Panel saved successfully. Refreshing the page…`);
       setPendingReload(true);
       setSaving(false);
       window.setTimeout(() => {
@@ -458,20 +484,58 @@ export function DataEntryClient({ partners, markers, mappings }: DataEntryClient
       </section>
 
       <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-sm font-semibold text-slate-800">Results distribution</h2>
+        <p className="text-xs text-slate-600">
+          Controls who can see this panel result after it is saved. This applies to the new entry only.
+        </p>
+        <fieldset className="space-y-2">
+          <legend className="sr-only">Distribution mode</legend>
+          {DISTRIBUTION_MODES.map((mode) => (
+            <label
+              key={mode}
+              className="flex cursor-pointer items-start gap-2 rounded-lg border border-transparent px-1 py-1 text-sm text-slate-800 hover:bg-slate-50"
+            >
+              <input
+                type="radio"
+                name="distribution_mode"
+                className="mt-1"
+                checked={distributionMode === mode}
+                onChange={() => setDistributionMode(mode)}
+              />
+              <span>{DISTRIBUTION_MODE_LABELS[mode]}</span>
+            </label>
+          ))}
+        </fieldset>
+      </section>
+
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-slate-800">
           Provider organization <span className="text-red-600">*</span>
         </h2>
         <p className="text-xs text-slate-600">
-          Required for every save. The individual must belong to this organization (manual entry), or will be created
-          or linked under it when saving after a PDF upload.
+          {distributionMode === "individual_only" ? (
+            <>
+              Individual only uses the IXG organization. The individual must already belong to IXG; partner selection
+              is fixed for this mode.
+            </>
+          ) : (
+            <>
+              Required for every save. The individual must belong to this organization (manual entry), or will be
+              created or linked under it when saving after a PDF upload.
+            </>
+          )}
         </p>
         <select
           required
           value={partnerId}
           onChange={(e) => setPartnerId(e.target.value)}
-          className="mt-1 block w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+          disabled={distributionMode === "individual_only"}
+          className="mt-1 block w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-600"
         >
           <option value="">Select provider organization…</option>
+          {!partners.some((p) => p.id === ixgPartnerId) ? (
+            <option value={ixgPartnerId}>IXG organization</option>
+          ) : null}
           {partners.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}

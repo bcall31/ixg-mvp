@@ -1,8 +1,25 @@
 import { NextResponse } from "next/server";
+import {
+  isDistributionMode,
+  parseDistributionMode,
+  type DistributionMode,
+} from "@/lib/distributionMode";
 import { getAppUser } from "@/lib/data";
-import { notifyPatientTestResultsReadyIfNeeded } from "@/lib/postmark/workflows";
+import { getIxgDefaultPartnerId } from "@/lib/ixgPartner";
+import { assertPanelDistributionPartnerRules } from "@/lib/panelDistributionPartnerRules";
+import {
+  notifyPatientTestResultsReadyIfNeeded,
+  notifyProvidersPanelResultsReadyIfNeeded,
+} from "@/lib/postmark/workflows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ingestPanelResultToUnifiedTest } from "@/lib/unifiedInflammationPipeline";
+
+function nullableString(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  return t === "" ? null : t;
+}
 
 const PANEL_TYPES: Record<number, string> = { 1: "APX", 2: "TAI", 3: "WLR" };
 
@@ -112,6 +129,8 @@ export async function GET(
 type PatchBody = {
   panel?: Record<string, unknown>;
   markers?: { report_form_id: string; marker_id: string; fold_value: number | null }[];
+  /** For `individual_only` validation; defaults to IXG when mode is individual_only and omitted. */
+  partner_id?: string;
 };
 
 export async function PATCH(
@@ -149,18 +168,58 @@ export async function PATCH(
     "comments",
     "notes",
     "email",
+    "distribution_mode",
   ]);
 
   try {
     const admin = createAdminClient();
-    const { data: existing } = await admin.from("panel_results").select("id").eq("id", panelResultId).maybeSingle();
+    const { data: existing } = await admin
+      .from("panel_results")
+      .select("id, user_id, distribution_mode")
+      .eq("id", panelResultId)
+      .maybeSingle();
     if (!existing) return NextResponse.json({ error: "Panel not found" }, { status: 404 });
+
+    let effectiveDistributionMode: DistributionMode = parseDistributionMode(existing.distribution_mode);
+    if (body.panel && typeof body.panel === "object" && "distribution_mode" in body.panel) {
+      const v = body.panel.distribution_mode;
+      const val = v === "" ? null : v;
+      if (!isDistributionMode(val)) {
+        return NextResponse.json({ error: "Invalid distribution_mode" }, { status: 400 });
+      }
+      effectiveDistributionMode = val;
+    }
+
+    const partnerIdFromBody = nullableString(body.partner_id);
+    const partnerIdForAssert =
+      partnerIdFromBody ??
+      (effectiveDistributionMode === "individual_only" ? getIxgDefaultPartnerId() : null);
+
+    const rules = await assertPanelDistributionPartnerRules(admin, {
+      distributionMode: effectiveDistributionMode,
+      partnerIdFromRequest: partnerIdForAssert,
+      panelUserId: existing.user_id,
+    });
+    if (!rules.ok) {
+      return NextResponse.json({ error: rules.error }, { status: 400 });
+    }
 
     let panelUpdated = false;
     if (body.panel && typeof body.panel === "object") {
       const updates: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(body.panel)) {
         if (!allowedPanelKeys.has(k)) continue;
+        if (k === "distribution_mode") {
+          const val = v === "" ? null : v;
+          if (!isDistributionMode(val)) {
+            return NextResponse.json(
+              { error: "Invalid distribution_mode" },
+              { status: 400 },
+            );
+          }
+          updates[k] = val;
+          continue;
+        }
         updates[k] = v === "" ? null : v;
       }
       if (Object.keys(updates).length > 0) {
@@ -209,6 +268,7 @@ export async function PATCH(
 
     const origin = new URL(request.url).origin;
     await notifyPatientTestResultsReadyIfNeeded(admin, panelResultId, origin);
+    await notifyProvidersPanelResultsReadyIfNeeded(admin, panelResultId, origin);
 
     if (!ingest.ok) {
       return NextResponse.json(

@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPartnerBySlug } from "@/lib/partners";
 import { ensureUnifiedInflammationSubjectForIndividual } from "@/lib/unifiedInflammation";
 import type { CanonicalResult, PartnerTheme } from "@/lib/types";
+import { parseDistributionMode, type DistributionMode } from "@/lib/distributionMode";
 
 export type IndividualStatus = "invited" | "active";
 
@@ -198,6 +199,7 @@ export interface PanelResultView {
   comments: string | null;
   notes: string | null;
   created_at: string;
+  distribution_mode: DistributionMode;
   panels: {
     formType: number;
     formName: string;
@@ -225,16 +227,20 @@ function orderPanelEntries(formValues: PanelEntry[]): PanelEntry[] {
   return [...primary, ...rest];
 }
 
+/** Patient-scoped `panel_results` queries: hide provider_only (defense in depth; RLS aligns). */
+const PANEL_DISTRIBUTION_HIDDEN_FROM_PATIENT: DistributionMode = "provider_only";
+
 /** Get latest panel result for a user (from panel_results + panel_result_markers). Returns null if none. */
 export async function getLatestPanelResultForUser(userId: string): Promise<PanelResultView | null> {
   const supabase = await createClient();
   const { data: pr } = await supabase
     .from("panel_results")
-    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("user_id", userId)
+    .neq("distribution_mode", PANEL_DISTRIBUTION_HIDDEN_FROM_PATIENT)
     .order("created_at", { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   if (!pr) return null;
 
@@ -256,6 +262,7 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
       comments: pr.comments,
       notes: pr.notes,
       created_at: pr.created_at,
+      distribution_mode: parseDistributionMode(pr.distribution_mode),
       panels: [],
     };
   }
@@ -333,6 +340,7 @@ export async function getLatestPanelResultForUser(userId: string): Promise<Panel
     comments: pr.comments,
     notes: pr.notes,
     created_at: pr.created_at,
+    distribution_mode: parseDistributionMode(pr.distribution_mode),
     panels,
   };
 }
@@ -345,10 +353,11 @@ export async function getPanelResultByIdForUser(
   const supabase = await createClient();
   const { data: pr } = await supabase
     .from("panel_results")
-    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("id", resultId)
     .eq("user_id", userId)
-    .single();
+    .neq("distribution_mode", PANEL_DISTRIBUTION_HIDDEN_FROM_PATIENT)
+    .maybeSingle();
 
   if (!pr) return null;
 
@@ -370,6 +379,7 @@ export async function getPanelResultByIdForUser(
       comments: pr.comments,
       notes: pr.notes,
       created_at: pr.created_at,
+      distribution_mode: parseDistributionMode(pr.distribution_mode),
       panels: [],
     };
   }
@@ -447,9 +457,11 @@ export async function getPanelResultByIdForUser(
     comments: pr.comments,
     notes: pr.notes,
     created_at: pr.created_at,
+    distribution_mode: parseDistributionMode(pr.distribution_mode),
     panels,
   };
 }
+
 
 /** Get full panel results history for a user (all results, for trends). */
 export async function getPanelResultsHistoryForUser(
@@ -458,8 +470,9 @@ export async function getPanelResultsHistoryForUser(
   const supabase = await createClient();
   const { data: prList } = await supabase
     .from("panel_results")
-    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .select("id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("user_id", userId)
+    .neq("distribution_mode", PANEL_DISTRIBUTION_HIDDEN_FROM_PATIENT)
     .order("created_at", { ascending: true });
 
   if (!prList?.length) return [];
@@ -553,6 +566,7 @@ export async function getPanelResultsHistoryForUser(
       comments: pr.comments,
       notes: pr.notes,
       created_at: pr.created_at,
+      distribution_mode: parseDistributionMode(pr.distribution_mode),
       panels,
     };
   });
@@ -587,7 +601,7 @@ export async function getProviderPanelResultsHistoryForIndividual(
 
   const { data: prList } = await admin
     .from("panel_results")
-    .select("id, user_id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at")
+    .select("id, user_id, report_date, accession_number, sample_type, test_performed, methodology, provider_name, report_published_by, comments, notes, created_at, distribution_mode")
     .eq("user_id", individualUserId)
     .order("created_at", { ascending: true });
 
@@ -683,6 +697,7 @@ export async function getProviderPanelResultsHistoryForIndividual(
       comments: pr.comments,
       notes: pr.notes,
       created_at: pr.created_at,
+      distribution_mode: parseDistributionMode(pr.distribution_mode),
       panels,
     };
   });

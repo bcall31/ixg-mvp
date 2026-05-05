@@ -1,14 +1,23 @@
+import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { inviteAuthRedirectUrl } from "@/lib/auth/inviteRedirect";
 import { getAppUser } from "@/lib/data";
+import { parseDistributionMode, type DistributionMode } from "@/lib/distributionMode";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminIndividualNamesMatch } from "@/lib/adminIndividualNameMatch";
 import { ensureUnifiedInflammationSubjectForIndividual } from "@/lib/unifiedInflammation";
 
+function randomUserPassword(): string {
+  return randomBytes(32).toString("base64url");
+}
+
 /**
  * POST /api/admin/resolve-panel-individual
  * Used after PDF parse: resolve existing patient under a partner or create one.
- * Body: { partner_id, name, email, allow_create: boolean }
+ * Body: { partner_id, name, email, allow_create: boolean, distribution_mode?: DistributionMode }
+ *
+ * When `distribution_mode` is `provider_only` and a new user is created, uses Admin `createUser`
+ * (no Supabase invite email). Other modes use `inviteUserByEmail` as before.
  */
 export async function POST(request: Request) {
   const appUser = await getAppUser();
@@ -21,6 +30,7 @@ export async function POST(request: Request) {
     name?: string;
     email?: string;
     allow_create?: boolean;
+    distribution_mode?: unknown;
   };
   try {
     body = await request.json();
@@ -32,6 +42,8 @@ export async function POST(request: Request) {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const allow_create = body.allow_create === true;
+
+  const distributionMode: DistributionMode = parseDistributionMode(body.distribution_mode);
 
   if (!partner_id || !name || !email) {
     return NextResponse.json(
@@ -148,6 +160,51 @@ export async function POST(request: Request) {
         { error: "No user found with this email. Use PDF upload flow or create the patient first." },
         { status: 400 }
       );
+    }
+
+    if (distributionMode === "provider_only") {
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email,
+        password: randomUserPassword(),
+        email_confirm: false,
+        user_metadata: {
+          full_name: name,
+          role: "patient",
+        },
+      });
+      if (createError) {
+        return NextResponse.json({ error: createError.message }, { status: 400 });
+      }
+      if (!created?.user) {
+        return NextResponse.json({ error: "Could not create user account." }, { status: 500 });
+      }
+
+      const { error: profileError } = await admin.from("profiles").insert({
+        id: created.user.id,
+        role: "patient",
+        partner_id,
+        full_name: name,
+      });
+      if (profileError) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        return NextResponse.json(
+          { error: "User created but profile failed: " + profileError.message },
+          { status: 500 }
+        );
+      }
+
+      void ensureUnifiedInflammationSubjectForIndividual(created.user.id, partner_id).then((r) => {
+        if (!r.ok && r.error) {
+          console.warn("[resolve-panel-individual] unified subject (provider_only create):", r.error);
+        }
+      });
+
+      return NextResponse.json({
+        ok: true,
+        user_id: created.user.id,
+        created: true,
+        created_without_invite: true,
+      });
     }
 
     const redirectTo = inviteAuthRedirectUrl(request);

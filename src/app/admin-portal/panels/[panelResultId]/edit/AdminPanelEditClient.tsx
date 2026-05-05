@@ -2,6 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import {
+  DISTRIBUTION_MODE_LABELS,
+  DISTRIBUTION_MODES,
+  type DistributionMode,
+  parseDistributionMode,
+} from "@/lib/distributionMode";
 
 type PanelRow = Record<string, string | number | null | undefined>;
 
@@ -22,7 +28,13 @@ function dateInput(iso: string | null | undefined) {
   return s.length >= 10 ? s.slice(0, 10) : s;
 }
 
-export function AdminPanelEditClient({ panelResultId }: { panelResultId: string }) {
+export function AdminPanelEditClient({
+  panelResultId,
+  ixgPartnerId,
+}: {
+  panelResultId: string;
+  ixgPartnerId: string;
+}) {
   const [loading, setLoading] = useState(true);
   const [hasPanel, setHasPanel] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -44,6 +56,9 @@ export function AdminPanelEditClient({ panelResultId }: { panelResultId: string 
   const [reportPublishedBy, setReportPublishedBy] = useState("");
   const [comments, setComments] = useState("");
   const [notes, setNotes] = useState("");
+  const [distributionMode, setDistributionMode] = useState<DistributionMode>(
+    parseDistributionMode(undefined),
+  );
 
   const [markerRows, setMarkerRows] = useState<MarkerRow[]>([]);
   const [foldInputs, setFoldInputs] = useState<Record<string, string>>({});
@@ -86,6 +101,7 @@ export function AdminPanelEditClient({ panelResultId }: { panelResultId: string 
       setReportPublishedBy(String(p.report_published_by ?? ""));
       setComments(String(p.comments ?? ""));
       setNotes(String(p.notes ?? ""));
+      setDistributionMode(parseDistributionMode(p.distribution_mode));
 
       const rows = Array.isArray(data.marker_rows) ? data.marker_rows : [];
       setMarkerRows(rows);
@@ -124,27 +140,37 @@ export function AdminPanelEditClient({ panelResultId }: { panelResultId: string 
         return { report_form_id: r.report_form_id, marker_id: r.marker_id, fold_value: n };
       });
 
+      const payload: {
+        panel: Record<string, string | null>;
+        markers: typeof markers;
+        partner_id?: string;
+      } = {
+        panel: {
+          email: email.trim() || null,
+          accession_number: accessionNumber.trim() || null,
+          dob: dob || null,
+          sex: sex.trim() || null,
+          accession_date: accessionDate || null,
+          report_date: reportDate || null,
+          sample_type: sampleType.trim() || null,
+          test_performed: testPerformed.trim() || null,
+          methodology: methodology.trim() || null,
+          provider_name: providerName.trim() || null,
+          report_published_by: reportPublishedBy.trim() || null,
+          comments: comments.trim() || null,
+          notes: notes.trim() || null,
+          distribution_mode: distributionMode,
+        },
+        markers,
+      };
+      if (distributionMode === "individual_only") {
+        payload.partner_id = ixgPartnerId;
+      }
+
       const res = await fetch(`/api/admin/panel-results/${panelResultId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          panel: {
-            email: email.trim() || null,
-            accession_number: accessionNumber.trim() || null,
-            dob: dob || null,
-            sex: sex.trim() || null,
-            accession_date: accessionDate || null,
-            report_date: reportDate || null,
-            sample_type: sampleType.trim() || null,
-            test_performed: testPerformed.trim() || null,
-            methodology: methodology.trim() || null,
-            provider_name: providerName.trim() || null,
-            report_published_by: reportPublishedBy.trim() || null,
-            comments: comments.trim() || null,
-            notes: notes.trim() || null,
-          },
-          markers,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; warning?: string };
       if (!res.ok) {
@@ -195,6 +221,12 @@ export function AdminPanelEditClient({ panelResultId }: { panelResultId: string 
           {individualName ?? "Unknown individual"}
           {partnerName ? ` · ${partnerName}` : ""}
         </p>
+        {distributionMode === "individual_only" ? (
+          <p className="mt-2 text-xs text-slate-600">
+            Individual only applies only when this patient belongs to the IXG organization. If save fails, use the error
+            message from the server or reassign the individual to IXG first.
+          </p>
+        ) : null}
       </header>
 
       {error ? <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p> : null}
@@ -203,6 +235,29 @@ export function AdminPanelEditClient({ panelResultId }: { panelResultId: string 
       ) : null}
 
       <form onSubmit={handleSave} className="space-y-8">
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-800">Results distribution</h2>
+          <p className="mt-1 text-xs text-slate-600">Controls who can see this panel result after save.</p>
+          <fieldset className="mt-4 space-y-2">
+            <legend className="sr-only">Distribution mode</legend>
+            {DISTRIBUTION_MODES.map((mode) => (
+              <label
+                key={mode}
+                className="flex cursor-pointer items-start gap-2 rounded-lg border border-transparent px-1 py-1 text-sm text-slate-800 hover:bg-slate-50"
+              >
+                <input
+                  type="radio"
+                  name="distribution_mode"
+                  className="mt-1"
+                  checked={distributionMode === mode}
+                  onChange={() => setDistributionMode(mode)}
+                />
+                <span>{DISTRIBUTION_MODE_LABELS[mode]}</span>
+              </label>
+            ))}
+          </fieldset>
+        </section>
+
         <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-sm font-semibold text-slate-800">Report metadata</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">

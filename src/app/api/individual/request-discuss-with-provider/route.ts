@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/data";
+import { parseDistributionMode } from "@/lib/distributionMode";
 import { emailProvidersDiscussRequest } from "@/lib/postmark/workflows";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -29,12 +30,19 @@ export async function POST(request: Request) {
 
   const { data: panelResult, error: prErr } = await admin
     .from("panel_results")
-    .select("id, user_id, report_date, created_at")
+    .select("id, user_id, report_date, created_at, distribution_mode")
     .eq("id", panelResultId)
     .single();
 
   if (prErr || !panelResult || panelResult.user_id !== appUser.id) {
     return NextResponse.json({ error: "Panel result not found" }, { status: 404 });
+  }
+
+  if (parseDistributionMode(panelResult.distribution_mode) === "provider_only") {
+    return NextResponse.json(
+      { error: "This test report is only available to your care team." },
+      { status: 400 },
+    );
   }
 
   const { data: profile } = await admin

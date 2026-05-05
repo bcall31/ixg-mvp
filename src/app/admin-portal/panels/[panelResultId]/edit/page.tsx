@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
+import { getIxgDefaultPartnerId } from "@/lib/ixgPartner";
 import { AdminPanelEditClient } from "./AdminPanelEditClient";
 
 export default async function AdminPanelEditPage({
@@ -16,5 +17,7 @@ export default async function AdminPanelEditPage({
   const { panelResultId } = await params;
   if (!panelResultId) redirect("/admin-portal/panels");
 
-  return <AdminPanelEditClient panelResultId={panelResultId} />;
+  const ixgPartnerId = getIxgDefaultPartnerId();
+
+  return <AdminPanelEditClient panelResultId={panelResultId} ixgPartnerId={ixgPartnerId} />;
 }

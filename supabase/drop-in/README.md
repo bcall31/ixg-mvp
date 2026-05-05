@@ -15,6 +15,7 @@ Supabase **database branches** are separate databases with their **own API URL a
    - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
    - **anon public** → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - **service_role** → `SUPABASE_SERVICE_ROLE_KEY` (server-only; never expose to the browser)
+   - **IXG partner id** → `IXG_DEFAULT_PARTNER_ID` (UUID of the IXG row in `public.partners`; required for admin “Individual only” distribution mode — see `env.local.example`)
 
 **Template:** copy `supabase/drop-in/env.local.example` → `.env.local` at the repo root and replace the placeholders.
 
@@ -126,7 +127,7 @@ Open `http://localhost:3000`. Use **`NEXT_PUBLIC_SITE_URL=http://localhost:3000`
 ## Quick checklist (dev branch)
 
 - [ ] Branch created in Supabase; **API** tab open for **that** branch  
-- [ ] `.env.local` from `env.local.example` with **matching** URL + anon + service_role  
+- [ ] `.env.local` from `env.local.example` with **matching** URL + anon + service_role + `IXG_DEFAULT_PARTNER_ID`  
 - [ ] `npx supabase db push` (or equivalent migrations) on the branch DB  
 - [ ] If tables exist but catalog rows are empty: run **`seed_catalog_data.sql`**  
 - [ ] `unified_inflammation` exposed if you use v2 API reads from PostgREST  

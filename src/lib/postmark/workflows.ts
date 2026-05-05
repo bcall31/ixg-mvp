@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { parseDistributionMode } from "@/lib/distributionMode";
 import { isPostmarkConfigured, sendTransactionalEmail } from "@/lib/postmark/index";
 
 /** Public site URL for links in emails (optional). */
@@ -171,13 +172,16 @@ export async function emailPatientTestResultsReady(
     textBody: text,
     htmlBody: html,
     tag: "test_results_ready",
-    metadata: { panel_result_id: params.panelResultId },
+    metadata: {
+      panel_result_id: params.panelResultId
+    },
   });
 }
 
 /**
  * Send the results-ready email once per panel result (when marker rows exist and patient is linked).
  * Idempotent via `panel_results.results_email_sent_at`.
+ * Skips patient email when `distribution_mode` is `provider_only` (read from DB).
  */
 export async function notifyPatientTestResultsReadyIfNeeded(
   admin: SupabaseClient,
@@ -188,11 +192,15 @@ export async function notifyPatientTestResultsReadyIfNeeded(
 
   const { data: panel, error: pErr } = await admin
     .from("panel_results")
-    .select("user_id, report_date, results_email_sent_at")
+    .select("user_id, report_date, results_email_sent_at, distribution_mode")
     .eq("id", panelResultId)
     .maybeSingle();
 
   if (pErr || !panel?.user_id || panel.results_email_sent_at) return;
+
+  if (parseDistributionMode(panel.distribution_mode) === "provider_only") {
+    return;
+  }
 
   const { count, error: cErr } = await admin
     .from("panel_result_markers")
@@ -213,6 +221,150 @@ export async function notifyPatientTestResultsReadyIfNeeded(
       .eq("id", panelResultId);
   } catch (e) {
     console.warn("[postmark] test_results_ready notify failed", panelResultId, e);
+  }
+}
+
+/**
+ * Email each provider in the patient's partner org when a provider-only report has marker data.
+ * Idempotent via `panel_results.provider_results_email_sent_at`.
+ */
+export async function emailProvidersPanelResultsReady(
+  admin: SupabaseClient,
+  providerUserIds: string[],
+  params: {
+    patientDisplay: string;
+    dateLabel: string;
+    patientUserId: string;
+    panelResultId: string;
+    origin?: string;
+  }
+): Promise<boolean> {
+  if (!isPostmarkConfigured() || providerUserIds.length === 0) return false;
+
+  const origin = resolveOrigin(params.origin);
+  const detailPath = `/app/individuals/${encodeURIComponent(params.patientUserId)}?openResultId=${encodeURIComponent(params.panelResultId)}`;
+  const detailUrl = origin ? `${origin}${detailPath}` : "";
+  const subject = "Provider-only CoreSignals report ready";
+  const lead = `A provider-only CoreSignals report for ${params.patientDisplay} (${params.dateLabel}) is ready to review.`;
+  const text = `${lead}${
+    detailUrl
+      ? `\n\nView in the app:\n${detailUrl}`
+      : origin
+        ? `\n\nSign in: ${origin}/sign-in`
+        : ""
+  }`;
+  const html = `<p>${escapeHtml(lead)}</p>${
+    detailUrl
+      ? `<p><a href="${escapeHtml(detailUrl)}" style="color:#2563eb;font-weight:600;">Open report in app</a></p>`
+      : origin
+        ? `<p><a href="${escapeHtml(`${origin}/sign-in`)}">Sign in to the app</a></p>`
+        : ""
+  }`;
+
+  let anySent = false;
+  for (const id of providerUserIds) {
+    try {
+      const to = await getUserEmail(admin, id);
+      if (!to) continue;
+      await sendTransactionalEmail({
+        to,
+        subject,
+        textBody: text,
+        htmlBody: html,
+        tag: "panel_results_ready_provider_only",
+        metadata: { panel_result_id: params.panelResultId },
+      });
+      anySent = true;
+    } catch (e) {
+      console.warn("[postmark] panel_results_ready_provider_only failed for", id, e);
+    }
+  }
+  return anySent;
+}
+
+export async function notifyProvidersPanelResultsReadyIfNeeded(
+  admin: SupabaseClient,
+  panelResultId: string,
+  origin?: string
+): Promise<void> {
+  if (!isPostmarkConfigured()) return;
+
+  const { data: panel, error: pErr } = await admin
+    .from("panel_results")
+    .select(
+      "user_id, report_date, created_at, distribution_mode, provider_results_email_sent_at"
+    )
+    .eq("id", panelResultId)
+    .maybeSingle();
+
+  if (pErr || !panel?.user_id || panel.provider_results_email_sent_at) return;
+
+  if (parseDistributionMode(panel.distribution_mode) !== "provider_only") {
+    return;
+  }
+
+  const { count, error: cErr } = await admin
+    .from("panel_result_markers")
+    .select("id", { count: "exact", head: true })
+    .eq("panel_result_id", panelResultId);
+
+  if (cErr || !count || count < 1) return;
+
+  const { data: patientProfile, error: profErr } = await admin
+    .from("profiles")
+    .select("partner_id, full_name")
+    .eq("id", panel.user_id as string)
+    .maybeSingle();
+
+  if (profErr || !patientProfile?.partner_id) {
+    console.warn(
+      "[postmark] panel_results_ready_provider_only: no partner_id for patient",
+      panelResultId,
+    );
+    return;
+  }
+
+  const partnerId = patientProfile.partner_id as string;
+
+  const { data: providers, error: provErr } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("partner_id", partnerId)
+    .eq("role", "provider");
+
+  if (provErr || !providers?.length) {
+    console.warn(
+      "[postmark] panel_results_ready_provider_only: no provider users for partner",
+      partnerId,
+    );
+    return;
+  }
+
+  const dateSource = (panel.report_date as string | null) ?? (panel.created_at as string | null);
+  const dateLabel = formatReportDateLabel(dateSource);
+  const patientDisplay = (patientProfile.full_name as string | null)?.trim() || "A patient";
+
+  const anySent = await emailProvidersPanelResultsReady(
+    admin,
+    providers.map((p) => p.id as string),
+    {
+      patientDisplay,
+      dateLabel,
+      patientUserId: panel.user_id as string,
+      panelResultId,
+      origin,
+    },
+  );
+
+  if (!anySent) return;
+
+  try {
+    await admin
+      .from("panel_results")
+      .update({ provider_results_email_sent_at: new Date().toISOString() })
+      .eq("id", panelResultId);
+  } catch (e) {
+    console.warn("[postmark] panel_results_ready_provider_only timestamp update failed", panelResultId, e);
   }
 }
 

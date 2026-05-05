@@ -17,7 +17,7 @@ export default async function AdminPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-bold text-slate-900">Provider admin</h1>
+      <h1 className="page-title">Provider admin</h1>
       <p className="mt-1 text-sm text-slate-600">
         Users and settings for {appUser.partnerName}.
       </p>
