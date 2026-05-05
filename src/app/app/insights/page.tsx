@@ -168,9 +168,9 @@ export default async function InsightsPage({
       ) : null}
       */}
 
-      <div className="mt-6">
+      {/* <div className="mt-6">
         <ResultInterventionsSection data={interventions} expandFirstAccordion />
-      </div>
+      </div> */}
       <PatientSpecialInterventionsSection
         blocks={specialBlocks}
         supplementation={
