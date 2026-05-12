@@ -24,14 +24,12 @@ const adminNavItems = [
   { href: "/admin-portal/markers", label: "Markers" },
   { href: "/admin-portal/interventions", label: "Interventions" },
   { href: "/admin-portal/signals", label: "Signals" },
-  { href: "/admin-portal/custom-intervention-information", label: "Custom interventions" },
   { href: "/admin-portal/settings", label: "Settings" },
 ];
 
 const providerNavItems = [
   { href: "/admin-portal/dashboard", label: "Dashboard" },
   { href: "/admin-portal/optimization-plans", label: "Optimization plans" },
-  { href: "/admin-portal/custom-intervention-information", label: "Custom interventions" },
   { href: "/admin-portal/settings", label: "Settings" },
 ];
 
