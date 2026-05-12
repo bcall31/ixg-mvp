@@ -54,8 +54,6 @@ export function ProviderIndividualPanelResult({
   supplementation,
   orderedPrimary,
 }: ProviderIndividualPanelResultProps) {
-  const isProviderOnlyDrillIn = result.distribution_mode === "provider_only";
-
   const dateLabel = result.report_date
     ? new Date(result.report_date).toLocaleDateString("en-US", {
         month: "short",
@@ -134,104 +132,92 @@ export function ProviderIndividualPanelResult({
           </span>
         </div>
 
-        {isProviderOnlyDrillIn ? (
-          <>
-            {result.panels.length === 0 && !hasLenses ? (
-              <p className="text-sm text-slate-600">No score breakdown available.</p>
-            ) : null}
+        {markerRows.length === 0 ? (
+          <p className="text-sm text-slate-600">
+            No biomarkers are listed on this report. You can still review education and optimization plan options below.
+          </p>
+        ) : null}
 
-            <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <summary className="accordion-dropdown-header flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="section-heading-accordion">CoreSignals report</span>
-                    <DistributionModeProviderBadge mode={result.distribution_mode} />
-                  </div>
-                  <p className="mt-0.5 text-xs font-normal text-slate-500">
-                    Score, narrative, and patient-facing priorities for this panel.
-                  </p>
-                </div>
-                <span className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
-                  ▼
-                </span>
-              </summary>
-              <div className="border-t border-slate-100 px-4 pb-4 pt-3">
-                <IndividualDashboardResultCard
-                  result={result}
-                  unifiedV2={unifiedV2}
-                  dateLabel={dateLabel}
-                  hasPlan={guidanceFlags.get(result.id) ?? false}
-                  planRequested={planRequestFlags.get(result.id) ?? false}
-                  scoreNarrative={scoreNarrative}
-                  patientBundle={unifiedUiEnabled ? (experienceBundles[idx] ?? null) : null}
-                  viewerContext="provider"
-                  providerAccordionEmbed
-                />
+        {result.panels.length === 0 && !hasLenses ? (
+          <p className="text-sm text-slate-600">No score breakdown available.</p>
+        ) : null}
+
+        <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <summary className="accordion-dropdown-header flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="section-heading-accordion">CoreSignals report</span>
+                <DistributionModeProviderBadge mode={result.distribution_mode} />
               </div>
-            </details>
-
-            <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <summary className="accordion-dropdown-header flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
-                <div className="min-w-0">
-                  <span className="section-heading-accordion">Markers</span>
-                  <p className="mt-0.5 text-xs font-normal text-slate-500">
-                    Biomarker fold values and focus areas (same table as the patient history report).
-                  </p>
-                </div>
-                <span className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
-                  ▼
-                </span>
-              </summary>
-              <div className="border-t border-slate-100 px-4 pb-4 pt-3">
-                <IndividualHistoryReportView
-                  layout="markersOnly"
-                  hasLegacyMarkers
-                  markerRows={markerRows}
-                  stripOuterDisclosure
-                  hidePatientInsightsCta
-                />
-              </div>
-            </details>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="section-heading text-lg">What this may mean (patient Insights)</h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Same education your client sees on their Insights page. Accordions start closed.
+              <p className="mt-0.5 text-xs font-normal text-slate-500">
+                Score, narrative, and patient-facing priorities for this panel.
               </p>
-              <div className="mt-4">
-                <ResultInterventionsSection data={concernInterventions} />
-              </div>
-              <PatientSpecialInterventionsSection
-                blocks={specialBlocks}
-                supplementation={supplementPayload}
-                supplementEducationCategoryId="supplement_education"
-                forThisReportCopy
-                expandFirstAccordion={false}
-              />
             </div>
+            <span className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
+              ▼
+            </span>
+          </summary>
+          <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+            <IndividualDashboardResultCard
+              result={result}
+              unifiedV2={unifiedV2}
+              dateLabel={dateLabel}
+              hasPlan={guidanceFlags.get(result.id) ?? false}
+              planRequested={planRequestFlags.get(result.id) ?? false}
+              scoreNarrative={scoreNarrative}
+              patientBundle={unifiedUiEnabled ? (experienceBundles[idx] ?? null) : null}
+              viewerContext="provider"
+              providerAccordionEmbed
+            />
+          </div>
+        </details>
 
-            <ProviderOptimizationPlanPanel
-              panelResultId={result.id}
-              hasExistingPlan={guidanceFlags.get(result.id) ?? false}
-              existingPlanSummary={planSummaries.get(result.id) ?? null}
-              autoOpen={false}
-            />
-          </>
-        ) : (
-          <>
-            {markerRows.length === 0 ? (
-              <p className="text-sm text-slate-600">
-                No biomarkers are listed on this report. You can still request or review an optimization plan below.
+        <details className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <summary className="accordion-dropdown-header flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">
+            <div className="min-w-0">
+              <span className="section-heading-accordion">Markers</span>
+              <p className="mt-0.5 text-xs font-normal text-slate-500">
+                Biomarker fold values and focus areas (same table as the patient history report).
               </p>
-            ) : null}
-            <ProviderOptimizationPlanPanel
-              panelResultId={result.id}
-              hasExistingPlan={guidanceFlags.get(result.id) ?? false}
-              existingPlanSummary={planSummaries.get(result.id) ?? null}
-              autoOpen={false}
+            </div>
+            <span className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden>
+              ▼
+            </span>
+          </summary>
+          <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+            <IndividualHistoryReportView
+              layout="markersOnly"
+              hasLegacyMarkers
+              markerRows={markerRows}
+              stripOuterDisclosure
+              hidePatientInsightsCta
             />
-          </>
-        )}
+          </div>
+        </details>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h2 className="section-heading text-lg">What this may mean (patient Insights)</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Same education your client sees on their Insights page. Accordions start closed.
+          </p>
+          <div className="mt-4">
+            <ResultInterventionsSection data={concernInterventions} />
+          </div>
+          <PatientSpecialInterventionsSection
+            blocks={specialBlocks}
+            supplementation={supplementPayload}
+            supplementEducationCategoryId="supplement_education"
+            forThisReportCopy
+            expandFirstAccordion={false}
+          />
+        </div>
+
+        <ProviderOptimizationPlanPanel
+          panelResultId={result.id}
+          hasExistingPlan={guidanceFlags.get(result.id) ?? false}
+          existingPlanSummary={planSummaries.get(result.id) ?? null}
+          autoOpen={false}
+        />
       </div>
     </details>
   );

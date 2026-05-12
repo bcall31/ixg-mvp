@@ -35,9 +35,12 @@ type ProviderTypeRow = {
 export function AdminProvidersClient({
   partners,
   providerTypes,
+  schemaWarning,
 }: {
   partners: PartnerRow[];
   providerTypes: ProviderTypeRow[];
+  /** Shown when DB schema lags (e.g. migration 031 not applied on prod). */
+  schemaWarning?: string | null;
 }) {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
@@ -444,6 +447,12 @@ export function AdminProvidersClient({
 
   return (
     <div className="mt-6 space-y-6">
+      {schemaWarning ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-medium">Database / setup notice</p>
+          <p className="mt-1 text-amber-900/90">{schemaWarning}</p>
+        </div>
+      ) : null}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-col gap-4">
           <div className="flex items-start justify-between gap-4">
