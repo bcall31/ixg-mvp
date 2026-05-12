@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
-import { getIxgDefaultPartnerId } from "@/lib/ixgPartner";
+import { tryGetIxgDefaultPartnerId } from "@/lib/ixgPartner";
 import { createClient } from "@/lib/supabase/server";
 import { DataEntryClient } from "./DataEntryClient";
 
@@ -38,7 +38,7 @@ export default async function DataEntryPage() {
     .select("id, name")
     .order("name", { ascending: true });
 
-  const ixgPartnerId = getIxgDefaultPartnerId();
+  const ixgPartnerId = tryGetIxgDefaultPartnerId() ?? null;
 
   return (
     <DataEntryClient

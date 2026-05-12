@@ -170,12 +170,133 @@ Hard rules:
 - Prefer food-first, sleep, stress, movement, hydration, and recovery strategies before supplements. If mentioning supplements, keep it educational and non-dosing (no specific doses unless explicitly present in input).
 - Structure the plan with: (1) Brief summary of overall picture, (2) Prioritized focus areas (3–5), (3) Concrete next steps the patient can take over 2–4 weeks, (4) What to track or discuss at follow-up.
 - Include intervention-category headers in the output and map recommendations to the most relevant categories.
+- If provider-aligned offerings are provided in the input, you MAY reference them as optional items to discuss with the provider. Do not include pricing, guarantees, claims, or dosing.
 - Use US English unless the input specifies otherwise.`;
+
+async function loadProviderCustomInterventionContext(partnerId: string): Promise<{
+  enabled: boolean;
+  providerTypeKey: string | null;
+  requireProviderApproval: boolean;
+  modalities: { modality_key: string; label: string }[];
+  offeringsByCategory: Record<string, { offering_id: string; name: string; modality_key: string; patient_description_md: string | null }[]>;
+  ingredientsByOffering: Record<string, { ingredient_id: string; name: string; ingredient_type: string | null; educational_description_md: string | null }[]>;
+} | null> {
+  const admin = createAdminClient();
+
+  const { data: profile } = await admin
+    .from("partner_intervention_profiles")
+    .select("partner_id, provider_type_key, allow_custom_intervention_context, require_provider_approval")
+    .eq("partner_id", partnerId)
+    .maybeSingle();
+
+  if (!profile || profile.allow_custom_intervention_context === false) {
+    return {
+      enabled: false,
+      providerTypeKey: profile?.provider_type_key ?? null,
+      requireProviderApproval: profile?.require_provider_approval ?? true,
+      modalities: [],
+      offeringsByCategory: {},
+      ingredientsByOffering: {},
+    };
+  }
+
+  const [{ data: modalities }, { data: offerings }, { data: mappings }, { data: ingredients }, { data: offeringIngredients }] =
+    await Promise.all([
+      admin
+        .from("provider_modalities")
+        .select("modality_key, label, is_enabled")
+        .eq("partner_id", partnerId)
+        .eq("is_enabled", true),
+      admin
+        .from("provider_offerings")
+        .select("id, modality_key, name, patient_description_md, visibility, status")
+        .eq("partner_id", partnerId)
+        .eq("status", "active")
+        .in("visibility", ["draft_context", "patient_visible"]),
+      admin
+        .from("provider_offering_category_mappings")
+        .select("offering_id, category_id, relevance")
+        .eq("partner_id", partnerId),
+      admin
+        .from("provider_ingredients")
+        .select("id, name, ingredient_type, educational_description_md, status, do_not_show_patient")
+        .eq("partner_id", partnerId)
+        .eq("status", "active")
+        .eq("do_not_show_patient", false),
+      admin
+        .from("provider_offering_ingredients")
+        .select("offering_id, ingredient_id, sort_order")
+        .eq("partner_id", partnerId),
+    ]);
+
+  const offeringMap = new Map<string, { id: string; modality_key: string; name: string; patient_description_md: string | null }>();
+  for (const o of offerings ?? []) {
+    offeringMap.set(o.id as string, {
+      id: o.id as string,
+      modality_key: o.modality_key as string,
+      name: o.name as string,
+      patient_description_md: (o.patient_description_md as string | null) ?? null,
+    });
+  }
+
+  const ingredientsMap = new Map<string, { id: string; name: string; ingredient_type: string | null; educational_description_md: string | null }>();
+  for (const i of ingredients ?? []) {
+    ingredientsMap.set(i.id as string, {
+      id: i.id as string,
+      name: i.name as string,
+      ingredient_type: (i.ingredient_type as string | null) ?? null,
+      educational_description_md: (i.educational_description_md as string | null) ?? null,
+    });
+  }
+
+  const offeringsByCategory: Record<string, { offering_id: string; name: string; modality_key: string; patient_description_md: string | null }[]> =
+    {};
+  for (const m of mappings ?? []) {
+    const offeringId = m.offering_id as string;
+    const offering = offeringMap.get(offeringId);
+    if (!offering) continue;
+    const categoryId = m.category_id as string;
+    if (!offeringsByCategory[categoryId]) offeringsByCategory[categoryId] = [];
+    offeringsByCategory[categoryId].push({
+      offering_id: offering.id,
+      name: offering.name,
+      modality_key: offering.modality_key,
+      patient_description_md: offering.patient_description_md,
+    });
+  }
+
+  const ingredientsByOffering: Record<string, { ingredient_id: string; name: string; ingredient_type: string | null; educational_description_md: string | null }[]> =
+    {};
+  for (const oi of offeringIngredients ?? []) {
+    const offeringId = oi.offering_id as string;
+    if (!offeringMap.has(offeringId)) continue;
+    const ingredientId = oi.ingredient_id as string;
+    const ing = ingredientsMap.get(ingredientId);
+    if (!ing) continue;
+    if (!ingredientsByOffering[offeringId]) ingredientsByOffering[offeringId] = [];
+    ingredientsByOffering[offeringId].push({
+      ingredient_id: ing.id,
+      name: ing.name,
+      ingredient_type: ing.ingredient_type,
+      educational_description_md: ing.educational_description_md,
+    });
+  }
+
+  return {
+    enabled: true,
+    providerTypeKey: (profile.provider_type_key as string | null) ?? null,
+    requireProviderApproval: profile.require_provider_approval ?? true,
+    modalities: (modalities ?? []).map((m) => ({ modality_key: m.modality_key as string, label: m.label as string })),
+    offeringsByCategory,
+    ingredientsByOffering,
+  };
+}
 
 function buildUserPrompt(
   individualName: string | null,
   view: PanelResultView,
-  interventionFrameworks: string[] | null
+  interventionFrameworks: string[] | null,
+  providerContext: Awaited<ReturnType<typeof loadProviderCustomInterventionContext>>
 ): string {
   const lines: string[] = [];
   lines.push("CONTEXT FOR DRAFT OPTIMIZATION PLAN");
@@ -227,6 +348,53 @@ function buildUserPrompt(
     );
     lines.push("");
   }
+
+  if (providerContext?.enabled) {
+    lines.push("PROVIDER-ALIGNED OPTIONS (DRAFT CONTEXT ONLY)");
+    lines.push(
+      "The provider organization has configured optional offerings. Use these only as items to discuss with the provider. Do not include dosing, pricing, guarantees, or clinical claims."
+    );
+    lines.push(
+      `Provider approval required before patient-facing publication: ${
+        providerContext.requireProviderApproval ? "true" : "false"
+      }`
+    );
+    if (providerContext.providerTypeKey) {
+      lines.push(`Provider type key: ${providerContext.providerTypeKey}`);
+    }
+    if (providerContext.modalities.length) {
+      lines.push("Enabled modalities:");
+      for (const m of providerContext.modalities) {
+        lines.push(`  - ${m.modality_key}: ${m.label}`);
+      }
+    }
+    lines.push("");
+    lines.push("Offerings mapped to intervention categories:");
+    const orderedCategoryCodes = INTERVENTION_CATEGORIES.map((c) => c.code);
+    for (const code of orderedCategoryCodes) {
+      const offers = providerContext.offeringsByCategory[code] ?? [];
+      if (!offers.length) continue;
+      const label = INTERVENTION_CATEGORIES.find((c) => c.code === code)?.label ?? code;
+      lines.push(`Category: ${label} (${code})`);
+      for (const o of offers.slice(0, 10)) {
+        lines.push(`  - Offering: ${o.name} [${o.modality_key}] (id: ${o.offering_id})`);
+        if (o.patient_description_md?.trim()) {
+          lines.push(`    Description: ${o.patient_description_md.trim()}`);
+        }
+        const ings = providerContext.ingredientsByOffering[o.offering_id] ?? [];
+        if (ings.length) {
+          lines.push(
+            `    Ingredients/components: ${ings
+              .slice(0, 12)
+              .map((i) => i.name)
+              .join(", ")}`
+          );
+        }
+      }
+      lines.push("");
+    }
+  }
+
   lines.push("REQUEST");
   lines.push(
     "Write a single plain-text optimization plan suitable for the patient app. Do not repeat raw tables; interpret patterns and give practical steps."
@@ -309,7 +477,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Panel result not found or not in your organization" }, { status: 404 });
   }
 
-  const userPrompt = buildUserPrompt(loaded.individualName, loaded.view, interventionFrameworks);
+  const providerContext = await loadProviderCustomInterventionContext(partnerId);
+  const userPrompt = buildUserPrompt(loaded.individualName, loaded.view, interventionFrameworks, providerContext);
   const model =
     process.env.IXG_OPTIMIZATION_PLAN_OPENAI_MODEL?.trim() || "gpt-4o-mini";
 

@@ -22,12 +22,22 @@ type PartnerRow = {
   cta_consult_url: string | null;
   cta_retest_url: string | null;
   enabled_modules: string[] | null;
+  provider_type_key?: string | null;
+};
+
+type ProviderTypeRow = {
+  key: string;
+  label: string;
+  sort_order: number;
+  is_active: boolean;
 };
 
 export function AdminProvidersClient({
   partners,
+  providerTypes,
 }: {
   partners: PartnerRow[];
+  providerTypes: ProviderTypeRow[];
 }) {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
@@ -37,6 +47,7 @@ export function AdminProvidersClient({
     partner_name: "",
     partner_slug: "",
     email: "",
+    provider_type_key: "",
   });
   const [userForm, setUserForm] = useState({
     full_name: "",
@@ -51,6 +62,7 @@ export function AdminProvidersClient({
   const [editForm, setEditForm] = useState({
     name: "",
     slug: "",
+    provider_type_key: "",
     logo_url: "",
     primary_color: "#ffffff",
     accent_color: "",
@@ -225,8 +237,13 @@ export function AdminProvidersClient({
     setError(null);
     const name = form.partner_name.trim();
     const slug = form.partner_slug.trim();
+    const providerTypeKey = form.provider_type_key.trim();
     if (!name) {
       setError("Provider / clinic name is required.");
+      return;
+    }
+    if (!providerTypeKey) {
+      setError("Provider type is required.");
       return;
     }
     setSubmitting(true);
@@ -238,6 +255,7 @@ export function AdminProvidersClient({
           partner_name: name,
           partner_slug: slug || undefined,
           email: form.email.trim(),
+          provider_type_key: providerTypeKey,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -246,7 +264,7 @@ export function AdminProvidersClient({
         setSubmitting(false);
         return;
       }
-      setForm({ partner_name: "", partner_slug: "", email: "" });
+      setForm({ partner_name: "", partner_slug: "", email: "", provider_type_key: "" });
       setModalOpen(false);
       setSubmitting(false);
       router.refresh();
@@ -264,6 +282,7 @@ export function AdminProvidersClient({
     setEditForm({
       name: p.name,
       slug: p.slug,
+      provider_type_key: p.provider_type_key ?? "",
       logo_url: p.logo_url ?? "",
       primary_color: p.primary_color || "#ffffff",
       accent_color: p.accent_color ?? "",
@@ -288,6 +307,11 @@ export function AdminProvidersClient({
       setEditError("Slug is required.");
       return;
     }
+    const providerTypeKey = editForm.provider_type_key.trim();
+    if (!providerTypeKey) {
+      setEditError("Provider type is required.");
+      return;
+    }
     setEditSubmitting(true);
     try {
       const modules = editForm.enabled_modules
@@ -300,6 +324,7 @@ export function AdminProvidersClient({
         body: JSON.stringify({
           name,
           slug,
+          provider_type_key: providerTypeKey,
           logo_url: editForm.logo_url.trim() || null,
           primary_color: editForm.primary_color.trim() || "#ffffff",
           accent_color: editForm.accent_color.trim() || null,
@@ -544,6 +569,27 @@ export function AdminProvidersClient({
                 />
               </label>
               <label className="block">
+                <span className="text-sm font-medium text-slate-700">Provider type</span>
+                <select
+                  value={form.provider_type_key}
+                  onChange={(e) => setForm((p) => ({ ...p, provider_type_key: e.target.value }))}
+                  required
+                  className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                >
+                  <option value="" disabled>
+                    Select provider type…
+                  </option>
+                  {providerTypes.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="mt-1 block text-xs text-slate-500">
+                  Used to tailor custom intervention information and optimization plan drafts for this organization.
+                </span>
+              </label>
+              <label className="block">
                 <span className="text-sm font-medium text-slate-700">Provider slug (optional)</span>
                 <input
                   type="text"
@@ -639,6 +685,33 @@ export function AdminProvidersClient({
                   required
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
                 />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">Provider type</span>
+                <select
+                  value={editForm.provider_type_key}
+                  onChange={(e) => setEditForm((f) => ({ ...f, provider_type_key: e.target.value }))}
+                  required
+                  className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                >
+                  <option value="" disabled>
+                    Select provider type…
+                  </option>
+                  {providerTypes.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.label}
+                    </option>
+                  ))}
+                  {editPartner.provider_type_key &&
+                  !providerTypes.some((t) => t.key === editPartner.provider_type_key) ? (
+                    <option value={editPartner.provider_type_key}>
+                      {editPartner.provider_type_key} (current; not in active catalog — pick an active type to update)
+                    </option>
+                  ) : null}
+                </select>
+                <span className="mt-1 block text-xs text-slate-500">
+                  Used for custom intervention information and optimization plan drafts.
+                </span>
               </label>
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">Logo URL</span>

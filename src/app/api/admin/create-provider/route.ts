@@ -30,6 +30,7 @@ export async function POST(request: Request) {
     full_name?: string;
     partner_name?: string;
     partner_slug?: string;
+    provider_type_key?: string;
   };
   try {
     body = await request.json();
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { email, full_name, partner_name, partner_slug } = body;
+  const { email, full_name, partner_name, partner_slug, provider_type_key } = body;
   if (!email || typeof email !== "string") {
     return NextResponse.json({ error: "email is required" }, { status: 400 });
   }
@@ -55,6 +56,11 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
+
+  if (!provider_type_key || typeof provider_type_key !== "string" || !provider_type_key.trim()) {
+    return NextResponse.json({ error: "provider_type_key is required" }, { status: 400 });
+  }
+  const providerTypeKey = provider_type_key.trim();
 
   try {
     const admin = createAdminClient();
@@ -86,6 +92,15 @@ export async function POST(request: Request) {
       );
     }
 
+    const { data: providerType, error: providerTypeErr } = await admin
+      .from("provider_types")
+      .select("key, is_active")
+      .eq("key", providerTypeKey)
+      .maybeSingle();
+    if (providerTypeErr || !providerType || providerType.is_active !== true) {
+      return NextResponse.json({ error: "Invalid provider_type_key" }, { status: 400 });
+    }
+
     // 1) Create provider organization (partners table row)
     let finalSlug = baseSlug;
     // Try to insert; if slug conflict, append suffix once
@@ -96,6 +111,7 @@ export async function POST(request: Request) {
           slug,
           name: cleanPartnerName,
           primary_color: "#ffffff",
+          provider_type_key: providerTypeKey,
         })
         .select("id, slug, name")
         .single();

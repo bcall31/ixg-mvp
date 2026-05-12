@@ -10,12 +10,19 @@ export default async function AdminProvidersPage() {
   if (appUser.profile.role !== "admin") redirect("/app");
 
   const admin = createAdminClient();
-  const { data: partners } = await admin
+  const [{ data: partners }, { data: providerTypes }] = await Promise.all([
+    admin
     .from("partners")
     .select(
-      "id, name, slug, logo_url, primary_color, accent_color, cta_consult_url, cta_retest_url, enabled_modules"
+      "id, name, slug, logo_url, primary_color, accent_color, cta_consult_url, cta_retest_url, enabled_modules, provider_type_key"
     )
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }),
+    admin
+      .from("provider_types")
+      .select("key, label, sort_order, is_active")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true }),
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
@@ -23,7 +30,7 @@ export default async function AdminProvidersPage() {
       <p className="mt-1 text-sm text-slate-600">
         Manage provider organizations. Creating a provider will also create its primary provider account.
       </p>
-      <AdminProvidersClient partners={partners ?? []} />
+      <AdminProvidersClient partners={partners ?? []} providerTypes={providerTypes ?? []} />
     </div>
   );
 }

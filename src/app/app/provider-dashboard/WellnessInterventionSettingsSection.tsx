@@ -53,7 +53,9 @@ export function WellnessInterventionSettingsSection({
 
   return (
     <section className="rounded-xl border border-brand/30 bg-white p-4">
-      <h2 className="text-sm font-semibold text-slate-900">Wellness &amp; Intervention Settings</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+        Wellness &amp; Intervention Settings
+      </h2>
       <p className="mt-2 text-sm text-slate-600">
         Select the settings you&apos;d like turned on by default for all clients when they view their results in the
         BioSignals Companion app.

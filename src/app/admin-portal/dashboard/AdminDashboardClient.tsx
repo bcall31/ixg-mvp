@@ -20,6 +20,7 @@ export function AdminDashboardClient({
     partner_slug: "",
     email: "",
     full_name: "",
+    provider_type_key: "other_wellness_company",
   });
   const [creating, setCreating] = useState(false);
   const [createMessage, setCreateMessage] = useState<"ok" | "error" | null>(null);
@@ -38,6 +39,7 @@ export function AdminDashboardClient({
         partner_slug: form.partner_slug.trim() || undefined,
         email: form.email.trim(),
         full_name: form.full_name.trim() || undefined,
+        provider_type_key: form.provider_type_key,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -49,6 +51,7 @@ export function AdminDashboardClient({
         partner_slug: "",
         email: "",
         full_name: "",
+        provider_type_key: "other_wellness_company",
       });
       router.refresh();
     } else {

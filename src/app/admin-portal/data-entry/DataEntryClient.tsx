@@ -46,7 +46,8 @@ type ParsedPanelPayload = {
 };
 
 interface DataEntryClientProps {
-  ixgPartnerId: string;
+  /** Set `IXG_DEFAULT_PARTNER_ID` in `.env.local` to enable Individual only mode. */
+  ixgPartnerId: string | null;
   partners: PartnerOption[];
   markers: MarkerRow[];
   mappings: MappingRow[];
@@ -91,7 +92,11 @@ export function DataEntryClient({
   const prevDistributionMode = useRef<DistributionMode>(DEFAULT_DISTRIBUTION_MODE);
 
   useEffect(() => {
-    if (distributionMode === "individual_only") {
+    if (distributionMode === "individual_only" && !ixgPartnerId) {
+      setDistributionMode(DEFAULT_DISTRIBUTION_MODE);
+      return;
+    }
+    if (distributionMode === "individual_only" && ixgPartnerId) {
       setPartnerId(ixgPartnerId);
     } else if (prevDistributionMode.current === "individual_only") {
       setPartnerId("");
@@ -301,7 +306,16 @@ export function DataEntryClient({
       if (p.reportPublishedBy) setReportPublishedBy(p.reportPublishedBy);
       if (p.comments) setComments(p.comments);
       const dm = distributionModeFromReportLabel(p.distributionType);
-      if (dm) setDistributionMode(dm);
+      if (dm) {
+        if (dm === "individual_only" && !ixgPartnerId) {
+          setParseWarnings((w) => [
+            ...w,
+            "PDF indicates Individual only, but IXG_DEFAULT_PARTNER_ID is not set in .env.local; distribution mode was not changed.",
+          ]);
+        } else {
+          setDistributionMode(dm);
+        }
+      }
 
       setFoldValues((prev) => {
         const next = { ...prev };
@@ -488,17 +502,32 @@ export function DataEntryClient({
         <p className="text-xs text-slate-600">
           Controls who can see this panel result after it is saved. This applies to the new entry only.
         </p>
+        {!ixgPartnerId ? (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <span className="font-medium">Individual only</span> is unavailable until you set{" "}
+            <code className="rounded bg-amber-100 px-1">IXG_DEFAULT_PARTNER_ID</code> in{" "}
+            <code className="rounded bg-amber-100 px-1">.env.local</code> (UUID of the IXG row in{" "}
+            <code className="rounded bg-amber-100 px-1">public.partners</code>; see{" "}
+            <code className="rounded bg-amber-100 px-1">supabase/drop-in/env.local.example</code>
+            ). Restart the dev server after editing env.
+          </p>
+        ) : null}
         <fieldset className="space-y-2">
           <legend className="sr-only">Distribution mode</legend>
           {DISTRIBUTION_MODES.map((mode) => (
             <label
               key={mode}
-              className="flex cursor-pointer items-start gap-2 rounded-lg border border-transparent px-1 py-1 text-sm text-slate-800 hover:bg-slate-50"
+              className={`flex items-start gap-2 rounded-lg border border-transparent px-1 py-1 text-sm text-slate-800 ${
+                mode === "individual_only" && !ixgPartnerId
+                  ? "cursor-not-allowed opacity-60"
+                  : "cursor-pointer hover:bg-slate-50"
+              }`}
             >
               <input
                 type="radio"
                 name="distribution_mode"
                 className="mt-1"
+                disabled={mode === "individual_only" && !ixgPartnerId}
                 checked={distributionMode === mode}
                 onChange={() => setDistributionMode(mode)}
               />
@@ -533,7 +562,7 @@ export function DataEntryClient({
           className="mt-1 block w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-600"
         >
           <option value="">Select provider organization…</option>
-          {!partners.some((p) => p.id === ixgPartnerId) ? (
+          {ixgPartnerId && !partners.some((p) => p.id === ixgPartnerId) ? (
             <option value={ixgPartnerId}>IXG organization</option>
           ) : null}
           {partners.map((p) => (

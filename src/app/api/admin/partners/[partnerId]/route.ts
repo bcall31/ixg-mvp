@@ -13,7 +13,7 @@ function slugify(input: string): string {
 
 /**
  * PATCH: Update a provider organization (admin only).
- * Body: { name?, slug?, logo_url?, primary_color?, accent_color?, cta_consult_url?, cta_retest_url?, enabled_modules? }
+ * Body: { name?, slug?, logo_url?, primary_color?, accent_color?, cta_consult_url?, cta_retest_url?, enabled_modules?, provider_type_key? }
  */
 export async function PATCH(
   request: Request,
@@ -123,6 +123,28 @@ export async function PATCH(
       updates.enabled_modules = modules.length ? modules : null;
     } else {
       return NextResponse.json({ error: "enabled_modules must be array, string, or null" }, { status: 400 });
+    }
+  }
+
+  if ("provider_type_key" in body) {
+    if (body.provider_type_key === null) {
+      updates.provider_type_key = null;
+    } else if (typeof body.provider_type_key === "string") {
+      const key = body.provider_type_key.trim();
+      if (!key) {
+        return NextResponse.json({ error: "provider_type_key cannot be empty" }, { status: 400 });
+      }
+      const { data: providerType } = await admin
+        .from("provider_types")
+        .select("key")
+        .eq("key", key)
+        .maybeSingle();
+      if (!providerType) {
+        return NextResponse.json({ error: "Invalid provider_type_key" }, { status: 400 });
+      }
+      updates.provider_type_key = key;
+    } else {
+      return NextResponse.json({ error: "provider_type_key must be string or null" }, { status: 400 });
     }
   }
 
