@@ -1,7 +1,14 @@
 /**
- * Heuristic extraction of panel report fields and biomarker fold values from PDF text.
- * Tuned for iXG TAI reports (e.g. docs/v2/0000043.pdf): stacked marker / fold / reference rows
- * and multi-column header lines.
+ * Panel PDF parsing for iXG CoreSignal (CSP) reports and legacy TAI-style layouts.
+ *
+ * CSP PDFs (e.g. individual_only / individual_plus_provider / provider_only) share one
+ * template: HudsonAlpha letterhead, fixed methodology line, page-1 summary table
+ * (`Gene/Biomarker Fold Changes Category Reportable Range`), then narrative + references.
+ * Variable content is limited to the patient header block (name, sex, sample id/type, DOB,
+ * distribution, email, accessioned date, ordering location, report released date,
+ * ordering provider, report released by), each gene’s fold value, and the reportable range
+ * text on each table row. Folds are read only from that summary table so later pages
+ * cannot corrupt extraction.
  */
 
 export type ParsedPanelPdf = {
@@ -22,6 +29,16 @@ export type ParsedPanelPdf = {
   foldByMarkerName: Record<string, number>;
   warnings: string[];
 };
+
+/** Page-1 summary table header (fixed wording in CSP PDFs). */
+const CSP_RESULTS_TABLE_HEADER =
+  /Gene\/Biomarker\s+Fold\s+Changes\s+Category\s+Reportable\s+Range/i;
+
+/** Panel title block (may include a line break before “TM”). */
+const CSP_PANEL_TITLE = /iXG\s+CoreSignal[\s\S]{0,160}?\(CSP\)\s*Panel/i;
+
+/** One summary row: HGNC symbol, fold, then category text (first number is always fold). */
+const CSP_GENE_ROW = /^([A-Z][A-Z0-9]{1,15})\s+([-+]?\d+(?:\.\d+)?)\s+/;
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -54,8 +71,34 @@ function pdfMarkerMatchToken(name: string): string {
   return s.replace(/[^A-Z0-9]/g, "");
 }
 
+/**
+ * CSP summary table column 1 is HGNC; DB `markers.name` may use common aliases.
+ * @see supabase/migrations/015_seed_marker_reference_ranges_2026_04.sql (gene_symbol rows)
+ */
+const CSP_TABLE_GENE_FOR_MARKER_TOKEN: Readonly<Record<string, string>> = {
+  COX2: "PTGS2",
+  IL8: "CXCL8",
+  MCP1: "CCL2",
+  IL1RA: "IL1RN",
+};
+
+/** Map HGNC / alias tokens from the PDF to the configured `markers.name` row. */
+function buildMarkerLookupForFoldExtraction(markerNames: string[]): Map<string, string> {
+  const byGeneToken = new Map<string, string>();
+  for (const n of markerNames) {
+    const t = pdfMarkerMatchToken(n);
+    if (!t) continue;
+    const tableGene = CSP_TABLE_GENE_FOR_MARKER_TOKEN[t] ?? t;
+    byGeneToken.set(tableGene, n);
+    if (tableGene !== t) {
+      byGeneToken.set(t, n);
+    }
+  }
+  return byGeneToken;
+}
+
 function parseFlexibleDate(raw: string): string | null {
-  const t = raw.trim();
+  const t = raw.trim().replace(/\s*\/\s*/g, "/");
   if (!t) return null;
   const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
@@ -93,6 +136,106 @@ function firstLabelValue(
 function extractEmail(text: string): string | null {
   const m = text.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/);
   return m ? m[0].toLowerCase() : null;
+}
+
+function isIxgCspReport(text: string): boolean {
+  return CSP_PANEL_TITLE.test(text) && CSP_RESULTS_TABLE_HEADER.test(text);
+}
+
+/** CSP compact header lines (same labels across distribution variants). */
+function parseCspStyleHeaders(text: string): Partial<ParsedPanelPdf> {
+  const out: Partial<ParsedPanelPdf> = {};
+  if (!isIxgCspReport(text)) return out;
+
+  const block = text.match(
+    /Patient Name \(Sex\):\s*([^(]+?)\s*\(([MF])\)\s+Sample ID \(Sample Type\):\s*(\S+)\s*\(([^)]+)\)/i
+  );
+  if (block) {
+    out.individualName = collapseWs(block[1]) || null;
+    out.sex = block[2]?.toUpperCase() || null;
+    out.accessionNumber = block[3]?.trim() || null;
+    out.sampleType = collapseWs(block[4]) || null;
+  }
+
+  const dobM = text.match(/Date of Birth:\s*([\d\s/]+)\s+Distribution:\s*(.+?)(?=\n|$)/im);
+  if (dobM) {
+    const dob = parseFlexibleDate(dobM[1] ?? "");
+    if (dob) out.dob = dob;
+    out.distributionType = collapseWs(dobM[2] ?? "") || null;
+  }
+
+  const emailM = text.match(
+    /Patient Email:\s*(\S+@\S+)\s+Sample Accessioned Date:\s*([\d\s/]+)/im
+  );
+  if (emailM) {
+    const em = emailM[1]?.trim().toLowerCase();
+    if (em) out.email = em;
+    const acc = parseFlexibleDate(emailM[2] ?? "");
+    if (acc) out.accessionDate = acc;
+  }
+
+  const releasedM = text.match(/Report Released Date:\s*([\d\s/]+)/im);
+  if (releasedM) {
+    const rd = parseFlexibleDate(releasedM[1] ?? "");
+    if (rd) out.reportDate = rd;
+  }
+
+  const provM = text.match(
+    /Ordering Provider:\s*(.+?)\s+Report Released by:\s*(.+?)(?:\n|$)/im
+  );
+  if (provM) {
+    out.providerName = collapseWs(provM[1]) || null;
+    out.reportPublishedBy = collapseWs(provM[2]) || null;
+  }
+
+  const labM = text.match(
+    /Laboratory Results\s*\|\s*Methodology\s*:\s*(.+?)(?:\n|$)/im
+  );
+  if (labM) {
+    out.methodology = collapseWs(labM[1]) || null;
+  }
+
+  const panelM = text.match(CSP_PANEL_TITLE);
+  if (panelM) {
+    out.testPerformed = collapseWs(panelM[0]) || null;
+  }
+
+  return out;
+}
+
+function scanCspSummaryTableRows(text: string): { gene: string; fold: number }[] {
+  const rows: { gene: string; fold: number }[] = [];
+  const lines = text.replace(/\r/g, "\n").split("\n");
+  let afterHeader = false;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (CSP_RESULTS_TABLE_HEADER.test(line)) {
+      afterHeader = true;
+      continue;
+    }
+    if (!afterHeader) continue;
+    const m = line.match(CSP_GENE_ROW);
+    if (!m) break;
+    const fold = Number(m[2]);
+    if (!Number.isFinite(fold)) continue;
+    rows.push({ gene: m[1], fold });
+  }
+  return rows;
+}
+
+function extractFoldsCspSummaryTable(
+  text: string,
+  markerNames: string[]
+): Record<string, number> {
+  const foldByMarkerName: Record<string, number> = {};
+  const byGeneToken = buildMarkerLookupForFoldExtraction(markerNames);
+  for (const { gene, fold } of scanCspSummaryTableRows(text)) {
+    const dbName = byGeneToken.get(pdfMarkerMatchToken(gene));
+    if (!dbName || foldByMarkerName[dbName] !== undefined) continue;
+    foldByMarkerName[dbName] = fold;
+  }
+  return foldByMarkerName;
 }
 
 /**
@@ -150,17 +293,14 @@ const NUM_LINE = /^[-+]?\d+(?:\.\d+)?$/;
  */
 function extractFoldsStackedLayout(lines: string[], markerNames: string[]): Record<string, number> {
   const foldByMarkerName: Record<string, number> = {};
-  const byToken = new Map<string, string>();
-  for (const n of markerNames) {
-    byToken.set(pdfMarkerMatchToken(n), n);
-  }
+  const byGeneToken = buildMarkerLookupForFoldExtraction(markerNames);
 
   for (let i = 0; i < lines.length - 1; i++) {
     const line = lines[i].trim();
     if (!line || line.length > 80) continue;
     const token = pdfMarkerMatchToken(line);
     if (!token || line.includes(":")) continue;
-    const dbName = byToken.get(token);
+    const dbName = byGeneToken.get(token);
     if (!dbName || foldByMarkerName[dbName] !== undefined) continue;
 
     const next = lines[i + 1]?.trim() ?? "";
@@ -189,13 +329,27 @@ function extractFoldNearMarker(line: string, markerName: string): number | null 
   return Number.isFinite(v) ? v : null;
 }
 
+function extractFoldNearMarkerWithCspAliases(
+  line: string,
+  markerName: string
+): number | null {
+  const direct = extractFoldNearMarker(line, markerName);
+  if (direct !== null) return direct;
+  const t = pdfMarkerMatchToken(markerName);
+  const hgnc = t ? CSP_TABLE_GENE_FOR_MARKER_TOKEN[t] : undefined;
+  if (hgnc && hgnc !== t) {
+    return extractFoldNearMarker(line, hgnc);
+  }
+  return null;
+}
+
 function extractFoldsSameLine(lines: string[], markerNames: string[]): Record<string, number> {
   const foldByMarkerName: Record<string, number> = {};
   const sortedMarkers = [...markerNames].sort((a, b) => b.length - a.length);
   for (const line of lines) {
     for (const name of sortedMarkers) {
       if (foldByMarkerName[name] !== undefined) continue;
-      const fold = extractFoldNearMarker(line, name);
+      const fold = extractFoldNearMarkerWithCspAliases(line, name);
       if (fold !== null) {
         foldByMarkerName[name] = fold;
         break;
@@ -225,22 +379,51 @@ export function parsePanelPdfText(rawText: string, markerNames: string[]): Parse
   const text = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
 
-  let foldByMarkerName = extractFoldsStackedLayout(lines, markerNames);
-  if (Object.keys(foldByMarkerName).length === 0) {
-    foldByMarkerName = extractFoldsSameLine(lines, markerNames);
+  const cspReport = isIxgCspReport(text);
+  let foldByMarkerName: Record<string, number>;
+  let cspTableRowCount = 0;
+
+  if (cspReport) {
+    const tableRows = scanCspSummaryTableRows(text);
+    cspTableRowCount = tableRows.length;
+    foldByMarkerName = extractFoldsCspSummaryTable(text, markerNames);
+    const matched = Object.keys(foldByMarkerName).length;
+    if (tableRows.length > 0 && markerNames.length > 0 && matched < tableRows.length) {
+      warnings.push(
+        `Summary table lists ${tableRows.length} biomarkers; ${matched} matched your configured marker names.`
+      );
+    }
+    if (markerNames.length > 0 && tableRows.length > 0 && matched === 0) {
+      warnings.push(
+        "CSP summary table was read but no rows matched configured marker names (check names vs HGNC symbols)."
+      );
+    }
+  } else {
+    const stacked = extractFoldsStackedLayout(lines, markerNames);
+    const sameLine = extractFoldsSameLine(lines, markerNames);
+    foldByMarkerName = { ...sameLine, ...stacked };
   }
 
   applyDerivedLdhaLdhbRatio(markerNames, foldByMarkerName);
 
   if (markerNames.length > 0 && Object.keys(foldByMarkerName).length === 0) {
-    warnings.push(
-      "No biomarker fold values matched. Check PDF layout or marker names in admin."
-    );
+    if (!cspReport) {
+      warnings.push(
+        "No biomarker fold values matched. Check PDF layout or marker names in admin."
+      );
+    } else if (cspTableRowCount === 0) {
+      warnings.push(
+        "No biomarker fold values matched the CSP summary table (table not found or unreadable)."
+      );
+    }
+    /* else: rows were present but none matched marker names — already warned above. */
   }
 
+  const csp = parseCspStyleHeaders(text);
   const tai = parseTaiStyleHeaders(text);
 
   const individualName =
+    csp.individualName ??
     tai.individualName ??
     firstLabelValue(text, [
       "Patient name",
@@ -251,60 +434,86 @@ export function parsePanelPdfText(rawText: string, markerNames: string[]): Parse
     ]) ??
     null;
 
-  const email = extractEmail(text);
+  const email = csp.email ?? extractEmail(text);
 
   const accessionNumber =
+    csp.accessionNumber ??
     tai.accessionNumber ??
     firstLabelValue(text, [
       "Accession number",
       "Accession #",
       "Accession",
       "Specimen ID",
+      "Sample ID",
     ]) ??
     null;
 
   const dobRaw =
-    tai.dob == null
+    csp.dob == null && tai.dob == null
       ? firstLabelValue(text, ["Date of birth", "DOB", "Birth date", "D.O.B."])
       : null;
-  const dob = tai.dob ?? (dobRaw ? parseFlexibleDate(dobRaw) : null);
+  const dob = csp.dob ?? tai.dob ?? (dobRaw ? parseFlexibleDate(dobRaw) : null);
 
   const sexRaw =
-    tai.sex == null ? firstLabelValue(text, ["Sex", "Gender"]) : null;
-  const sex = tai.sex ?? (sexRaw ? (collapseWs(sexRaw).split(/\s+/)[0] ?? null) : null);
+    csp.sex == null && tai.sex == null
+      ? firstLabelValue(text, ["Sex", "Gender"])
+      : null;
+  const sex =
+    csp.sex ??
+    tai.sex ??
+    (sexRaw ? (collapseWs(sexRaw).split(/\s+/)[0] ?? null) : null);
 
   const accessionDateRaw =
-    tai.accessionDate == null
+    csp.accessionDate == null && tai.accessionDate == null
       ? firstLabelValue(text, [
           "Accession date",
           "Accessioned date",
           "Collection date",
           "Blood collection date",
           "Date collected",
+          "Sample accessioned date",
         ])
       : null;
   const accessionDate =
-    tai.accessionDate ?? (accessionDateRaw ? parseFlexibleDate(accessionDateRaw) : null);
+    csp.accessionDate ??
+    tai.accessionDate ??
+    (accessionDateRaw ? parseFlexibleDate(accessionDateRaw) : null);
 
   const reportDateRaw =
-    tai.reportDate == null
-      ? firstLabelValue(text, ["Report date", "Date reported", "Date of report"])
+    csp.reportDate == null && tai.reportDate == null
+      ? firstLabelValue(text, [
+          "Report date",
+          "Date reported",
+          "Date of report",
+          "Report released date",
+        ])
       : null;
-  const reportDate = tai.reportDate ?? (reportDateRaw ? parseFlexibleDate(reportDateRaw) : null);
+  const reportDate =
+    csp.reportDate ??
+    tai.reportDate ??
+    (reportDateRaw ? parseFlexibleDate(reportDateRaw) : null);
 
   const sampleType =
-    tai.sampleType ?? firstLabelValue(text, ["Sample type", "Specimen type", "Matrix"]) ?? null;
+    csp.sampleType ??
+    tai.sampleType ??
+    firstLabelValue(text, ["Sample type", "Specimen type", "Matrix"]) ??
+    null;
 
   const testPerformed =
-    firstLabelValue(text, ["Test performed", "Test name", "Panel", "Assay"]) || null;
-  const methodology = firstLabelValue(text, ["Methodology", "Method"]) || null;
+    csp.testPerformed ??
+    (firstLabelValue(text, ["Test performed", "Test name", "Panel", "Assay"]) || null);
+  const methodology =
+    csp.methodology ??
+    (firstLabelValue(text, ["Methodology", "Method"]) || null);
 
   const providerName =
+    csp.providerName ??
     tai.providerName ??
     firstLabelValue(text, ["Ordering provider", "Provider name", "Physician", "Clinic"]) ??
     null;
 
   const reportPublishedBy =
+    csp.reportPublishedBy ??
     tai.reportPublishedBy ??
     firstLabelValue(text, ["Report published by", "Laboratory", "Lab name"]) ??
     null;
@@ -312,7 +521,9 @@ export function parsePanelPdfText(rawText: string, markerNames: string[]): Parse
   const comments = firstLabelValue(text, ["Comments", "Clinical notes", "Notes"], true) || null;
 
   const distributionType =
-    firstLabelValue(text, ["Distribution", "Distribution type", "Report distribution"]) ?? null;
+    csp.distributionType ??
+    firstLabelValue(text, ["Distribution", "Distribution type", "Report distribution"]) ??
+    null;
 
   return {
     individualName,
