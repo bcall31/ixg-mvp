@@ -4,7 +4,6 @@ import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { AdminInterventionProfileForm } from "./AdminInterventionProfileForm";
-import { AlignInterventionProfileTypeButton } from "./AlignInterventionProfileTypeButton";
 
 type PartnerPick = { id: string; name: string };
 
@@ -54,7 +53,6 @@ export default async function CustomInterventionInformationPage({
       );
     }
   } else {
-    // Admin: pick org from URL or single-org default; never require profiles.partner_id.
     if (partnerIdFromUrl && partnerChoices.some((p) => p.id === partnerIdFromUrl)) {
       resolvedPartnerId = partnerIdFromUrl;
     } else if (partnerChoices.length === 1) {
@@ -64,13 +62,25 @@ export default async function CustomInterventionInformationPage({
         <div className="mx-auto max-w-4xl px-4 py-8">
           <h1 className="page-title">Custom intervention information</h1>
           <p className="mt-2 text-sm text-slate-600">
-            There are no provider organizations yet. Create one under <Link className="font-medium text-brand hover:underline" href="/admin-portal/providers">Providers</Link>, then return here.
+            There are no provider organizations yet. Create one under{" "}
+            <Link className="font-medium text-brand hover:underline" href="/admin-portal/providers">
+              Providers
+            </Link>
+            , then return here.
           </p>
         </div>
       );
     } else {
       return (
-        <div className="mx-auto max-w-4xl px-4 py-8 space-y-6">
+        <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+          <p>
+            <Link
+              href="/admin-portal/providers"
+              className="text-sm font-medium text-brand hover:underline"
+            >
+              ← Back to Providers
+            </Link>
+          </p>
           <div>
             <h1 className="page-title">Custom intervention information</h1>
             <p className="mt-1 text-sm text-slate-600">
@@ -96,33 +106,31 @@ export default async function CustomInterventionInformationPage({
 
   const partnerId = resolvedPartnerId!;
 
-  // Providers use the session client (RLS: partner_id must match). Admins use service role so rows are visible
-  // even when profiles.partner_id is null (RLS on these tables still checks partner_id on the row).
   if (appUser.profile.role === "admin") {
     const [{ data: partner }, { data: profileRow }, { data: providerTypes }] = await Promise.all([
       admin.from("partners").select("id, name, provider_type_key").eq("id", partnerId).maybeSingle(),
       admin
         .from("partner_intervention_profiles")
         .select(
-          "id, provider_type_key, allow_custom_intervention_context, require_provider_approval, patient_display_mode, summary_md, updated_at"
+          "id, allow_custom_intervention_context, require_provider_approval, patient_display_mode, summary_md, updated_at"
         )
         .eq("partner_id", partnerId)
         .maybeSingle(),
       admin.from("provider_types").select("key, label, sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
     ]);
 
-    const partnerTypeKey = partner?.provider_type_key ?? null;
-    const profileTypeKey = profileRow?.provider_type_key ?? null;
-    const organizationProviderTypeLabel = providerTypeDisplayLabel(providerTypes, partnerTypeKey);
-    const interventionProfileTypeLabel =
-      profileTypeKey != null && partnerTypeKey != null && profileTypeKey !== partnerTypeKey
-        ? providerTypeDisplayLabel(providerTypes, profileTypeKey)
-        : profileTypeKey != null && partnerTypeKey == null
-          ? providerTypeDisplayLabel(providerTypes, profileTypeKey)
-          : null;
+    const providerTypeLabel = providerTypeDisplayLabel(providerTypes, partner?.provider_type_key ?? null);
 
     return (
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+        <p>
+          <Link
+            href="/admin-portal/providers"
+            className="text-sm font-medium text-brand hover:underline"
+          >
+            ← Back to Providers
+          </Link>
+        </p>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="page-title">Custom intervention information</h1>
@@ -143,26 +151,16 @@ export default async function CustomInterventionInformationPage({
 
         <OverviewSection
           partnerName={partner?.name ?? "—"}
-          organizationProviderTypeLabel={organizationProviderTypeLabel}
-          interventionProfileTypeLabel={interventionProfileTypeLabel}
+          providerTypeLabel={providerTypeLabel}
           allowCustom={profileRow?.allow_custom_intervention_context !== false}
           requireApproval={profileRow?.require_provider_approval !== false}
-          footnote="Use the form below to update this organization. Modalities, offerings, and uploads remain on the roadmap for a dedicated tab."
+          footnote="Provider type is edited only under Providers → Edit. Use the form below for draft rules and notes."
         />
-
-        {partnerTypeKey != null && profileTypeKey != null && profileTypeKey !== partnerTypeKey ? (
-          <AlignInterventionProfileTypeButton
-            partnerId={partnerId}
-            organizationTypeKey={partnerTypeKey}
-            organizationLabel={organizationProviderTypeLabel}
-            profileLabel={interventionProfileTypeLabel!}
-          />
-        ) : null}
 
         <AdminInterventionProfileForm
           key={`${partnerId}-${profileRow?.updated_at ?? "new"}`}
           partnerId={partnerId}
-          providerTypes={(providerTypes ?? []).map((t) => ({ key: t.key as string, label: t.label as string }))}
+          organizationProviderTypeLabel={providerTypeLabel}
           initial={{
             summary_md: profileRow?.summary_md != null ? String(profileRow.summary_md) : "",
             allow_custom_intervention_context: profileRow?.allow_custom_intervention_context !== false,
@@ -171,7 +169,6 @@ export default async function CustomInterventionInformationPage({
               profileRow?.patient_display_mode != null && String(profileRow.patient_display_mode).trim()
                 ? String(profileRow.patient_display_mode)
                 : "provider_aligned_options",
-            provider_type_key: profileRow?.provider_type_key != null ? String(profileRow.provider_type_key) : "",
           }}
         />
       </div>
@@ -184,25 +181,25 @@ export default async function CustomInterventionInformationPage({
     supabase
       .from("partner_intervention_profiles")
       .select(
-        "id, provider_type_key, allow_custom_intervention_context, require_provider_approval, patient_display_mode, summary_md, updated_at"
+        "id, allow_custom_intervention_context, require_provider_approval, patient_display_mode, summary_md, updated_at"
       )
       .eq("partner_id", partnerId)
       .maybeSingle(),
     supabase.from("provider_types").select("key, label, sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
   ]);
 
-  const partnerTypeKey = partner?.provider_type_key ?? null;
-  const profileTypeKey = profileRow?.provider_type_key ?? null;
-  const organizationProviderTypeLabel = providerTypeDisplayLabel(providerTypes, partnerTypeKey);
-  const interventionProfileTypeLabel =
-    profileTypeKey != null && partnerTypeKey != null && profileTypeKey !== partnerTypeKey
-      ? providerTypeDisplayLabel(providerTypes, profileTypeKey)
-      : profileTypeKey != null && partnerTypeKey == null
-        ? providerTypeDisplayLabel(providerTypes, profileTypeKey)
-        : null;
+  const providerTypeLabel = providerTypeDisplayLabel(providerTypes, partner?.provider_type_key ?? null);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+      <p>
+        <Link
+          href="/admin-portal/dashboard"
+          className="text-sm font-medium text-brand hover:underline"
+        >
+          ← Back to dashboard
+        </Link>
+      </p>
       <div>
         <h1 className="page-title">Custom intervention information</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -212,10 +209,10 @@ export default async function CustomInterventionInformationPage({
 
       <OverviewSection
         partnerName={partner?.name ?? "—"}
-        organizationProviderTypeLabel={organizationProviderTypeLabel}
-        interventionProfileTypeLabel={interventionProfileTypeLabel}
+        providerTypeLabel={providerTypeLabel}
         allowCustom={profileRow?.allow_custom_intervention_context !== false}
         requireApproval={profileRow?.require_provider_approval !== false}
+        footnote="Your organization's provider type is set by your administrator under Providers → Edit."
       />
     </div>
   );
@@ -223,19 +220,15 @@ export default async function CustomInterventionInformationPage({
 
 function OverviewSection({
   partnerName,
-  organizationProviderTypeLabel,
-  interventionProfileTypeLabel,
+  providerTypeLabel,
   allowCustom,
   requireApproval,
   footnote,
 }: {
   partnerName: string;
-  organizationProviderTypeLabel: string;
-  /** When set, profile row has a different provider_type_key than the organization — see Align action (admin). */
-  interventionProfileTypeLabel?: string | null;
+  providerTypeLabel: string;
   allowCustom: boolean;
   requireApproval: boolean;
-  /** When omitted, copy targets signed-in providers (read-only overview). */
   footnote?: string;
 }) {
   return (
@@ -247,17 +240,9 @@ function OverviewSection({
           <dd className="mt-1 font-medium text-slate-900">{partnerName}</dd>
         </div>
         <div className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Organization provider type</dt>
-          <dd className="mt-1 font-medium text-slate-900">{organizationProviderTypeLabel}</dd>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Provider type</dt>
+          <dd className="mt-1 font-medium text-slate-900">{providerTypeLabel}</dd>
         </div>
-        {interventionProfileTypeLabel ? (
-          <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 sm:col-span-2">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Intervention profile provider type (stored separately)
-            </dt>
-            <dd className="mt-1 font-medium text-slate-900">{interventionProfileTypeLabel}</dd>
-          </div>
-        ) : null}
         <div className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
           <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Custom context in drafts</dt>
           <dd className="mt-1 font-medium text-slate-900">{allowCustom ? "Enabled" : "Disabled"}</dd>

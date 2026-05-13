@@ -1,26 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-
-export type ProviderTypeOption = { key: string; label: string };
 
 type ProfileFormState = {
   summary_md: string;
   allow_custom_intervention_context: boolean;
   require_provider_approval: boolean;
   patient_display_mode: string;
-  provider_type_key: string;
 };
 
 export function AdminInterventionProfileForm({
   partnerId,
+  organizationProviderTypeLabel,
   initial,
-  providerTypes,
 }: {
   partnerId: string;
+  /** From partners.provider_type_key — the only editable place for org type. */
+  organizationProviderTypeLabel: string;
   initial: ProfileFormState;
-  providerTypes: ProviderTypeOption[];
 }) {
   const router = useRouter();
   const [form, setForm] = useState<ProfileFormState>(initial);
@@ -33,8 +32,7 @@ export function AdminInterventionProfileForm({
       form.summary_md !== initial.summary_md ||
       form.allow_custom_intervention_context !== initial.allow_custom_intervention_context ||
       form.require_provider_approval !== initial.require_provider_approval ||
-      form.patient_display_mode !== initial.patient_display_mode ||
-      form.provider_type_key !== initial.provider_type_key
+      form.patient_display_mode !== initial.patient_display_mode
     );
   }, [form, initial]);
 
@@ -50,7 +48,6 @@ export function AdminInterventionProfileForm({
           allow_custom_intervention_context: form.allow_custom_intervention_context,
           require_provider_approval: form.require_provider_approval,
           patient_display_mode: form.patient_display_mode,
-          provider_type_key: form.provider_type_key.trim() === "" ? null : form.provider_type_key.trim(),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -71,27 +68,19 @@ export function AdminInterventionProfileForm({
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="section-heading text-lg">Edit program settings</h2>
       <p className="mt-1 text-xs text-slate-500">
-        Changes apply to this organization only. Provider users see the same fields on their dashboard once saved.
+        Changes apply to this organization only. Provider type is managed under{" "}
+        <Link href="/admin-portal/providers" className="font-medium text-brand hover:underline">
+          Providers → Edit
+        </Link>
+        .
       </p>
 
       <div className="mt-5 space-y-5">
         <div>
-          <label htmlFor="admin-pip-provider-type" className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Provider type (profile)
-          </label>
-          <select
-            id="admin-pip-provider-type"
-            className="mt-1.5 block w-full max-w-md rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-            value={form.provider_type_key}
-            onChange={(e) => setForm((f) => ({ ...f, provider_type_key: e.target.value }))}
-          >
-            <option value="">— Unset on profile (overview uses organization default) —</option>
-            {providerTypes.map((t) => (
-              <option key={t.key} value={t.key}>
-                {t.label}
-              </option>
-            ))}
-          </select>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Provider type</p>
+          <p className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">
+            {organizationProviderTypeLabel}
+          </p>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">

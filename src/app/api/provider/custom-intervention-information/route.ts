@@ -70,12 +70,6 @@ export async function PATCH(request: Request) {
     updates.patient_display_mode = body.patient_display_mode.trim();
   }
 
-  if ("provider_type_key" in body) {
-    if (body.provider_type_key === null) updates.provider_type_key = null;
-    else if (typeof body.provider_type_key === "string") updates.provider_type_key = body.provider_type_key.trim() || null;
-    else return NextResponse.json({ error: "provider_type_key must be string or null" }, { status: 400 });
-  }
-
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
   }

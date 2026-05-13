@@ -39,7 +39,7 @@ export async function PATCH(
   const admin = createAdminClient();
   const { data: existing, error: selErr } = await admin
     .from("partners")
-    .select("id, slug, provider_type_key")
+    .select("id, slug")
     .eq("id", partnerId)
     .maybeSingle();
   if (selErr || !existing) {
@@ -159,33 +159,18 @@ export async function PATCH(
     return NextResponse.json({ error: updErr.message }, { status: 400 });
   }
 
-  // partner_intervention_profiles.provider_type_key can drift from partners.provider_type_key.
-  // When the org type changes and the profile was mirroring the old org (or unset), copy the new org type onto
-  // the profile so Custom interventions UI shows the selected type instead of "unset".
+  // Canonical provider type is partners.provider_type_key; mirror onto profile for legacy code paths.
   if ("provider_type_key" in updates) {
-    const oldPartnerType = (existing.provider_type_key as string | null) ?? null;
     const newPartnerType = (updates.provider_type_key as string | null) ?? null;
-    if (oldPartnerType !== newPartnerType) {
-      const { data: prof } = await admin
-        .from("partner_intervention_profiles")
-        .select("provider_type_key")
-        .eq("partner_id", partnerId)
-        .maybeSingle();
-      const profType = (prof?.provider_type_key as string | null) ?? null;
-      const hadExplicitProfileOverride =
-        profType != null && oldPartnerType != null && profType !== oldPartnerType;
-      if (!hadExplicitProfileOverride) {
-        const { error: pipErr } = await admin
-          .from("partner_intervention_profiles")
-          .update({
-            provider_type_key: newPartnerType,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("partner_id", partnerId);
-        if (pipErr) {
-          console.warn("[admin/partners PATCH] partner_intervention_profiles sync skipped:", pipErr.message);
-        }
-      }
+    const { error: pipErr } = await admin
+      .from("partner_intervention_profiles")
+      .update({
+        provider_type_key: newPartnerType,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("partner_id", partnerId);
+    if (pipErr) {
+      console.warn("[admin/partners PATCH] partner_intervention_profiles sync skipped:", pipErr.message);
     }
   }
 

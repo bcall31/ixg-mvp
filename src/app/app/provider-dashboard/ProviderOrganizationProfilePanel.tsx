@@ -1,6 +1,6 @@
 /**
- * Read-only summary of the signed-in provider’s organization type and
- * custom-intervention program settings (aligned with partner_intervention_profiles).
+ * Read-only summary of the signed-in provider’s organization type (from partners)
+ * and custom-intervention program settings (partner_intervention_profiles).
  */
 
 export type ProviderOrganizationProfilePanelProps = {
@@ -65,6 +65,9 @@ export function ProviderOrganizationProfilePanel({
             {providerTypeKey ? (
               <p className="mt-1 font-mono text-[11px] text-slate-500">Key: {providerTypeKey}</p>
             ) : null}
+            <p className="mt-2 text-xs text-slate-500">
+              Your administrator sets provider type under Admin → Providers → Edit organization.
+            </p>
             {providerTypeDescription ? (
               <p className="mt-3 text-sm leading-relaxed text-slate-600">{providerTypeDescription}</p>
             ) : (

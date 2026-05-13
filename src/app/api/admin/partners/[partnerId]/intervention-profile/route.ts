@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 /**
  * GET/PATCH partner_intervention_profiles for a provider organization (admin only).
  * Uses the service role so platform admins without profiles.partner_id can manage any org.
+ * Provider type is canonical on `partners` (edit under Providers); it is not updated via this route.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ partnerId: string }> }) {
   const appUser = await getAppUser();
@@ -87,16 +88,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ pa
     updates.patient_display_mode = body.patient_display_mode.trim();
   }
 
-  if ("provider_type_key" in body) {
-    if (body.provider_type_key === null) updates.provider_type_key = null;
-    else if (typeof body.provider_type_key === "string") {
-      const key = body.provider_type_key.trim();
-      updates.provider_type_key = key || null;
-    } else {
-      return NextResponse.json({ error: "provider_type_key must be string or null" }, { status: 400 });
-    }
-  }
-
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
   }
@@ -105,14 +96,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ pa
   const { data: partner, error: pErr } = await admin.from("partners").select("id").eq("id", partnerId).maybeSingle();
   if (pErr || !partner) {
     return NextResponse.json({ error: "Provider not found." }, { status: 404 });
-  }
-
-  if ("provider_type_key" in updates && updates.provider_type_key != null) {
-    const key = String(updates.provider_type_key);
-    const { data: providerType } = await admin.from("provider_types").select("key").eq("key", key).maybeSingle();
-    if (!providerType) {
-      return NextResponse.json({ error: "Invalid provider_type_key" }, { status: 400 });
-    }
   }
 
   const now = new Date().toISOString();
