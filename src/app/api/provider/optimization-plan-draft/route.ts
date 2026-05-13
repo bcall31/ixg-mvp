@@ -183,16 +183,23 @@ async function loadProviderCustomInterventionContext(partnerId: string): Promise
 } | null> {
   const admin = createAdminClient();
 
-  const { data: profile } = await admin
-    .from("partner_intervention_profiles")
-    .select("partner_id, provider_type_key, allow_custom_intervention_context, require_provider_approval")
-    .eq("partner_id", partnerId)
-    .maybeSingle();
+  const [{ data: profile }, { data: partnerRow }] = await Promise.all([
+    admin
+      .from("partner_intervention_profiles")
+      .select("partner_id, provider_type_key, allow_custom_intervention_context, require_provider_approval")
+      .eq("partner_id", partnerId)
+      .maybeSingle(),
+    admin.from("partners").select("provider_type_key").eq("id", partnerId).maybeSingle(),
+  ]);
+
+  const effectiveProviderTypeKey =
+    ((profile?.provider_type_key as string | null) ?? (partnerRow?.provider_type_key as string | null) ?? null) ||
+    null;
 
   if (!profile || profile.allow_custom_intervention_context === false) {
     return {
       enabled: false,
-      providerTypeKey: profile?.provider_type_key ?? null,
+      providerTypeKey: effectiveProviderTypeKey,
       requireProviderApproval: profile?.require_provider_approval ?? true,
       modalities: [],
       offeringsByCategory: {},
@@ -284,7 +291,7 @@ async function loadProviderCustomInterventionContext(partnerId: string): Promise
 
   return {
     enabled: true,
-    providerTypeKey: (profile.provider_type_key as string | null) ?? null,
+    providerTypeKey: effectiveProviderTypeKey,
     requireProviderApproval: profile.require_provider_approval ?? true,
     modalities: (modalities ?? []).map((m) => ({ modality_key: m.modality_key as string, label: m.label as string })),
     offeringsByCategory,

@@ -1,6 +1,8 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { ProviderOrganizationProfilePanelProps } from "./ProviderOrganizationProfilePanel";
+import { ProviderOrganizationProfilePanel } from "./ProviderOrganizationProfilePanel";
 import { WellnessInterventionSettingsSection } from "./WellnessInterventionSettingsSection";
 
 interface Stats {
@@ -23,10 +25,12 @@ export function PartnerDashboardClient({
   stats,
   trend,
   wellnessInterventionInitialSelectedIds,
+  organizationProfile,
 }: {
   stats: Stats;
   trend: TrendPoint[];
   wellnessInterventionInitialSelectedIds: string[];
+  organizationProfile: ProviderOrganizationProfilePanelProps;
 }) {
   return (
     <div className="mt-6 space-y-6">
@@ -85,14 +89,7 @@ export function PartnerDashboardClient({
         </div>
       </section>
 
-      <section className="rounded-xl border border-brand/30 bg-white p-4">
-        <p className="text-sm font-medium text-slate-900">How to use this dashboard</p>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
-          <li>Watch for rising retest engagement after you roll out new programs or campaigns.</li>
-          <li>Use active individual count to understand how many people are currently engaged.</li>
-          <li>Use panels-ready trends to plan staffing for results review or consults.</li>
-        </ul>
-      </section>
+      <ProviderOrganizationProfilePanel {...organizationProfile} />
 
       <WellnessInterventionSettingsSection initialSelectedIds={wellnessInterventionInitialSelectedIds} />
     </div>

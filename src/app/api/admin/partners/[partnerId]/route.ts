@@ -39,7 +39,7 @@ export async function PATCH(
   const admin = createAdminClient();
   const { data: existing, error: selErr } = await admin
     .from("partners")
-    .select("id, slug")
+    .select("id, slug, provider_type_key")
     .eq("id", partnerId)
     .maybeSingle();
   if (selErr || !existing) {
@@ -157,6 +157,36 @@ export async function PATCH(
   const { error: updErr } = await admin.from("partners").update(updates).eq("id", partnerId);
   if (updErr) {
     return NextResponse.json({ error: updErr.message }, { status: 400 });
+  }
+
+  // partner_intervention_profiles.provider_type_key can drift from partners.provider_type_key.
+  // When the org type changes and the profile was mirroring the old org (or unset), copy the new org type onto
+  // the profile so Custom interventions UI shows the selected type instead of "unset".
+  if ("provider_type_key" in updates) {
+    const oldPartnerType = (existing.provider_type_key as string | null) ?? null;
+    const newPartnerType = (updates.provider_type_key as string | null) ?? null;
+    if (oldPartnerType !== newPartnerType) {
+      const { data: prof } = await admin
+        .from("partner_intervention_profiles")
+        .select("provider_type_key")
+        .eq("partner_id", partnerId)
+        .maybeSingle();
+      const profType = (prof?.provider_type_key as string | null) ?? null;
+      const hadExplicitProfileOverride =
+        profType != null && oldPartnerType != null && profType !== oldPartnerType;
+      if (!hadExplicitProfileOverride) {
+        const { error: pipErr } = await admin
+          .from("partner_intervention_profiles")
+          .update({
+            provider_type_key: newPartnerType,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("partner_id", partnerId);
+        if (pipErr) {
+          console.warn("[admin/partners PATCH] partner_intervention_profiles sync skipped:", pipErr.message);
+        }
+      }
+    }
   }
 
   return NextResponse.json({ ok: true });

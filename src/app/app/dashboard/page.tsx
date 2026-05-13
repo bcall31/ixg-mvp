@@ -7,6 +7,7 @@ import {
   sanitizePatientInterventionCategoryIds,
 } from "@/lib/patientInterventionCategories";
 import { PartnerDashboardClient } from "../provider-dashboard/PartnerDashboardClient";
+import type { ProviderOrganizationProfilePanelProps } from "../provider-dashboard/ProviderOrganizationProfilePanel";
 
 export default async function ProviderDashboardPage() {
   const appUser = await getAppUser();
@@ -133,13 +134,63 @@ export default async function ProviderDashboardPage() {
   };
 
   const serverSupabase = await createClient();
-  const { data: partnerVisibility } = await serverSupabase
+  const { data: partnerRow, error: partnerRowErr } = await serverSupabase
     .from("partners")
-    .select("patient_visible_intervention_category_ids")
+    .select("patient_visible_intervention_category_ids, provider_type_key")
     .eq("id", partnerId)
     .maybeSingle();
 
-  const rawVisibility = partnerVisibility?.patient_visible_intervention_category_ids;
+  const rawVisibility = partnerRow?.patient_visible_intervention_category_ids;
+
+  let providerTypeLabel = "Not set";
+  let providerTypeDescription: string | null = null;
+  const providerTypeKey =
+    !partnerRowErr && partnerRow?.provider_type_key ? String(partnerRow.provider_type_key).trim() : null;
+  if (providerTypeKey) {
+    const { data: ptRow } = await serverSupabase
+      .from("provider_types")
+      .select("label, description")
+      .eq("key", providerTypeKey)
+      .maybeSingle();
+    if (ptRow?.label) providerTypeLabel = String(ptRow.label);
+    providerTypeDescription = ptRow?.description != null ? String(ptRow.description) : null;
+  }
+
+  const { data: interventionProfile, error: interventionProfileErr } = await serverSupabase
+    .from("partner_intervention_profiles")
+    .select("allow_custom_intervention_context, require_provider_approval, patient_display_mode, summary_md")
+    .eq("partner_id", partnerId)
+    .maybeSingle();
+
+  const profileAvailable = !interventionProfileErr;
+  const allowCustom =
+    interventionProfile?.allow_custom_intervention_context !== undefined &&
+    interventionProfile.allow_custom_intervention_context !== null
+      ? Boolean(interventionProfile.allow_custom_intervention_context)
+      : true;
+  const requireApproval =
+    interventionProfile?.require_provider_approval !== undefined &&
+    interventionProfile.require_provider_approval !== null
+      ? Boolean(interventionProfile.require_provider_approval)
+      : true;
+  const patientDisplayMode =
+    interventionProfile?.patient_display_mode != null
+      ? String(interventionProfile.patient_display_mode)
+      : "provider_aligned_options";
+  const summaryMd =
+    interventionProfile?.summary_md != null ? String(interventionProfile.summary_md) : null;
+
+  const organizationProfile: ProviderOrganizationProfilePanelProps = {
+    partnerName: appUser.partnerName,
+    providerTypeLabel,
+    providerTypeKey,
+    providerTypeDescription,
+    profileAvailable,
+    allowCustomInterventionContext: profileAvailable ? allowCustom : null,
+    requireProviderApproval: profileAvailable ? requireApproval : null,
+    patientDisplayMode: profileAvailable ? patientDisplayMode : null,
+    summaryMd: profileAvailable ? summaryMd : null,
+  };
   const interventionSettingsInitialIds =
     rawVisibility == null
       ? [...DEFAULT_PROVIDER_SELECTED_PATIENT_INTERVENTION_CATEGORY_IDS]
@@ -155,6 +206,7 @@ export default async function ProviderDashboardPage() {
         stats={stats}
         trend={trend}
         wellnessInterventionInitialSelectedIds={interventionSettingsInitialIds}
+        organizationProfile={organizationProfile}
       />
     </div>
   );

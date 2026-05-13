@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/Spinner";
@@ -523,6 +524,12 @@ export function AdminProvidersClient({
                   >
                     View users
                   </button>
+                  <Link
+                    href={`/admin-portal/custom-intervention-information?partner_id=${encodeURIComponent(p.id)}`}
+                    className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Custom interventions
+                  </Link>
                   <button
                     type="button"
                     onClick={() => {

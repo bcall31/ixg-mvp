@@ -3,8 +3,18 @@ import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { AdminInterventionProfileForm } from "./AdminInterventionProfileForm";
+import { AlignInterventionProfileTypeButton } from "./AlignInterventionProfileTypeButton";
 
 type PartnerPick = { id: string; name: string };
+
+function providerTypeDisplayLabel(
+  providerTypes: { key: string; label: string }[] | null | undefined,
+  key: string | null | undefined
+): string {
+  if (!key) return "Not set";
+  return providerTypes?.find((t) => t.key === key)?.label ?? key;
+}
 
 export default async function CustomInterventionInformationPage({
   searchParams,
@@ -94,17 +104,22 @@ export default async function CustomInterventionInformationPage({
       admin
         .from("partner_intervention_profiles")
         .select(
-          "id, provider_type_key, allow_custom_intervention_context, require_provider_approval, patient_display_mode, updated_at"
+          "id, provider_type_key, allow_custom_intervention_context, require_provider_approval, patient_display_mode, summary_md, updated_at"
         )
         .eq("partner_id", partnerId)
         .maybeSingle(),
       admin.from("provider_types").select("key, label, sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
     ]);
 
-    const providerTypeKey = profileRow?.provider_type_key ?? partner?.provider_type_key ?? null;
-    const providerTypeLabel =
-      providerTypes?.find((t) => t.key === providerTypeKey)?.label ??
-      (providerTypeKey ? providerTypeKey : "Not set");
+    const partnerTypeKey = partner?.provider_type_key ?? null;
+    const profileTypeKey = profileRow?.provider_type_key ?? null;
+    const organizationProviderTypeLabel = providerTypeDisplayLabel(providerTypes, partnerTypeKey);
+    const interventionProfileTypeLabel =
+      profileTypeKey != null && partnerTypeKey != null && profileTypeKey !== partnerTypeKey
+        ? providerTypeDisplayLabel(providerTypes, profileTypeKey)
+        : profileTypeKey != null && partnerTypeKey == null
+          ? providerTypeDisplayLabel(providerTypes, profileTypeKey)
+          : null;
 
     return (
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
@@ -128,9 +143,36 @@ export default async function CustomInterventionInformationPage({
 
         <OverviewSection
           partnerName={partner?.name ?? "—"}
-          providerTypeLabel={providerTypeLabel}
+          organizationProviderTypeLabel={organizationProviderTypeLabel}
+          interventionProfileTypeLabel={interventionProfileTypeLabel}
           allowCustom={profileRow?.allow_custom_intervention_context !== false}
           requireApproval={profileRow?.require_provider_approval !== false}
+          footnote="Use the form below to update this organization. Modalities, offerings, and uploads remain on the roadmap for a dedicated tab."
+        />
+
+        {partnerTypeKey != null && profileTypeKey != null && profileTypeKey !== partnerTypeKey ? (
+          <AlignInterventionProfileTypeButton
+            partnerId={partnerId}
+            organizationTypeKey={partnerTypeKey}
+            organizationLabel={organizationProviderTypeLabel}
+            profileLabel={interventionProfileTypeLabel!}
+          />
+        ) : null}
+
+        <AdminInterventionProfileForm
+          key={`${partnerId}-${profileRow?.updated_at ?? "new"}`}
+          partnerId={partnerId}
+          providerTypes={(providerTypes ?? []).map((t) => ({ key: t.key as string, label: t.label as string }))}
+          initial={{
+            summary_md: profileRow?.summary_md != null ? String(profileRow.summary_md) : "",
+            allow_custom_intervention_context: profileRow?.allow_custom_intervention_context !== false,
+            require_provider_approval: profileRow?.require_provider_approval !== false,
+            patient_display_mode:
+              profileRow?.patient_display_mode != null && String(profileRow.patient_display_mode).trim()
+                ? String(profileRow.patient_display_mode)
+                : "provider_aligned_options",
+            provider_type_key: profileRow?.provider_type_key != null ? String(profileRow.provider_type_key) : "",
+          }}
         />
       </div>
     );
@@ -142,17 +184,22 @@ export default async function CustomInterventionInformationPage({
     supabase
       .from("partner_intervention_profiles")
       .select(
-        "id, provider_type_key, allow_custom_intervention_context, require_provider_approval, patient_display_mode, updated_at"
+        "id, provider_type_key, allow_custom_intervention_context, require_provider_approval, patient_display_mode, summary_md, updated_at"
       )
       .eq("partner_id", partnerId)
       .maybeSingle(),
     supabase.from("provider_types").select("key, label, sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
   ]);
 
-  const providerTypeKey = profileRow?.provider_type_key ?? partner?.provider_type_key ?? null;
-  const providerTypeLabel =
-    providerTypes?.find((t) => t.key === providerTypeKey)?.label ??
-    (providerTypeKey ? providerTypeKey : "Not set");
+  const partnerTypeKey = partner?.provider_type_key ?? null;
+  const profileTypeKey = profileRow?.provider_type_key ?? null;
+  const organizationProviderTypeLabel = providerTypeDisplayLabel(providerTypes, partnerTypeKey);
+  const interventionProfileTypeLabel =
+    profileTypeKey != null && partnerTypeKey != null && profileTypeKey !== partnerTypeKey
+      ? providerTypeDisplayLabel(providerTypes, profileTypeKey)
+      : profileTypeKey != null && partnerTypeKey == null
+        ? providerTypeDisplayLabel(providerTypes, profileTypeKey)
+        : null;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
@@ -165,7 +212,8 @@ export default async function CustomInterventionInformationPage({
 
       <OverviewSection
         partnerName={partner?.name ?? "—"}
-        providerTypeLabel={providerTypeLabel}
+        organizationProviderTypeLabel={organizationProviderTypeLabel}
+        interventionProfileTypeLabel={interventionProfileTypeLabel}
         allowCustom={profileRow?.allow_custom_intervention_context !== false}
         requireApproval={profileRow?.require_provider_approval !== false}
       />
@@ -175,14 +223,20 @@ export default async function CustomInterventionInformationPage({
 
 function OverviewSection({
   partnerName,
-  providerTypeLabel,
+  organizationProviderTypeLabel,
+  interventionProfileTypeLabel,
   allowCustom,
   requireApproval,
+  footnote,
 }: {
   partnerName: string;
-  providerTypeLabel: string;
+  organizationProviderTypeLabel: string;
+  /** When set, profile row has a different provider_type_key than the organization — see Align action (admin). */
+  interventionProfileTypeLabel?: string | null;
   allowCustom: boolean;
   requireApproval: boolean;
+  /** When omitted, copy targets signed-in providers (read-only overview). */
+  footnote?: string;
 }) {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -193,9 +247,17 @@ function OverviewSection({
           <dd className="mt-1 font-medium text-slate-900">{partnerName}</dd>
         </div>
         <div className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Provider type</dt>
-          <dd className="mt-1 font-medium text-slate-900">{providerTypeLabel}</dd>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Organization provider type</dt>
+          <dd className="mt-1 font-medium text-slate-900">{organizationProviderTypeLabel}</dd>
         </div>
+        {interventionProfileTypeLabel ? (
+          <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 sm:col-span-2">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Intervention profile provider type (stored separately)
+            </dt>
+            <dd className="mt-1 font-medium text-slate-900">{interventionProfileTypeLabel}</dd>
+          </div>
+        ) : null}
         <div className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
           <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Custom context in drafts</dt>
           <dd className="mt-1 font-medium text-slate-900">{allowCustom ? "Enabled" : "Disabled"}</dd>
@@ -206,8 +268,8 @@ function OverviewSection({
         </div>
       </dl>
       <p className="mt-3 text-xs text-slate-500">
-        Next: tabbed management (Modalities, Offerings, Ingredients, Uploads, Rules) and deeper wiring into optimization
-        plan drafts.
+        {footnote ??
+          "This page summarizes your organization settings. Contact your administrator if something should change."}
       </p>
     </section>
   );
