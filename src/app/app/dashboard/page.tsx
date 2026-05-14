@@ -7,6 +7,7 @@ import {
   sanitizePatientInterventionCategoryIds,
 } from "@/lib/patientInterventionCategories";
 import { PartnerDashboardClient } from "../provider-dashboard/PartnerDashboardClient";
+import type { ProviderCustomInterventionOverviewData } from "../provider-dashboard/ProviderCustomInterventionOverview";
 import type { ProviderOrganizationProfilePanelProps } from "../provider-dashboard/ProviderOrganizationProfilePanel";
 
 export default async function ProviderDashboardPage() {
@@ -196,6 +197,68 @@ export default async function ProviderDashboardPage() {
       ? [...DEFAULT_PROVIDER_SELECTED_PATIENT_INTERVENTION_CATEGORY_IDS]
       : sanitizePatientInterventionCategoryIds(rawVisibility);
 
+  const [modRes, offRes, ingRes, upRes] = await Promise.all([
+    serverSupabase
+      .from("provider_modalities")
+      .select("modality_key, label, is_enabled")
+      .eq("partner_id", partnerId)
+      .order("modality_key", { ascending: true }),
+    serverSupabase
+      .from("provider_offerings")
+      .select("id, name, modality_key, visibility, status")
+      .eq("partner_id", partnerId)
+      .order("name", { ascending: true }),
+    serverSupabase
+      .from("provider_ingredients")
+      .select("id, name, ingredient_type, status")
+      .eq("partner_id", partnerId)
+      .order("name", { ascending: true }),
+    serverSupabase
+      .from("provider_intervention_uploads")
+      .select("id, file_name, document_type, visibility, status")
+      .eq("partner_id", partnerId)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
+
+  const firstQueryError = modRes.error ?? offRes.error ?? ingRes.error ?? upRes.error;
+  const customInterventionOverview: ProviderCustomInterventionOverviewData = firstQueryError
+    ? {
+        modalities: [],
+        offerings: [],
+        ingredients: [],
+        uploads: [],
+        loadError: firstQueryError.message || "Could not load custom intervention library.",
+      }
+    : {
+        modalities: (modRes.data ?? []).map((r) => ({
+          modality_key: String(r.modality_key),
+          label: String(r.label),
+          is_enabled: Boolean(r.is_enabled),
+        })),
+        offerings: (offRes.data ?? []).map((r) => ({
+          id: String(r.id),
+          name: String(r.name),
+          modality_key: String(r.modality_key),
+          visibility: String(r.visibility),
+          status: String(r.status),
+        })),
+        ingredients: (ingRes.data ?? []).map((r) => ({
+          id: String(r.id),
+          name: String(r.name),
+          ingredient_type: r.ingredient_type != null ? String(r.ingredient_type) : null,
+          status: String(r.status),
+        })),
+        uploads: (upRes.data ?? []).map((r) => ({
+          id: String(r.id),
+          file_name: String(r.file_name),
+          document_type: String(r.document_type),
+          visibility: String(r.visibility),
+          status: String(r.status),
+        })),
+        loadError: null,
+      };
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
       <h1 className="page-title">Provider dashboard</h1>
@@ -207,6 +270,7 @@ export default async function ProviderDashboardPage() {
         trend={trend}
         wellnessInterventionInitialSelectedIds={interventionSettingsInitialIds}
         organizationProfile={organizationProfile}
+        customInterventionOverview={customInterventionOverview}
       />
     </div>
   );

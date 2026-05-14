@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
   const appUser = await getAppUser();
-  if (!appUser || (appUser.profile.role !== "provider" && appUser.profile.role !== "admin")) {
+  if (!appUser || appUser.profile.role !== "provider") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
   if (!appUser.profile.partner_id) {
@@ -27,7 +27,7 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   const appUser = await getAppUser();
-  if (!appUser || (appUser.profile.role !== "provider" && appUser.profile.role !== "admin")) {
+  if (!appUser || appUser.profile.role !== "provider") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
   if (!appUser.profile.partner_id) {

@@ -1,0 +1,855 @@
+Developer Outline: Custom Intervention
+Information for Provider-Specific Optimization
+Plans
+1. Purpose
+Add a new Provider-facing configuration area called Custom Intervention Information that lets a Provider
+organization optionally add specialty-specific information, services, ingredients, educational materials,
+uploads, and display rules that can influence draft Optimization Plans.
+The feature should extend the current BioSignals Companion app without replacing the core intervention
+engine. Provider content should act as an overlay on top of existing intervention categories and
+Optimization Plan workflows.
+
+2. Current App Context
+The current app already supports:
+• Provider/admin portal routes under src/app/admin-portal/*
+• Provider and admin users through the profiles role model
+• Partner-scoped organizations through partners
+• Optimization Plans tied to panel results
+• Optimization Plan items mapped to intervention categories/subcategories
+• AI-assisted Optimization Plan draft generation
+• Provider asset uploads through Supabase Storage
+• Same-partner RLS access patterns
+This feature should reuse those concepts.
+
+3. Product Goal
+Providers should be able to configure their organization’s specialty and offerings so that Optimization Plan
+drafts can reflect relevant provider-aligned options.
+Example:
+An IV therapy studio may upload its IV menu and map specific IV offerings or ingredients to BioSignals
+intervention categories such as oxidative stress, recovery, hydration, immune support, or inflammation
+support.
+The app can then surface provider-aligned options during plan drafting, while still requiring provider review
+before anything becomes patient-facing.
+
+1
+
+4. Required Provider Account Setup Extension
+4.1 Add Provider Type During Provider Creation
+Extend core Provider account setup so that when an admin creates a Provider organization, they must
+select a Provider Type.
+Current provider creation flow should be extended from:
+
+{
+"email": "...",
+"full_name": "...",
+"partner_name": "...",
+"partner_slug": "..."
+}
+To:
+
+{
+"email": "...",
+"full_name": "...",
+"partner_name": "...",
+"partner_slug": "...",
+"provider_type_key": "iv_therapy_studio"
+}
+
+4.2 Provider Type List
+Create a reference table or enum-like seed table for provider types. Prefer a table over a hardcoded enum
+so the list can evolve.
+Recommended initial list:
+Key
+
+Label
+
+traditional_regulated_medicine_or_clinic
+
+Traditional Regulated Medicine or Clinic
+
+functional_medicine_clinic
+
+Functional Medicine Clinic
+
+integrative_medicine_clinic
+
+Integrative Medicine Clinic
+
+longevity_clinic
+
+Longevity Clinic
+
+wellness_clinic
+
+Wellness Clinic
+
+iv_therapy_studio
+
+IV Therapy Studio
+
+2
+
+Key
+
+Label
+
+med_spa
+
+Med Spa
+
+hormone_optimization_clinic
+
+Hormone Optimization Clinic
+
+nutrition_practice
+
+Nutrition Practice
+
+registered_dietitian_or_nutritionist
+
+Registered Dietitian or Nutritionist
+
+health_coaching_practice
+
+Health Coaching Practice
+
+fitness_or_personal_training
+
+Fitness or Personal Training
+
+performance_training_facility
+
+Performance Training Facility
+
+recovery_or_regeneration_center
+
+Recovery or Regeneration Center
+
+chiropractic_practice
+
+Chiropractic Practice
+
+physical_therapy_or_rehab
+
+Physical Therapy or Rehab
+
+mental_health_or_stress_resilience
+
+Mental Health or Stress Resilience
+
+sleep_health_practice
+
+Sleep Health Practice
+
+supplement_or_nutraceutical_company
+
+Supplement or Nutraceutical Company
+
+employer_wellness_program
+
+Employer Wellness Program
+
+concierge_health_practice
+
+Concierge Health Practice
+
+diagnostic_or_lab_partner
+
+Diagnostic or Lab Partner
+
+biohacking_or_optimization_center
+
+Biohacking or Optimization Center
+
+other_wellness_company
+
+Other Wellness Company
+
+4.3 Where Provider Type Should Live
+Add provider_type_key to partners , because provider type describes the Provider organization /
+partner, not just an individual provider user.
+Suggested migration:
+
+create table if not exists provider_types (
+key text primary key,
+label text not null,
+description text,
+sort_order int not null default 0,
+is_active boolean not null default true,
+created_at timestamptz not null default now()
+);
+
+3
+
+alter table partners
+add column if not exists provider_type_key text references
+provider_types(key);
+create index if not exists idx_partners_provider_type_key
+on partners(provider_type_key);
+Seed provider_types in a migration or bootstrap script.
+
+5. New Provider UI Area
+5.1 Navigation
+Add to provider/admin portal navigation:
+
+Admin / Provider Portal
+Settings
+Custom Intervention Information
+Suggested route:
+
+/admin-portal/custom-intervention-information
+Alternative if the app has a provider-specific settings area:
+
+/admin-portal/settings/custom-intervention-information
+
+5.2 Page Structure
+Use tabs for ongoing management:
+
+Custom Intervention Information
+[ Overview ] [ Modalities ] [ Offerings ] [ Ingredients ] [ Uploads ] [ Rules ]
+
+5.3 First-Time Setup Wizard
+On first visit, show a setup wizard:
+1. Confirm Provider Type
+2. Choose Modalities Offered
+
+4
+
+3. Add Services / Products / Programs
+4. Add Ingredients or Components, if relevant
+5. Map Offerings to BioSignals Categories
+6. Upload Supporting Materials
+7. Configure Visibility and Approval Rules
+After setup, the provider lands on the tabbed management page.
+
+6. UX Requirements by Section
+6.1 Overview Tab
+Show:
+• Provider type
+• Enabled modalities
+• Number of offerings
+• Number of mapped categories
+• Last updated date
+• Whether provider-specific content is allowed in Optimization Plan drafts
+Primary actions:
+• Edit Provider Type
+• Add Offering
+• Upload Document
+• Review Mapping Coverage
+
+6.2 Modalities Tab
+Let provider select modalities they offer.
+Recommended modality keys:
+Key
+
+Label
+
+lifestyle_guidance
+
+Lifestyle Guidance
+
+nutrition_guidance
+
+Nutrition Guidance
+
+fitness_training
+
+Fitness / Training
+
+recovery_modalities
+
+Recovery Modalities
+
+sleep_support
+
+Sleep Support
+
+stress_resilience
+
+Stress Resilience
+
+supplements
+
+Supplements
+
+5
+
+Key
+
+Label
+
+iv_therapy
+
+IV Therapy
+
+lab_testing
+
+Lab Testing
+
+coaching
+
+Coaching
+
+regulated_clinical_care
+
+Regulated Clinical Care
+
+other
+
+Other
+
+For traditional_regulated_medicine_or_clinic , enable regulated_clinical_care as an
+available modality but keep patient-facing outputs educational unless the product team explicitly adds
+regulated clinical workflows.
+
+6.3 Offerings Tab
+Providers can create offerings such as:
+• IV menu item
+• Supplement product
+• Coaching program
+• Nutrition protocol template
+• Recovery service
+• Fitness program
+• Clinical consult type
+Fields:
+
+Offering Name
+Offering Type / Modality
+Short Internal Description
+Patient-Facing Educational Description
+Eligibility / Notes
+Visibility
+Requires Provider Approval
+Status: Draft / Active / Archived
+For IV menu example:
+
+Offering Name: Recovery IV
+Modality: IV Therapy
+Ingredients: Magnesium, Vitamin C, B-complex, Glutathione
+Mapped Categories: Hydration, Recovery, Oxidative Stress
+
+6
+
+Visibility: Available for draft suggestions
+Requires Provider Approval: true
+
+6.4 Ingredients Tab
+This is especially important for IV therapy, supplements, nutrition products, peptides, and advanced
+wellness offerings.
+Fields:
+
+Ingredient Name
+Ingredient Type
+Aliases
+Educational Description
+Internal Notes
+Safety Notes
+Do Not Show Patient Flag
+Status
+Ingredient types:
+
+vitamin
+mineral
+amino_acid
+botanical
+antioxidant
+electrolyte
+compound
+food_or_nutrient
+other
+Avoid fields that encourage dosing in MVP. If later needed, dose-related data should be kept provider-only
+and heavily permissioned.
+
+6.5 Uploads Tab
+Allow uploads of:
+• IV menu PDFs
+• Service guides
+• Ingredient descriptions
+• Patient education PDFs
+• Safety / contraindication notes
+• Pricing sheets
+
+7
+
+• Internal protocols
+Metadata per upload:
+
+File Name
+Document Type
+Visibility
+Use For AI Drafting: yes/no
+Patient-Facing: yes/no
+Associated Offering(s)
+Associated Ingredient(s)
+Associated Category/Subcategory
+Status
+Document types:
+
+service_menu
+ingredient_education
+patient_education
+provider_internal_note
+safety_note
+pricing_sheet
+protocol_reference
+other
+Visibility values:
+
+provider_only
+ai_context_only
+patient_visible
+inactive
+
+6.6 Rules Tab
+Provider-level rules should control how provider information affects Optimization Plan drafts.
+Fields:
+
+Allow provider offerings in AI drafts: yes/no
+Require provider approval before patient-facing display: yes/no
+Allow patient-facing provider offering names: yes/no
+Allow patient-facing ingredient names: yes/no
+Allowed modalities in drafts
+
+8
+
+Blocked categories
+Default disclaimer
+Recommended MVP default:
+
+allow_provider_offerings_in_drafts = true
+requires_provider_approval = true
+patient_facing_offering_names = true
+patient_facing_ingredient_names = configurable
+
+7. Database Model
+7.1 Tables
+Add these tables to the public schema unless the engineering team decides this belongs in
+unified_inflammation as tenant-scoped reference data. For MVP, public schema is simpler because
+Provider Portal and Optimization Plans already live there.
+provider_types
+Stores provider type reference values.
+
+create table provider_types (
+key text primary key,
+label text not null,
+description text,
+sort_order int not null default 0,
+is_active boolean not null default true,
+created_at timestamptz not null default now()
+);
+
+partner_intervention_profiles
+One row per partner/provider organization.
+
+create table partner_intervention_profiles (
+id uuid primary key default gen_random_uuid(),
+partner_id uuid not null references partners(id) on delete cascade,
+provider_type_key text references provider_types(key),
+summary_md text,
+allow_custom_intervention_context boolean not null default true,
+require_provider_approval boolean not null default true,
+patient_display_mode text not null default 'provider_aligned_options',
+
+9
+
+created_at timestamptz not null default now(),
+updated_at timestamptz not null default now(),
+unique(partner_id)
+);
+
+provider_modalities
+
+create table provider_modalities (
+id uuid primary key default gen_random_uuid(),
+partner_id uuid not null references partners(id) on delete cascade,
+modality_key text not null,
+label text not null,
+is_enabled boolean not null default true,
+created_at timestamptz not null default now(),
+updated_at timestamptz not null default now(),
+unique(partner_id, modality_key)
+);
+
+provider_offerings
+
+create table provider_offerings (
+id uuid primary key default gen_random_uuid(),
+partner_id uuid not null references partners(id) on delete cascade,
+modality_key text not null,
+name text not null,
+internal_description_md text,
+patient_description_md text,
+safety_notes_md text,
+visibility text not null default 'draft_context',
+requires_provider_approval boolean not null default true,
+status text not null default 'draft',
+created_by uuid references profiles(id),
+created_at timestamptz not null default now(),
+updated_at timestamptz not null default now()
+);
+Recommended visibility values:
+
+provider_only
+draft_context
+patient_visible
+inactive
+
+10
+
+Recommended status values:
+
+draft
+active
+archived
+
+provider_ingredients
+
+create table provider_ingredients (
+id uuid primary key default gen_random_uuid(),
+partner_id uuid not null references partners(id) on delete cascade,
+name text not null,
+ingredient_type text,
+aliases text[] not null default '{}',
+educational_description_md text,
+internal_notes_md text,
+safety_notes_md text,
+patient_visible boolean not null default false,
+status text not null default 'active',
+created_at timestamptz not null default now(),
+updated_at timestamptz not null default now()
+);
+
+provider_offering_ingredients
+
+create table provider_offering_ingredients (
+id uuid primary key default gen_random_uuid(),
+partner_id uuid not null references partners(id) on delete cascade,
+offering_id uuid not null references provider_offerings(id) on delete cascade,
+ingredient_id uuid not null references provider_ingredients(id) on delete
+cascade,
+sort_order int not null default 0,
+created_at timestamptz not null default now(),
+unique(offering_id, ingredient_id)
+);
+
+provider_offering_category_mappings
+Maps provider offerings to existing intervention taxonomy.
+
+create table provider_offering_category_mappings (
+id uuid primary key default gen_random_uuid(),
+partner_id uuid not null references partners(id) on delete cascade,
+
+11
+
+offering_id uuid not null references provider_offerings(id) on delete cascade,
+category_id text not null,
+subcategory_id uuid,
+relevance text not null default 'related',
+notes_md text,
+created_at timestamptz not null default now(),
+unique(offering_id, category_id, subcategory_id)
+);
+Recommended relevance values:
+
+primary
+secondary
+related
+avoid
+
+provider_intervention_uploads
+
+create table provider_intervention_uploads (
+id uuid primary key default gen_random_uuid(),
+partner_id uuid not null references partners(id) on delete cascade,
+uploaded_by uuid references profiles(id),
+storage_bucket text not null,
+storage_path text not null,
+file_name text not null,
+mime_type text,
+document_type text not null default 'other',
+visibility text not null default 'provider_only',
+use_for_ai_context boolean not null default false,
+patient_visible boolean not null default false,
+status text not null default 'active',
+created_at timestamptz not null default now(),
+updated_at timestamptz not null default now()
+);
+
+provider_upload_mappings
+
+create table provider_upload_mappings (
+id uuid primary key default gen_random_uuid(),
+partner_id uuid not null references partners(id) on delete cascade,
+upload_id uuid not null references provider_intervention_uploads(id) on
+delete cascade,
+offering_id uuid references provider_offerings(id) on delete cascade,
+ingredient_id uuid references provider_ingredients(id) on delete cascade,
+
+12
+
+category_id text,
+subcategory_id uuid,
+created_at timestamptz not null default now()
+);
+
+8. API Changes
+8.1 Extend Existing Admin Provider Creation
+Update:
+
+POST /api/admin/create-provider
+Add request field:
+
+{
+"provider_type_key": "iv_therapy_studio"
+}
+Behavior:
+1. Validate provider_type_key exists and is active.
+2. Insert partners.provider_type_key .
+3. Create default partner_intervention_profiles row.
+4. Optionally seed default modalities based on provider type.
+
+8.2 Extend Existing Partner Update
+Update:
+
+PATCH /api/admin/partners/[partnerId]
+Allow admins to update:
+
+{
+"provider_type_key": "functional_medicine_clinic"
+}
+
+8.3 Add Provider Intervention APIs
+Recommended endpoints:
+
+13
+
+GET
+PATCH
+
+/api/provider/custom-intervention-information
+/api/provider/custom-intervention-information
+
+GET
+
+/api/provider/modalities
+
+PUT
+
+/api/provider/modalities
+
+GET
+POST
+
+/api/provider/offerings
+/api/provider/offerings
+
+PATCH /api/provider/offerings/[offeringId]
+DELETE /api/provider/offerings/[offeringId]
+GET
+/api/provider/ingredients
+POST
+/api/provider/ingredients
+PATCH /api/provider/ingredients/[ingredientId]
+DELETE /api/provider/ingredients/[ingredientId]
+POST
+/api/provider/intervention-uploads
+DELETE /api/provider/intervention-uploads/[uploadId]
+GET
+PUT
+
+/api/provider/offering-category-mappings
+/api/provider/offering-category-mappings
+
+All provider endpoints must scope to the current provider’s partner_id .
+
+9. Optimization Plan Draft Integration
+9.1 Existing Flow to Extend
+The existing draft route:
+
+POST /api/provider/optimization-plan-draft
+Should load provider custom intervention context after it loads panel result, marker, report form, and
+profile context.
+
+9.2 Context Assembly
+For a given panel_result_id :
+1. Resolve panel result and partner.
+2. Load triggered intervention categories/subcategories from current scoring context.
+3. Load partner intervention profile.
+4. Load enabled modalities.
+5. Load active provider offerings mapped to triggered categories.
+6. Load active ingredients only if linked to relevant offerings.
+
+14
+
+7. Load uploads marked use_for_ai_context = true ; do not pass raw files unless extracted/
+summarized text exists.
+8. Add strict drafting instructions:
+9. Educational language only.
+10. No diagnosis.
+11. No treatment claims.
+12. No dosing.
+13. Provider offerings may be framed as “discuss with your provider.”
+14. Final plan requires provider review before publish.
+
+9.3 Output Requirements
+Draft output should include:
+
+{
+"items": [
+{
+"category_id": "sleep_circadian",
+"content_md": "...",
+"provider_aligned_options": [
+{
+"offering_id": "uuid",
+"display_name": "Recovery IV",
+"draft_note_md": "May be discussed with your provider if appropriate."
+}
+]
+}
+]
+}
+Do not automatically publish provider-aligned options to patients unless the provider reviews and publishes
+the Optimization Plan.
+
+10. Patient-Facing UX
+Patient-facing plan language should not say “custom intervention information.”
+Use:
+
+Provider-Aligned Options
+or:
+
+15
+
+Options to Discuss With Your Provider
+Example display inside an Optimization Plan item:
+
+Inflammation Support
+Educational guidance text...
+Provider-Aligned Options
+Your provider offers services that may relate to this category. Discuss whether
+any of these are appropriate for you.
+- Recovery IV
+- Glutathione Add-On
+The patient should not see internal notes, pricing sheets, provider-only PDFs, or unsupported claims.
+
+11. Safety and Compliance Guardrails
+11.1 Hard Rules
+Do not allow provider content to bypass app-level safety rules.
+Reject or flag patient-facing text containing:
+• disease treatment claims
+• “cure,” “prevent,” or guaranteed outcomes
+• medication guidance
+• supplement or IV dosing instructions
+• diagnostic language
+• emergency or acute care guidance
+
+11.2 Review Workflow
+MVP should use provider review, not automatic publication.
+Recommended rule:
+
+Provider custom content may influence drafts, but only provider/admin published
+Optimization Plans are patient-facing.
+
+16
+
+11.3 Visibility
+Every offering, ingredient, and upload needs visibility metadata.
+Never assume uploaded documents are patient-safe.
+
+12. RLS and Permissions
+Follow existing same-partner access patterns.
+Rules:
+• Providers can CRUD their own partner’s custom intervention data.
+• Admins can CRUD all partner custom intervention data.
+• Patients cannot directly read provider configuration tables.
+• Patients only see provider-aligned options once embedded into a published Optimization Plan.
+• Service role may be used for storage upload/delete flows, consistent with existing provider asset
+patterns.
+
+13. Storage
+Create either:
+
+provider-assets/custom-intervention-information/{partner_id}/...
+or a dedicated bucket:
+
+provider-intervention-assets
+Recommended for MVP: reuse the provider assets bucket if current storage policies are simpler.
+Store DB metadata in provider_intervention_uploads .
+
+14. Implementation Phases
+Phase 1: Provider Type Setup
+• Create provider_types table and seed values.
+• Add partners.provider_type_key .
+• Update provider creation UI.
+• Update POST /api/admin/create-provider .
+• Update partner edit UI.
+
+17
+
+Phase 2: Custom Intervention Information MVP
+• Add route/page under admin/provider portal.
+• Add partner intervention profile.
+• Add modalities.
+• Add offerings.
+• Add category mappings.
+• Add basic upload support.
+
+Phase 3: Optimization Plan Draft Context
+• Extend POST /api/provider/optimization-plan-draft .
+• Include mapped active provider offerings as draft context.
+• Add provider-aligned options to draft output.
+• Keep provider review/publish flow unchanged.
+
+Phase 4: Patient-Facing Provider-Aligned Options
+• Update Optimization Plan detail UI.
+• Show provider-aligned options only when included in published plan content.
+• Add disclaimers and “discuss with provider” language.
+
+Phase 5: Advanced Controls
+• Upload text extraction/summarization.
+• Provider-specific rule engine.
+• Admin review of provider libraries.
+• Analytics on provider-aligned option clicks.
+
+15. Acceptance Criteria
+Provider Setup
+• Admin cannot create a new Provider organization without selecting Provider Type.
+• Provider Type appears on Provider detail/edit screens.
+• Existing providers can be migrated to other_wellness_company or manually assigned.
+
+Custom Intervention Information
+• Provider can configure modalities, offerings, ingredients, uploads, and mappings.
+• All records are partner-scoped.
+• Provider cannot access another partner’s custom intervention data.
+• Admin can manage all partner data.
+
+Optimization Plan Drafts
+• Draft generation includes relevant provider offerings only when mapped to triggered intervention
+categories.
+• Drafts do not include provider-only notes.
+
+18
+
+• Drafts do not include dosing, diagnostic, or treatment language.
+• Provider must review and publish before patient sees the plan.
+
+Patient Experience
+• Patient sees provider-aligned options only in published Optimization Plans.
+• Patient-facing copy uses “discuss with your provider” framing.
+• Patient does not see internal files, pricing sheets, or unsafe provider notes.
+
+16. Developer Notes
+• Prefer migrations for required production schema changes.
+• Keep provider type and provider custom intervention data in public initially because Provider
+Portal and Optimization Plans already live there.
+• Do not duplicate core intervention taxonomy. Map provider offerings to existing
+intervention_categories and intervention_subcategories .
+• Keep provider custom content as an overlay, not the source of truth for scoring.
+• Preserve the current Optimization Plan lifecycle: active plans are versioned by archiving old rows and
+inserting a new active row.
+• Add tests for partner scoping, provider type validation, and draft context filtering.
+
+19
+
+

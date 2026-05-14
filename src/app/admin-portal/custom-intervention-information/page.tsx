@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getAppUser } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { AdminInterventionProfileForm } from "./AdminInterventionProfileForm";
+import { CustomInterventionWorkspace } from "@/components/custom-intervention/CustomInterventionWorkspace";
 
 type PartnerPick = { id: string; name: string };
 
@@ -43,7 +43,7 @@ export default async function CustomInterventionInformationPage({
     resolvedPartnerId = appUser.profile.partner_id;
     if (!resolvedPartnerId) {
       return (
-        <div className="mx-auto max-w-4xl px-4 py-8">
+        <div className="mx-auto max-w-6xl px-4 py-8">
           <h1 className="page-title">Custom intervention information</h1>
           <p className="mt-2 text-sm text-slate-600">
             Your provider account is not linked to an organization. Ask an administrator to assign you to a partner
@@ -59,7 +59,7 @@ export default async function CustomInterventionInformationPage({
       resolvedPartnerId = partnerChoices[0]!.id;
     } else if (partnerChoices.length === 0) {
       return (
-        <div className="mx-auto max-w-4xl px-4 py-8">
+        <div className="mx-auto max-w-6xl px-4 py-8">
           <h1 className="page-title">Custom intervention information</h1>
           <p className="mt-2 text-sm text-slate-600">
             There are no provider organizations yet. Create one under{" "}
@@ -72,7 +72,7 @@ export default async function CustomInterventionInformationPage({
       );
     } else {
       return (
-        <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+        <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
           <p>
             <Link
               href="/admin-portal/providers"
@@ -122,7 +122,7 @@ export default async function CustomInterventionInformationPage({
     const providerTypeLabel = providerTypeDisplayLabel(providerTypes, partner?.provider_type_key ?? null);
 
     return (
-      <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
         <p>
           <Link
             href="/admin-portal/providers"
@@ -149,19 +149,20 @@ export default async function CustomInterventionInformationPage({
           ) : null}
         </div>
 
-        <OverviewSection
-          partnerName={partner?.name ?? "—"}
-          providerTypeLabel={providerTypeLabel}
-          allowCustom={profileRow?.allow_custom_intervention_context !== false}
-          requireApproval={profileRow?.require_provider_approval !== false}
-          footnote="Provider type is edited only under Providers → Edit. Use the form below for draft rules and notes."
-        />
-
-        <AdminInterventionProfileForm
-          key={`${partnerId}-${profileRow?.updated_at ?? "new"}`}
+        <CustomInterventionWorkspace
+          mode="admin"
           partnerId={partnerId}
+          overview={{
+            partnerName: partner?.name ?? "—",
+            providerTypeLabel,
+            allowCustom: profileRow?.allow_custom_intervention_context !== false,
+            requireApproval: profileRow?.require_provider_approval !== false,
+            overviewFootnote:
+              "Provider type is edited only under Providers → Edit. Use the Rules tab for draft settings and notes.",
+          }}
           organizationProviderTypeLabel={providerTypeLabel}
-          initial={{
+          profileFormKey={`${partnerId}-${profileRow?.updated_at ?? "new"}`}
+          profileInitial={{
             summary_md: profileRow?.summary_md != null ? String(profileRow.summary_md) : "",
             allow_custom_intervention_context: profileRow?.allow_custom_intervention_context !== false,
             require_provider_approval: profileRow?.require_provider_approval !== false,
@@ -191,15 +192,7 @@ export default async function CustomInterventionInformationPage({
   const providerTypeLabel = providerTypeDisplayLabel(providerTypes, partner?.provider_type_key ?? null);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-      <p>
-        <Link
-          href="/admin-portal/dashboard"
-          className="text-sm font-medium text-brand hover:underline"
-        >
-          ← Back to dashboard
-        </Link>
-      </p>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
       <div>
         <h1 className="page-title">Custom intervention information</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -207,55 +200,29 @@ export default async function CustomInterventionInformationPage({
         </p>
       </div>
 
-      <OverviewSection
-        partnerName={partner?.name ?? "—"}
-        providerTypeLabel={providerTypeLabel}
-        allowCustom={profileRow?.allow_custom_intervention_context !== false}
-        requireApproval={profileRow?.require_provider_approval !== false}
-        footnote="Your organization's provider type is set by your administrator under Providers → Edit."
+      <CustomInterventionWorkspace
+        mode="provider"
+        partnerId={partnerId}
+        overview={{
+          partnerName: partner?.name ?? "—",
+          providerTypeLabel,
+          allowCustom: profileRow?.allow_custom_intervention_context !== false,
+          requireApproval: profileRow?.require_provider_approval !== false,
+          overviewFootnote:
+            "Your organization's provider type is set by your administrator under Providers → Edit organization.",
+        }}
+        organizationProviderTypeLabel={providerTypeLabel}
+        profileFormKey={`${partnerId}-${profileRow?.updated_at ?? "new"}`}
+        profileInitial={{
+          summary_md: profileRow?.summary_md != null ? String(profileRow.summary_md) : "",
+          allow_custom_intervention_context: profileRow?.allow_custom_intervention_context !== false,
+          require_provider_approval: profileRow?.require_provider_approval !== false,
+          patient_display_mode:
+            profileRow?.patient_display_mode != null && String(profileRow.patient_display_mode).trim()
+              ? String(profileRow.patient_display_mode)
+              : "provider_aligned_options",
+        }}
       />
     </div>
-  );
-}
-
-function OverviewSection({
-  partnerName,
-  providerTypeLabel,
-  allowCustom,
-  requireApproval,
-  footnote,
-}: {
-  partnerName: string;
-  providerTypeLabel: string;
-  allowCustom: boolean;
-  requireApproval: boolean;
-  footnote?: string;
-}) {
-  return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="section-heading text-lg">Overview</h2>
-      <dl className="mt-3 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
-        <div className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Organization</dt>
-          <dd className="mt-1 font-medium text-slate-900">{partnerName}</dd>
-        </div>
-        <div className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Provider type</dt>
-          <dd className="mt-1 font-medium text-slate-900">{providerTypeLabel}</dd>
-        </div>
-        <div className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Custom context in drafts</dt>
-          <dd className="mt-1 font-medium text-slate-900">{allowCustom ? "Enabled" : "Disabled"}</dd>
-        </div>
-        <div className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Provider approval required</dt>
-          <dd className="mt-1 font-medium text-slate-900">{requireApproval ? "Yes" : "No"}</dd>
-        </div>
-      </dl>
-      <p className="mt-3 text-xs text-slate-500">
-        {footnote ??
-          "This page summarizes your organization settings. Contact your administrator if something should change."}
-      </p>
-    </section>
   );
 }

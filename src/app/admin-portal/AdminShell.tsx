@@ -33,11 +33,17 @@ const providerNavItems = [
   { href: "/admin-portal/settings", label: "Settings" },
 ];
 
-export function AdminShell({ partnerName, isAdmin, isProvider, children }: AdminShellProps) {
+const PROVIDER_CUSTOM_INTERVENTION_PATH = "/admin-portal/custom-intervention-information";
+
+export function AdminShell({ partnerName: _partnerName, isAdmin, isProvider, children }: AdminShellProps) {
   const showShell = isAdmin || isProvider;
   const navItems = isAdmin ? adminNavItems : providerNavItems;
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  /** Providers who open custom intervention from the app dashboard: no drawer / hamburger snoop surface. */
+  const providerMinimalChrome =
+    isProvider && (pathname ?? "").startsWith(PROVIDER_CUSTOM_INTERVENTION_PATH);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -63,108 +69,134 @@ export function AdminShell({ partnerName, isAdmin, isProvider, children }: Admin
       {showShell && (
         <>
           <header className="sticky top-0 z-30 border-b border-slate-700 bg-slate-800/95 backdrop-blur">
-            <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-              <Link
-                href="/admin-portal/dashboard"
-                className="flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-slate-800"
-              >
-                <span className="inline-flex items-center rounded-full bg-white px-3 py-1 shadow-sm">
-                  <Image
-                    src={IxgLogo}
-                    alt="iXG BioSignals Companion"
-                    className="h-6 w-auto"
-                    priority
-                  />
-                </span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setMenuOpen((open) => !open)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-slate-800"
-                aria-label={menuOpen ? "Close menu" : "Open menu"}
-              >
-                <span className="relative flex h-4 w-4 flex-col items-center justify-between">
-                  <span
-                    className={cn(
-                      "block h-0.5 w-full rounded-full bg-current transition-transform",
-                      menuOpen ? "translate-y-1.5 rotate-45" : "translate-y-0 rotate-0"
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      "block h-0.5 w-full rounded-full bg-current transition-opacity",
-                      menuOpen ? "opacity-0" : "opacity-100"
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      "block h-0.5 w-full rounded-full bg-current transition-transform",
-                      menuOpen ? "-translate-y-1.5 -rotate-45" : "translate-y-0 rotate-0"
-                    )}
-                  />
-                </span>
-              </button>
+            <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+              {providerMinimalChrome ? (
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="inline-flex items-center rounded-full bg-white px-3 py-1 shadow-sm">
+                    <Image
+                      src={IxgLogo}
+                      alt="iXG BioSignals Companion"
+                      className="h-6 w-auto"
+                      priority
+                    />
+                  </span>
+                </div>
+              ) : (
+                <Link
+                  href="/admin-portal/dashboard"
+                  className="flex min-w-0 items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-slate-800"
+                >
+                  <span className="inline-flex items-center rounded-full bg-white px-3 py-1 shadow-sm">
+                    <Image
+                      src={IxgLogo}
+                      alt="iXG BioSignals Companion"
+                      className="h-6 w-auto"
+                      priority
+                    />
+                  </span>
+                </Link>
+              )}
+              {providerMinimalChrome ? (
+                <Link
+                  href="/app/dashboard"
+                  className="shrink-0 text-sm font-medium text-slate-200 hover:text-white hover:underline"
+                >
+                  Back to provider dashboard
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((open) => !open)}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-slate-800"
+                  aria-label={menuOpen ? "Close menu" : "Open menu"}
+                >
+                  <span className="relative flex h-4 w-4 flex-col items-center justify-between">
+                    <span
+                      className={cn(
+                        "block h-0.5 w-full rounded-full bg-current transition-transform",
+                        menuOpen ? "translate-y-1.5 rotate-45" : "translate-y-0 rotate-0"
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        "block h-0.5 w-full rounded-full bg-current transition-opacity",
+                        menuOpen ? "opacity-0" : "opacity-100"
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        "block h-0.5 w-full rounded-full bg-current transition-transform",
+                        menuOpen ? "-translate-y-1.5 -rotate-45" : "translate-y-0 rotate-0"
+                      )}
+                    />
+                  </span>
+                </button>
+              )}
             </div>
           </header>
 
-          {/* Overlay */}
-          <div
-            className={cn(
-              "fixed inset-0 z-40 bg-black/30 transition-opacity",
-              menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
-            )}
-            onClick={() => setMenuOpen(false)}
-            aria-hidden
-          />
-
-          {/* Drawer */}
-          <aside
-            className={cn(
-              "fixed top-0 right-0 z-50 h-full w-72 max-w-[80vw] border-l border-slate-700 bg-slate-800 shadow-2xl transition-transform duration-200 ease-out",
-              menuOpen ? "translate-x-0" : "translate-x-full"
-            )}
-            aria-label="Admin navigation"
-          >
-            <div className="flex h-14 items-center justify-between border-b border-slate-700 px-4">
-              <span className="text-sm font-medium text-slate-300">{isAdmin ? "Admin menu" : "Menu"}</span>
-              <button
-                type="button"
+          {!providerMinimalChrome ? (
+            <>
+              {/* Overlay */}
+              <div
+                className={cn(
+                  "fixed inset-0 z-40 bg-black/30 transition-opacity",
+                  menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
+                )}
                 onClick={() => setMenuOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-700 hover:text-white"
-                aria-label="Close menu"
+                aria-hidden
+              />
+
+              {/* Drawer */}
+              <aside
+                className={cn(
+                  "fixed top-0 right-0 z-50 h-full w-72 max-w-[80vw] border-l border-slate-700 bg-slate-800 shadow-2xl transition-transform duration-200 ease-out",
+                  menuOpen ? "translate-x-0" : "translate-x-full"
+                )}
+                aria-label="Admin navigation"
               >
-                ×
-              </button>
-            </div>
-            <nav className="flex flex-col p-2">
-              {navItems.map((item) => {
-                const active =
-                  pathname === item.href || (item.href !== "/admin-portal" && pathname.startsWith(item.href));
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
+                <div className="flex h-14 items-center justify-between border-b border-slate-700 px-4">
+                  <span className="text-sm font-medium text-slate-300">{isAdmin ? "Admin menu" : "Menu"}</span>
+                  <button
+                    type="button"
                     onClick={() => setMenuOpen(false)}
-                    className={cn(
-                      "rounded-lg px-4 py-3 text-sm font-medium",
-                      active ? "bg-[#3066CC]/20 text-white" : "text-slate-300 hover:bg-slate-700 hover:text-white"
-                    )}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-700 hover:text-white"
+                    aria-label="Close menu"
                   >
-                    {item.label}
-                  </Link>
-                );
-              })}
-              <div className="mt-2 border-t border-slate-700 pt-2">
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="w-full rounded-lg px-4 py-3 text-left text-sm font-medium text-red-400 hover:bg-slate-700 hover:text-red-300"
-                >
-                  Sign out
-                </button>
-              </div>
-            </nav>
-          </aside>
+                    ×
+                  </button>
+                </div>
+                <nav className="flex flex-col p-2">
+                  {navItems.map((item) => {
+                    const active =
+                      pathname === item.href || (item.href !== "/admin-portal" && pathname.startsWith(item.href));
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMenuOpen(false)}
+                        className={cn(
+                          "rounded-lg px-4 py-3 text-sm font-medium",
+                          active ? "bg-[#3066CC]/20 text-white" : "text-slate-300 hover:bg-slate-700 hover:text-white"
+                        )}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                  <div className="mt-2 border-t border-slate-700 pt-2">
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className="w-full rounded-lg px-4 py-3 text-left text-sm font-medium text-red-400 hover:bg-slate-700 hover:text-red-300"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                </nav>
+              </aside>
+            </>
+          ) : null}
         </>
       )}
 

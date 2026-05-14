@@ -6,7 +6,7 @@ type ModalityInput = { modality_key: string; label: string; is_enabled: boolean 
 
 export async function GET() {
   const appUser = await getAppUser();
-  if (!appUser || (appUser.profile.role !== "provider" && appUser.profile.role !== "admin")) {
+  if (!appUser || appUser.profile.role !== "provider") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
   if (!appUser.profile.partner_id) {
@@ -25,7 +25,7 @@ export async function GET() {
 /** PUT body: { modalities: Array<{modality_key,label,is_enabled}> } replaces/updates known keys for partner. */
 export async function PUT(request: Request) {
   const appUser = await getAppUser();
-  if (!appUser || (appUser.profile.role !== "provider" && appUser.profile.role !== "admin")) {
+  if (!appUser || appUser.profile.role !== "provider") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
   if (!appUser.profile.partner_id) {

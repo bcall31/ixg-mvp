@@ -3,6 +3,8 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ProviderOrganizationProfilePanelProps } from "./ProviderOrganizationProfilePanel";
 import { ProviderOrganizationProfilePanel } from "./ProviderOrganizationProfilePanel";
+import type { ProviderCustomInterventionOverviewData } from "./ProviderCustomInterventionOverview";
+import { ProviderCustomInterventionOverview } from "./ProviderCustomInterventionOverview";
 import { WellnessInterventionSettingsSection } from "./WellnessInterventionSettingsSection";
 
 interface Stats {
@@ -26,11 +28,13 @@ export function PartnerDashboardClient({
   trend,
   wellnessInterventionInitialSelectedIds,
   organizationProfile,
+  customInterventionOverview,
 }: {
   stats: Stats;
   trend: TrendPoint[];
   wellnessInterventionInitialSelectedIds: string[];
   organizationProfile: ProviderOrganizationProfilePanelProps;
+  customInterventionOverview: ProviderCustomInterventionOverviewData;
 }) {
   return (
     <div className="mt-6 space-y-6">
@@ -90,6 +94,8 @@ export function PartnerDashboardClient({
       </section>
 
       <ProviderOrganizationProfilePanel {...organizationProfile} />
+
+      <ProviderCustomInterventionOverview data={customInterventionOverview} />
 
       <WellnessInterventionSettingsSection initialSelectedIds={wellnessInterventionInitialSelectedIds} />
     </div>

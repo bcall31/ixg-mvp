@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
-type ProfileFormState = {
+export type ProfileFormState = {
   summary_md: string;
   allow_custom_intervention_context: boolean;
   require_provider_approval: boolean;
@@ -15,11 +15,16 @@ export function AdminInterventionProfileForm({
   partnerId,
   organizationProviderTypeLabel,
   initial,
+  profileSaveUrl,
+  variant = "admin",
 }: {
   partnerId: string;
   /** From partners.provider_type_key — the only editable place for org type. */
   organizationProviderTypeLabel: string;
   initial: ProfileFormState;
+  /** Defaults to admin intervention-profile PATCH for this partner. */
+  profileSaveUrl?: string;
+  variant?: "admin" | "provider";
 }) {
   const router = useRouter();
   const [form, setForm] = useState<ProfileFormState>(initial);
@@ -40,7 +45,10 @@ export function AdminInterventionProfileForm({
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/partners/${encodeURIComponent(partnerId)}/intervention-profile`, {
+      const url =
+        profileSaveUrl ??
+        `/api/admin/partners/${encodeURIComponent(partnerId)}/intervention-profile`;
+      const res = await fetch(url, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -62,17 +70,23 @@ export function AdminInterventionProfileForm({
     } finally {
       setSaving(false);
     }
-  }, [form, partnerId, router]);
+  }, [form, partnerId, profileSaveUrl, router]);
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="section-heading text-lg">Edit program settings</h2>
+      <h2 className="section-heading text-lg">Program settings</h2>
       <p className="mt-1 text-xs text-slate-500">
-        Changes apply to this organization only. Provider type is managed under{" "}
-        <Link href="/admin-portal/providers" className="font-medium text-brand hover:underline">
-          Providers → Edit
-        </Link>
-        .
+        {variant === "admin" ? (
+          <>
+            Changes apply to this organization only. Provider type is managed under{" "}
+            <Link href="/admin-portal/providers" className="font-medium text-brand hover:underline">
+              Providers → Edit
+            </Link>
+            .
+          </>
+        ) : (
+          <>Changes apply to your organization only. Provider type is set by your administrator.</>
+        )}
       </p>
 
       <div className="mt-5 space-y-5">
