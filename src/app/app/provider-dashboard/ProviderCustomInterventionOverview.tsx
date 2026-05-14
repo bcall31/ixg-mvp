@@ -28,7 +28,7 @@ export function ProviderCustomInterventionOverview({ data }: { data: ProviderCus
         </div>
         <Link
           href="/admin-portal/custom-intervention-information"
-          className="shrink-0 text-xs font-medium text-brand hover:underline"
+          className="shrink-0 text-xs font-medium text-slate-900 hover:underline"
         >
           Edit details →
         </Link>
